@@ -398,17 +398,22 @@ function pendingOfferOptions(syncthing) {
     var pending = syncthing && syncthing.pendingFolders ? syncthing.pendingFolders : ({});
     var ids = Object.keys(pending);
     var devices = syncthing && syncthing.devices ? syncthing.devices : [];
+    var folders = syncthing && syncthing.folders ? syncthing.folders : [];
     for (let i = 0; i < ids.length; i++) {
         let offeredBy = (pending[ids[i]] || {}).offeredBy || ({});
         let deviceIds = Object.keys(offeredBy);
         if (hasEncryptedOffer(offeredBy))
             continue;
+        // Accepting an offer for a folder that is already here shares that
+        // folder instead of adding one.
+        let existing = folders.some(folder => String(folder.id || "") === ids[i]);
         for (let offerIndex = 0; offerIndex < deviceIds.length; offerIndex++) {
             let offer = offeredBy[deviceIds[offerIndex]] || ({});
             options.push({
                 value: JSON.stringify([ids[i], deviceIds[offerIndex]]),
                 label: String(offer.label || ids[i]),
-                trailingText: "(by " + deviceName(devices, deviceIds[offerIndex]) + ")"
+                trailingText: "(by " + deviceName(devices, deviceIds[offerIndex]) + (existing ? ", already here" : "") + ")",
+                existing: existing
             });
         }
     }

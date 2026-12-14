@@ -70,7 +70,7 @@ ColumnLayout {
         options: root.offers.map(offer => ({
                     value: offer.folderId + "\n" + offer.deviceId,
                     label: offer.label,
-                    trailing: "(by " + root.controller.service.deviceName(offer.deviceId) + ")",
+                    trailing: (offer.existing ? "(already here, by " : "(by ") + root.controller.service.deviceName(offer.deviceId) + ")",
                     description: offer.folderId
                 }))
         enabled: root.controller.fresh && !root.controller.busy
@@ -78,7 +78,7 @@ ColumnLayout {
         rejectHelp: "Reject folder request"
         note: selected && selected.encrypted ? "Encrypted or untrusted shares require setup in Web UI." : ""
         parentPopout: root.parentPopout
-        onAccepted: (offer, source) => offer.encrypted ? root.controller.service.openWebUi() : root.controller.begin("add-folder", offer, source)
+        onAccepted: (offer, source) => offer.encrypted ? root.controller.service.openWebUi() : root.controller.acceptFolderOffer(offer, source)
         onRejected: (offer, source) => root.controller.requestConfirmation("folder.dismiss-pending", Object.assign({
                     deviceName: root.controller.service.deviceName(offer.deviceId)
                 }, offer), source)

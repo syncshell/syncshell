@@ -194,7 +194,10 @@ QtObject {
                     folderId: folderId,
                     deviceId: deviceId,
                     label: String(offer.label || folderId),
-                    encrypted: offer.receiveEncrypted === true || offer.remoteEncrypted === true
+                    encrypted: offer.receiveEncrypted === true || offer.remoteEncrypted === true,
+                    // Accepting such an offer shares the folder that is
+                    // already here instead of adding one.
+                    existing: folder(folderId) !== null
                 });
             }
         }
@@ -426,6 +429,19 @@ QtObject {
             folderId: String(folderId || ""),
             deviceIds: shared
         }, notice, String(folderId || ""));
+    }
+
+    // The folder cannot be added twice, so accepting an offer for a folder
+    // that is already here adds the offering device to it.
+    function shareFolderWithOffer(folderId, deviceId) {
+        var offering = String(deviceId || "");
+        var shared = remoteDeviceIdsForFolder(folderId);
+        if (shared.indexOf(offering) < 0)
+            shared.push(offering);
+        return runAction("folder.set-sharing", {
+            folderId: String(folderId || ""),
+            deviceIds: shared
+        }, folderLabel(folderId) + " is now shared with " + deviceName(offering) + ".", String(folderId || ""));
     }
 
     function addDevice(deviceId, name) {

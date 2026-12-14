@@ -153,6 +153,20 @@ QtObject {
         return true;
     }
 
+    // The Add form cannot accept an offer for a folder that is already here:
+    // ask to share that folder with the offering device instead.
+    function acceptFolderOffer(offer, trigger) {
+        if (!offer.existing)
+            return begin("add-folder", offer, trigger);
+        return requestConfirmation("folder.share-offer", Object.assign({
+            folderName: Model.folderName(service.folder(offer.folderId) || {
+                id: offer.folderId
+            }),
+            folderLabel: service.folderLabel(offer.folderId),
+            deviceName: service.deviceName(offer.deviceId)
+        }, offer), trigger);
+    }
+
     function chooseFolderOffer(value) {
         if (!service || busy || confirmation || form !== "add-folder")
             return false;
@@ -161,6 +175,8 @@ QtObject {
             error = "This invitation is no longer available";
             return false;
         }
+        if (offer && offer.existing)
+            return acceptFolderOffer(offer, returnFocus);
         error = "";
         draft = Object.assign({}, draft, offer ? {
             label: offer.label,
@@ -218,6 +234,9 @@ QtObject {
     function cancelConfirmation() {
         if (submitting)
             return false;
+        // Declining to share leaves the refusal the Add form would give.
+        if (confirmation && confirmation.action === "folder.share-offer")
+            service.actionError = "Folder ID is already configured";
         confirmation = null;
         focusRequested(returnFocus);
         return true;
@@ -226,7 +245,7 @@ QtObject {
     function requestConfirmation(action, target, trigger) {
         if (busy || confirmation)
             return false;
-        if (form && !(form === "add-folder" && action === "folder.add-existing")) {
+        if (form && !(form === "add-folder" && (action === "folder.add-existing" || action === "folder.share-offer"))) {
             error = "Finish or cancel the current form first";
             return false;
         }
@@ -332,12 +351,13 @@ QtObject {
             return reject("Status is stale; refresh before changing Syncthing");
         if (action === "folder.add-existing" && !validFolderOffer(target))
             return reject("The invitation changed or disappeared; your draft has been kept");
-        if (action === "device.dismiss-pending" && !service.pendingDevices.some(device => device.id === target.id) || action === "folder.dismiss-pending" && !service.pendingFolderOffers().some(offer => offer.folderId === target.folderId && offer.deviceId === target.deviceId))
+        if (action === "device.dismiss-pending" && !service.pendingDevices.some(device => device.id === target.id) || (action === "folder.dismiss-pending" || action === "folder.share-offer") && !service.pendingFolderOffers().some(offer => offer.folderId === target.folderId && offer.deviceId === target.deviceId))
             return reject("The invitation disappeared; nothing was changed");
-        if (["folder.forget", "folder.pause", "folder.resume"].indexOf(action) >= 0 && !service.folder(target.id) || action === "device.remove" && !service.device(target.id))
+        if (["folder.forget", "folder.pause", "folder.resume"].indexOf(action) >= 0 && !service.folder(target.id) || action === "device.remove" && !service.device(target.id) || action === "folder.share-offer" && !service.folder(target.folderId))
             return reject("This target no longer exists; nothing was changed");
         submitting = true;
-        pendingAction = action;
+        // The core answers for the sharing change that accepts the offer.
+        pendingAction = action === "folder.share-offer" ? "folder.set-sharing" : action;
         if (action === "folder.forget")
             accepted = service.forgetFolder(target.id);
         else if (action === "device.remove")
@@ -346,6 +366,8 @@ QtObject {
             accepted = service.dismissPendingDevice(target.id, target.name);
         else if (action === "folder.dismiss-pending")
             accepted = service.dismissPendingFolder(target.folderId, target.deviceId);
+        else if (action === "folder.share-offer")
+            accepted = service.shareFolderWithOffer(target.folderId, target.deviceId);
         else if (action === "folder.pause" || action === "folder.resume") {
             linkingFolderId = action === "folder.resume" ? target.id : "";
             accepted = service.setFolderPaused(target.id, action === "folder.pause");

@@ -201,6 +201,52 @@ test("missing directory confirmation reuses submitted values, not later edits", 
   assert.deepEqual(Array.from(added.deviceIds), ["REMOTE"]);
 });
 
+test("an offer for a folder that is already here asks to share it", () => {
+  let shared;
+  let added = false;
+  const offer = { folderId: "libraries", deviceId: "OPTI", label: "libraries", existing: true };
+  const service = { actionError: "", requestFolderIdSuggestion() {},
+    pendingFolderOffers: () => [offer, { folderId: "new", deviceId: "OPTI" }],
+    folder: id => id === "libraries" ? { id, path: "/home/me/books" } : null,
+    folderLabel: id => "Libraries", deviceName: id => "optiplex",
+    addFolder() { added = true; return true; },
+    shareFolderWithOffer(...args) { shared = args; return true; } };
+  const panel = controller(service);
+  // A new folder still opens the Add form.
+  panel.acceptFolderOffer({ folderId: "new", deviceId: "OPTI" });
+  assert.equal(panel.form, "add-folder");
+  assert.equal(panel.confirmation, null);
+  // Picking the existing folder's offer inside the form asks as well.
+  assert.equal(panel.chooseFolderOffer(JSON.stringify(["libraries", "OPTI"])), true);
+  assert.equal(panel.confirmation.action, "folder.share-offer");
+  assert.equal(panel.draft.folderId, "new");
+  // Cancel leaves the usual refusal in the header and changes nothing.
+  panel.cancelConfirmation();
+  assert.equal(service.actionError, "Folder ID is already configured");
+  assert.equal(shared, undefined);
+  panel.closeForm();
+  // Share shares the existing folder; the core answers for set-sharing.
+  panel.acceptFolderOffer(offer);
+  assert.equal(panel.form, "");
+  const text = model.confirmText("folder.share-offer", panel.confirmation.target);
+  assert.equal(text.title, "Share the folder <b>books</b> with optiplex?");
+  assert.equal(text.message, "Folder ID libraries already exists here as Libraries.");
+  assert.deepEqual([text.confirm, text.cancel, text.styled], ["Share", "Cancel", true]);
+  assert.equal(panel.confirm(), true);
+  assert.deepEqual(Array.from(shared), ["libraries", "OPTI"]);
+  assert.equal(panel.pendingAction, "folder.set-sharing");
+  panel.settled("folder.set-sharing", true, {}, null);
+  assert.equal(panel.confirmation, null);
+  assert.equal(added, false);
+  // An offer that vanished before the answer changes nothing.
+  panel.acceptFolderOffer(offer);
+  service.pendingFolderOffers = () => [];
+  shared = undefined;
+  assert.equal(panel.confirm(), false);
+  assert.match(panel.error, /invitation disappeared/);
+  assert.equal(shared, undefined);
+});
+
 test("cancel and failure retain form drafts; suggestion cannot overwrite typed ID", () => {
   const panel = controller({ requestFolderIdSuggestion() {}, addFolder() { return true; } });
   panel.begin("add-folder", {});

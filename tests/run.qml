@@ -121,6 +121,13 @@ QtObject {
                             remoteEncrypted: true
                         }
                     }
+                },
+                shared: {
+                    offeredBy: {
+                        remote: {
+                            label: "Library"
+                        }
+                    }
                 }
             },
             devices: [
@@ -128,15 +135,27 @@ QtObject {
                     deviceID: "remote",
                     name: "Phone"
                 }
+            ],
+            folders: [
+                {
+                    id: "shared"
+                }
             ]
         };
         compare(PanelModel.pendingOfferOptions(service), [
             {
                 value: JSON.stringify(["plain", "remote"]),
                 label: "Documents",
-                trailingText: "(by Phone)"
+                trailingText: "(by Phone)",
+                existing: false
+            },
+            {
+                value: JSON.stringify(["shared", "remote"]),
+                label: "Library",
+                trailingText: "(by Phone, already here)",
+                existing: true
             }
-        ], "only unencrypted offers are actionable");
+        ], "only unencrypted offers are actionable, and an offer for a configured folder says so");
         compare(PanelModel.encryptedPendingOfferCount(service), 2, "encrypted count matches hidden offers");
     }
 

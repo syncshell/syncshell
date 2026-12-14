@@ -240,3 +240,54 @@ test("search needs a substring of a path, not scattered letters", () => {
   assert.equal(model.matchesOption(option, "pdfr"), true);
   assert.equal(model.matchesOption(option, ".cache/fx"), true);
 });
+
+test("an offer for a folder that is already here asks to share it", () => {
+  const source = readFileSync(new URL("../hosts/caelestia/controllers/PanelController.qml", import.meta.url), "utf8");
+  const method = name => source.match(new RegExp("^    function " + name + "\\([^]*?^    }", "m"))[0];
+  let shared;
+  let saved;
+  const offer = { folderId: "libraries", deviceId: "OPTI", label: "libraries", existing: true };
+  const service = { actionError: "", busy: false, refreshing: false,
+    pendingFolderOffers: () => [offer], folder: id => id === "libraries" ? { id, label: "Libraries" } : null,
+    folderLabel: () => "Libraries", deviceName: () => "optiplex", device: () => null,
+    setFolderSharing(...args) { saved = args; return true; },
+    shareFolderWithOffer(...args) { shared = args; return true; } };
+  const panel = vm.createContext({ Model: { clone: value => JSON.parse(JSON.stringify(value)), question: model.question, label: model.label }, service,
+    view: { form: "", confirmation: null, draft: {} }, error: "", busy: false, fresh: true,
+    acceptingResults: true, submittedAction: "", submitted: null,
+    restoreFocus() {}, reconcile() {}, suggestFolderId() {} });
+  panel.update = values => { panel.view = Object.assign({}, panel.view, values); };
+  for (const name of ["openForm", "confirmOfferShare", "chooseFolderOffer", "confirm", "cancelConfirmation",
+    "validTarget", "send", "dispatch", "acceptConfirmation"])
+    vm.runInContext(method(name), panel);
+  // The checkmark asks instead of opening the Add form.
+  panel.openForm("add-folder", offer);
+  assert.equal(panel.view.form, "");
+  const asked = panel.view.confirmation;
+  assert.equal(asked.title, "Share the folder <b>Libraries</b> with optiplex?");
+  assert.equal(asked.detail, "Folder ID libraries already exists here as Libraries.");
+  assert.deepEqual([asked.confirm, asked.cancel], ["Share", "Cancel"]);
+  // Cancel leaves the usual refusal in the header and changes nothing.
+  panel.cancelConfirmation();
+  assert.equal(panel.view.confirmation, null);
+  assert.equal(service.actionError, "Folder ID is already configured");
+  assert.equal(shared, undefined);
+  // Share keeps the devices already sharing; the core answers for set-sharing.
+  panel.openForm("add-folder", offer);
+  panel.acceptConfirmation();
+  assert.deepEqual(Array.from(shared), ["libraries", "OPTI"]);
+  assert.equal(saved, undefined);
+  assert.equal(panel.submittedAction, "folder.set-sharing");
+  // Picking the offer inside the Add form asks as well.
+  panel.submittedAction = "";
+  panel.view = { form: "add-folder", confirmation: null, draft: { folderId: "typed" } };
+  assert.equal(panel.chooseFolderOffer(JSON.stringify(["libraries", "OPTI"])), true);
+  assert.equal(panel.view.confirmation.args.offerDeviceId, "OPTI");
+  assert.equal(panel.view.draft.folderId, "typed");
+  // An offer that vanished before the answer changes nothing.
+  shared = undefined;
+  service.pendingFolderOffers = () => [];
+  panel.acceptConfirmation();
+  assert.equal(shared, undefined);
+  assert.match(panel.error, /invitation changed or disappeared/);
+});

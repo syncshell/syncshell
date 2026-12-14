@@ -20,6 +20,13 @@ Shared.AdapterService {
         onTriggered: root.actionNotice = ""
     }
     onActionNoticeChanged: if (actionNotice) noticeTimer.restart()
+    // A failed action leaves nothing pending, so its message expires like a
+    // notice. Lasting conditions are reported through the connection instead.
+    property Timer errorTimer: Timer {
+        interval: 10000
+        onTriggered: root.actionError = ""
+    }
+    onActionErrorChanged: if (actionError) errorTimer.restart()
 
     function folderArguments(value) {
         var path = Paths.resolveFolderPath(value.path, homePath);

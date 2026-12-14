@@ -218,7 +218,7 @@ function offerOptions(offers, deviceName) {
     return (offers || []).map(offer => ({id: offerKey(offer),
         label: offer.label || offer.folderId,
         description: offer.folderId,
-        trailing: "(by " + deviceName(offer.deviceId) + ")", offer: offer}));
+        trailing: (offer.existing ? "(already here, by " : "(by ") + deviceName(offer.deviceId) + ")", offer: offer}));
 }
 
 function escapeStyled(value) {
@@ -258,6 +258,11 @@ function question(action, about) {
                 + (about.marker === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "")
                 + "Rejoining the same remote folder requires this exact " + folderId,
             confirm: "Forget", cancel: "Cancel" };
+    case "folder.set-sharing":
+        // Asked only for a request whose folder is already here.
+        return { title: "Share the folder " + name + " with " + escapeStyled(about.by) + "?",
+            detail: "Folder ID " + about.id + " already exists here as " + about.label + ".",
+            confirm: "Share", cancel: "Cancel" };
     case "folder.add-existing":
         return { title: "Create directory?", detail: "Create " + about.path + " and add the folder?",
             confirm: "Create and add", cancel: "Cancel" };

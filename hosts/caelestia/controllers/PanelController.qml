@@ -126,6 +126,10 @@ QtObject {
                 service.openWebUi();
                 return;
             }
+            if (target.existing) {
+                confirmOfferShare(target);
+                return;
+            }
             d.folderId = target.folderId;
             d.label = target.label;
             d.pendingDeviceId = target.deviceId;
@@ -150,6 +154,21 @@ QtObject {
             suggestFolderId();
         restoreFocus("form");
     }
+    // The Add form cannot accept an offer for a folder that is already here:
+    // ask to share that folder with the offering device instead.
+    function confirmOfferShare(offer) {
+        confirm("folder.set-sharing", {
+            folderId: offer.folderId,
+            offerDeviceId: offer.deviceId
+        }, {
+            name: Model.label(service.folder(offer.folderId) || {
+                id: offer.folderId
+            }),
+            by: service.deviceName(offer.deviceId),
+            id: offer.folderId,
+            label: service.folderLabel(offer.folderId)
+        });
+    }
     function chooseFolderOffer(value) {
         if (busy || submittedAction || view.confirmation || view.form !== "add-folder")
             return false;
@@ -157,6 +176,10 @@ QtObject {
         if (value && (!offer || offer.encrypted)) {
             error = "This invitation is no longer available";
             return false;
+        }
+        if (offer && offer.existing) {
+            confirmOfferShare(offer);
+            return true;
         }
         error = "";
         draft(offer ? {
@@ -234,6 +257,9 @@ QtObject {
     function cancelConfirmation() {
         if (!acceptingResults || submittedAction)
             return;
+        // Declining to share leaves the refusal the Add form would give.
+        if (view.confirmation && view.confirmation.args.offerDeviceId)
+            service.actionError = "Folder ID is already configured";
         update({
             confirmation: null
         });
@@ -252,6 +278,8 @@ QtObject {
             return service.pendingDevices.some(device => device.id === args.deviceId);
         if (action === "folder.dismiss-pending")
             return service.pendingFolderOffers().some(offer => offer.folderId === args.folderId && offer.deviceId === args.pendingDeviceId);
+        if (action === "folder.set-sharing" && args.offerDeviceId)
+            return service.pendingFolderOffers().some(offer => offer.folderId === args.folderId && offer.deviceId === args.offerDeviceId);
         return true;
     }
     function send(action, args) {
@@ -290,7 +318,7 @@ QtObject {
         case "folder.add-existing":
             return service.addFolder(args);
         case "folder.set-sharing":
-            return service.setFolderSharing(args.folderId, args.deviceIds);
+            return args.offerDeviceId ? service.shareFolderWithOffer(args.folderId, args.offerDeviceId) : service.setFolderSharing(args.folderId, args.deviceIds);
         case "folder.dismiss-pending":
             return service.dismissPendingFolder(args.folderId, args.pendingDeviceId);
         case "device.add":

@@ -19,6 +19,8 @@ let callback;
 let request;
 let prompt;
 let failure;
+let existingOffer;
+let errorTimerRunning = false;
 const context = vm.createContext({
   online: true,
   folderMutationBusy: false,
@@ -34,10 +36,23 @@ const context = vm.createContext({
   clearFolderAction() { context.folderMutationBusy = false; },
   folderDirectoryRequired(args) { prompt = args; },
   failFolderAction(error) { failure = error; },
+  folderOfferExists(args) { existingOffer = args; },
+  errorTimer: {
+    restart() { errorTimerRunning = true; },
+    stop() { errorTimerRunning = false; },
+  },
+  localDeviceId: "local",
+  devices: [{ deviceID: "optiplex-id", name: "optiplex" }],
+  configuredFolder(id) { return id === "libraries" ? {
+    devices: [{ deviceID: "local" }, { deviceID: "server-id" }],
+  } : null; },
+  folderLabel(id) { return id; },
 });
 context.root = context;
 vm.runInContext(method(service, "runFolderAction")
-  + "\n" + method(service, "addFolder"), context);
+  + "\n" + method(service, "addFolder")
+  + "\n" + method(service, "setFolderError")
+  + "\n" + method(service, "shareFolderWithOffer"), context);
 
 const devices = ["chronos"];
 assert.equal(context.addFolder("/tmp/missing", "Shared", "offer", devices,
@@ -63,18 +78,131 @@ callback(false, null, { code: "path_missing" });
 assert.equal(prompt, null);
 assert.equal(failure.code, "path_missing");
 
+// An offer for a folder that is already here cannot be added: the panel is
+// asked to share the folder instead. Without an offer the refusal stands.
+failure = undefined;
+context.folderMutationBusy = false;
+context.addFolder("/tmp/libraries", "Libraries", "libraries", ["optiplex-id"],
+  "optiplex-id");
+callback(false, null, { code: "folder_exists" });
+assert.equal(context.folderMutationBusy, false);
+assert.equal(existingOffer.folderId, "libraries");
+assert.equal(existingOffer.pendingDeviceId, "optiplex-id");
+assert.equal(failure, undefined);
+
+existingOffer = undefined;
+context.addFolder("/tmp/libraries", "Libraries", "libraries", [], "");
+callback(false, null, { code: "folder_exists" });
+assert.equal(existingOffer, undefined);
+assert.equal(failure.code, "folder_exists");
+
+// Sharing with the offering device keeps the devices already sharing.
+context.folderMutationBusy = false;
+assert.equal(context.shareFolderWithOffer("libraries", "optiplex-id"), true);
+assert.equal(request.action, "folder.set-sharing");
+assert.equal(request.args.folderId, "libraries");
+assert.deepEqual(Array.from(request.args.deviceIds),
+  ["optiplex-id", "server-id"]);
+context.folderMutationBusy = false;
+assert.equal(context.shareFolderWithOffer("gone", "optiplex-id"), false);
+assert.equal(context.folderMutationError,
+  "The selected folder is no longer configured");
+
+// A failed action is a one-off: its message is timed, and clearing it stops
+// the timer.
+assert.equal(errorTimerRunning, true);
+context.setFolderError("");
+assert.equal(errorTimerRunning, false);
+assert.match(service, /property Timer errorTimer: Timer \{\s+interval: UiConstants\.NOTICE_VISIBLE_MS\s+repeat: false\s+onTriggered: root\.folderMutationError = ""/);
+assert.doesNotMatch(service.replace(method(service, "setFolderError"), ""),
+  /folderMutationError = [^\n]*;/);
+
 let submitted;
+let shared;
+let shownError;
 const controller = vm.createContext({
   opened: true,
   addOpen: true,
+  folderConfirmAction: "",
+  folderConfirmId: "",
+  folderConfirmDeviceId: "",
+  folderConfirmLabel: "",
+  folderCreationArgs: null,
+  JSON,
   closeTransientPopupsRequested() {},
   focusPanelRequested() {},
-  syncthing: { addFolder(...args) { submitted = args; return true; } },
+  focusAddPathRequested() {},
+  PanelModel: { deviceName(devices, id) { return id === "optiplex-id" ? "optiplex" : "?"; } },
+  pendingOfferRows: [
+    { value: JSON.stringify(["new", "optiplex-id"]), existing: false },
+    { value: JSON.stringify(["libraries", "optiplex-id"]), existing: true },
+  ],
+  folderById(id) { return id === "libraries" ? { id } : null; },
+  openAddFolder() { controller.addFormOpened = true; },
+  applyPendingFolder() {},
+  Qt: { callLater() {} },
+  syncthing: {
+    devices: [],
+    folderMutationBusy: false,
+    addFolder(...args) { submitted = args; return true; },
+    shareFolderWithOffer(...args) { shared = args; return true; },
+    setFolderError(message) { shownError = message; },
+    clearFolderMutationMessage() { shownError = ""; },
+  },
 });
 controller.root = controller;
 vm.runInContext(method(panelController, "onFolderDirectoryRequired") + "\n"
+  + method(panelController, "onFolderOfferExists") + "\n"
+  + method(panelController, "pendingOfferRow") + "\n"
+  + method(panelController, "requestOfferShare") + "\n"
+  + method(panelController, "acceptPendingFolderOffer") + "\n"
   + method(panelController, "cancelFolderAction") + "\n"
+  + method(panelController, "declineFolderAction") + "\n"
   + method(panelController, "confirmFolderAction"), controller);
+
+// Accepting an offer for a new folder opens the Add form; for a folder that
+// is already here it asks to share that folder, and Share shares it.
+controller.addOpen = false;
+controller.acceptPendingFolderOffer(JSON.stringify(["new", "optiplex-id"]));
+assert.equal(controller.addFormOpened, true);
+assert.equal(controller.folderConfirmAction, "");
+controller.addFormOpened = false;
+controller.acceptPendingFolderOffer(
+  JSON.stringify(["libraries", "optiplex-id"]));
+assert.equal(controller.addFormOpened, false);
+assert.equal(controller.folderConfirmAction, "share-offer");
+assert.equal(controller.folderConfirmLabel, "optiplex");
+controller.confirmFolderAction();
+assert.deepEqual(Array.from(shared), ["libraries", "optiplex-id"]);
+assert.equal(controller.currentFolderId, "libraries");
+assert.equal(controller.folderConfirmAction, "");
+
+// Cancel leaves the refusal as the usual error; a dialog the panel drops itself
+// stays silent.
+shared = undefined;
+controller.acceptPendingFolderOffer(
+  JSON.stringify(["libraries", "optiplex-id"]));
+controller.cancelFolderAction();
+assert.equal(shownError, "");
+controller.acceptPendingFolderOffer(
+  JSON.stringify(["libraries", "optiplex-id"]));
+controller.declineFolderAction();
+assert.equal(shownError, "Folder ID is already configured");
+assert.equal(shared, undefined);
+assert.equal(controller.folderConfirmAction, "");
+
+// The Add form reaches the same dialog when the core refuses its offer.
+controller.addOpen = true;
+controller.addSubmissionPending = true;
+controller.onFolderOfferExists({
+  folderId: "libraries", pendingDeviceId: "optiplex-id",
+});
+assert.equal(controller.addSubmissionPending, false);
+assert.equal(controller.folderConfirmAction, "share-offer");
+controller.confirmFolderAction();
+assert.equal(controller.addOpen, false);
+assert.deepEqual(Array.from(shared), ["libraries", "optiplex-id"]);
+controller.addOpen = true;
 const original = {
   path: "/tmp/original", label: "Original", folderId: "offer",
   deviceIds: ["chronos"], pendingDeviceId: "chronos",
