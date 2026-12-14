@@ -416,7 +416,7 @@ function pendingOfferOptions(syncthing) {
                 trailingText: "(by " + name + ")",
                 // An info glyph; the row's hover text explains it.
                 trailingGlyph: existing ? "\uf05a" : "",
-                helpText: existing ? "This folder already exists here. Accepting shares it with " + name + "." : "",
+                helpText: existing ? "This folder already exists here.\nAccepting shares it with " + name + "." : "",
                 existing: existing
             });
         }

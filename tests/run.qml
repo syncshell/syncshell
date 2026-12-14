@@ -156,7 +156,7 @@ QtObject {
                 label: "Library",
                 trailingText: "(by Phone)",
                 trailingGlyph: "\uf05a",
-                helpText: "This folder already exists here. Accepting shares it with Phone.",
+                helpText: "This folder already exists here.\nAccepting shares it with Phone.",
                 existing: true
             }
         ], "only unencrypted offers are actionable, and an offer for a configured folder is marked");
