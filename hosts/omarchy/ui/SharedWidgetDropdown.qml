@@ -15,6 +15,8 @@ import qs.Ui
 // { value, label, trailingText } objects (label is what we render; value is
 // what we emit). The caller owns `value` and updates it from `changed(value)`.
 // Mixing is fine — each row is interpreted independently.
+// An option may add `trailingGlyph`, drawn before its trailing text in
+// `trailingGlyphColor`, and `helpText`, shown when the whole row is hovered.
 //
 // Keyboard: Tab to focus the trigger, Enter/Space opens, Esc closes,
 // j/k or Up/Down walks options inside the open popup, Enter selects.
@@ -29,6 +31,8 @@ Item {
     property Component searchHeaderAccessory: null
     readonly property string currentText: displayText !== "" ? displayText : currentLabel()
     readonly property string currentTrailingText: displayText === "" ? currentTrailingLabel() : ""
+    readonly property string currentTrailingGlyph: displayText === "" ? optionTrailingGlyph(currentOption()) : ""
+    readonly property string triggerHelpText: helpText !== "" ? helpText : optionHelpText(currentOption())
     readonly property var matchingOptions: searchable ? options.filter(function (option) {
         return matchesSearch(optionLabel(option), searchField.text);
     }) : options
@@ -47,6 +51,7 @@ Item {
     property color statusColor: "transparent"
     property string statusHelpText: ""
     property string helpText: ""
+    property color trailingGlyphColor: foreground
 
     // Panel-cursor flag. When true, the trigger renders the shared
     // hover-cursor state. Active Qt focus defaults to the same visuals.
@@ -112,6 +117,19 @@ Item {
     }
     function optionTrailingText(o) {
         return (o && typeof o === "object") ? String(o.trailingText || "") : "";
+    }
+    function optionTrailingGlyph(o) {
+        return (o && typeof o === "object") ? String(o.trailingGlyph || "") : "";
+    }
+    function optionHelpText(o) {
+        return (o && typeof o === "object") ? String(o.helpText || "") : "";
+    }
+    function currentOption() {
+        for (let i = 0; i < options.length; i++) {
+            if (optionValue(options[i]) === value)
+                return options[i];
+        }
+        return null;
     }
     function optionStatusVisible(o) {
         return o && typeof o === "object" && !!o.statusVisible;
@@ -187,8 +205,8 @@ Item {
                 onHoveredChanged: root.hovered(hovered)
             }
             SharedWidgetToolTip {
-                visible: triggerHover.hovered && !popup.opened && root.helpText !== ""
-                text: root.helpText
+                visible: triggerHover.hovered && !popup.opened && root.triggerHelpText !== ""
+                text: root.triggerHelpText
                 fontFamily: root.fontFamily
             }
 
@@ -224,7 +242,7 @@ Item {
                 anchors.right: root.statusVisible ? statusDot.left : chevron.left
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.rightMargin: trigger.borderRight + Style.spacing.md
-                width: visible ? trigger.width * 0.45 : 0
+                width: visible ? trigger.width * 0.45 - (currentGlyph.visible ? currentGlyph.width + Style.spacing.labelGap : 0) : 0
                 text: root.currentTrailingText
                 textFormat: Text.PlainText
                 color: Qt.darker(root.foreground, 1.4)
@@ -232,6 +250,21 @@ Item {
                 font.pixelSize: Style.font.caption
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideRight
+            }
+
+            // The trailing text is right-aligned in its box, so its drawn
+            // width places the glyph directly before it.
+            Text {
+                id: currentGlyph
+                visible: currentTrailing.visible && root.currentTrailingGlyph !== ""
+                anchors.right: currentTrailing.right
+                anchors.rightMargin: currentTrailing.contentWidth + Style.spacing.labelGap
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.currentTrailingGlyph
+                textFormat: Text.PlainText
+                color: root.trailingGlyphColor
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
             }
 
             Rectangle {
@@ -459,7 +492,7 @@ Item {
                                 anchors.right: optionStatus.visible ? optionStatus.left : parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 anchors.rightMargin: Style.spacing.controlPaddingX
-                                width: visible ? option.width * 0.45 : 0
+                                width: visible ? option.width * 0.45 - (optionGlyph.visible ? optionGlyph.width + Style.spacing.labelGap : 0) : 0
                                 text: root.optionTrailingText(option.modelData)
                                 textFormat: Text.PlainText
                                 color: option.index === optionList.currentIndex ? Style.hoverStateColor(root.foreground, root.accent) : Qt.darker(root.foreground, 1.4)
@@ -467,6 +500,19 @@ Item {
                                 font.pixelSize: Style.font.caption
                                 horizontalAlignment: Text.AlignRight
                                 elide: Text.ElideRight
+                            }
+
+                            Text {
+                                id: optionGlyph
+                                visible: optionTrailing.visible && root.optionTrailingGlyph(option.modelData) !== ""
+                                anchors.right: optionTrailing.right
+                                anchors.rightMargin: optionTrailing.contentWidth + Style.spacing.labelGap
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.optionTrailingGlyph(option.modelData)
+                                textFormat: Text.PlainText
+                                color: root.trailingGlyphColor
+                                font.family: root.fontFamily
+                                font.pixelSize: Style.font.caption
                             }
 
                             Rectangle {
@@ -479,6 +525,13 @@ Item {
                                 height: width
                                 radius: width / 2
                                 color: root.optionStatusColor(option.modelData)
+                            }
+
+                            // A state explains itself at its dot, below.
+                            SharedWidgetToolTip {
+                                visible: optionMouse.containsMouse && text !== ""
+                                text: root.optionHelpText(option.modelData)
+                                fontFamily: root.fontFamily
                             }
 
                             MouseArea {

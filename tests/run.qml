@@ -147,15 +147,19 @@ QtObject {
                 value: JSON.stringify(["plain", "remote"]),
                 label: "Documents",
                 trailingText: "(by Phone)",
+                trailingGlyph: "",
+                helpText: "",
                 existing: false
             },
             {
                 value: JSON.stringify(["shared", "remote"]),
                 label: "Library",
-                trailingText: "(by Phone, already here)",
+                trailingText: "(by Phone)",
+                trailingGlyph: "\uf05a",
+                helpText: "This folder already exists here. Accepting shares it with Phone.",
                 existing: true
             }
-        ], "only unencrypted offers are actionable, and an offer for a configured folder says so");
+        ], "only unencrypted offers are actionable, and an offer for a configured folder is marked");
         compare(PanelModel.encryptedPendingOfferCount(service), 2, "encrypted count matches hidden offers");
     }
 

@@ -409,10 +409,14 @@ function pendingOfferOptions(syncthing) {
         let existing = folders.some(folder => String(folder.id || "") === ids[i]);
         for (let offerIndex = 0; offerIndex < deviceIds.length; offerIndex++) {
             let offer = offeredBy[deviceIds[offerIndex]] || ({});
+            let name = deviceName(devices, deviceIds[offerIndex]);
             options.push({
                 value: JSON.stringify([ids[i], deviceIds[offerIndex]]),
                 label: String(offer.label || ids[i]),
-                trailingText: "(by " + deviceName(devices, deviceIds[offerIndex]) + (existing ? ", already here" : "") + ")",
+                trailingText: "(by " + name + ")",
+                // An info glyph; the row's hover text explains it.
+                trailingGlyph: existing ? "\uf05a" : "",
+                helpText: existing ? "This folder already exists here. Accepting shares it with " + name + "." : "",
                 existing: existing
             });
         }
