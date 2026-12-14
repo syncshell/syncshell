@@ -260,6 +260,43 @@ QtObject {
         compare(migrated.text.replace(/\r\n/g, "").indexOf("\n"), -1, "CRLF preserved");
     }
 
+    // An idle folder that needs items is not syncing: the core says whether
+    // it waits for the user or for a device.
+    function testOutOfSyncFolders() {
+        var status = function (state, need, outOfSync) {
+            return FacadeModel.folderStatus({
+                state: state,
+                needTotalItems: need,
+                needBytes: 2174,
+                outOfSync: outOfSync
+            });
+        };
+        var rows = PanelModel.buildFolderRows({
+            localDeviceId: "LOCAL",
+            folders: [
+                { id: "pulling", path: "/p", devices: [{ deviceID: "PEER" }] },
+                { id: "sendonly", path: "/s", devices: [{ deviceID: "PEER" }] },
+                { id: "receiveonly", path: "/r", devices: [{ deviceID: "PEER" }] },
+                { id: "waiting", path: "/w", devices: [{ deviceID: "PEER" }] }
+            ],
+            folderStatuses: {
+                pulling: status("syncing", 3, ""),
+                sendonly: status("idle", 1, "override"),
+                receiveonly: status("idle", 0, "revert"),
+                waiting: status("idle", 2, "waiting")
+            }
+        }, "/home/test");
+        var states = rows.map(row => PanelModel.folderState(row, "", false, false));
+        compare(states, ["SYNCING", "OUT OF SYNC", "OUT OF SYNC", "WAITING"], "state words");
+        compare(rows.map(row => row.syncing), [true, false, false, false], "only a pulling folder is syncing");
+        compare(states.map(PanelModel.folderStateGroup), ["active", "errors", "errors", "active"], "filter groups");
+        compare(PanelModel.folderMeta(rows[1], false), "Remote changes · override in Web UI", "send-only hint");
+        compare(PanelModel.folderMeta(rows[2], false), "Local changes · revert in Web UI", "receive-only hint");
+        compare(PanelModel.folderMeta(rows[3], false), "2 items remaining · no device has them", "waiting hint");
+        compare(PanelModel.folderState(rows[1], "", true, false), "SYNCING", "a transfer in flight wins");
+        compare(PanelModel.folderStateHelpText("OUT OF SYNC"), "OUT OF SYNC · Waits for your decision", "help text");
+    }
+
     function testTruncationWarning() {
         compare(FacadeModel.truncationWarning({}), "", "complete state warning");
         compare(FacadeModel.truncationWarning({
@@ -305,6 +342,7 @@ QtObject {
             testFolderPathResolution();
             testFolderErrorDetails();
             testPendingOffers();
+            testOutOfSyncFolders();
             testSettingsModel();
             testTruncationWarning();
             testDriftPresentation();

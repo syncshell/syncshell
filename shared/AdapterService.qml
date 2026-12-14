@@ -54,6 +54,8 @@ QtObject {
     readonly property int connectedDeviceCount: Number(counts.connectedDevices || 0)
     readonly property int folderProblemCount: Number(counts.folderProblems || 0)
     readonly property int syncingFolderCount: Number(counts.syncingFolders || 0)
+    readonly property int outOfSyncFolderCount: Number(counts.outOfSyncFolders || 0)
+    readonly property int waitingFolderCount: Number(counts.waitingFolders || 0)
     readonly property string phase: core.starting ? "core-starting" : core.incompatible ? "core-incompatible" : core.unavailable && !core.running ? "core-unavailable" : String(connection.phase || "discovering")
     readonly property string lastError: actionError || core.lastError || String(connection.error && connection.error.message || "")
     readonly property string summaryText: summary()
@@ -99,8 +101,12 @@ QtObject {
             return connection.authorized === false && connection.healthy === true ? "Syncthing authorization failed" : "Syncthing unavailable";
         if (folderProblemCount > 0)
             return folderProblemCount + " folder problem" + (folderProblemCount === 1 ? "" : "s");
+        if (outOfSyncFolderCount > 0)
+            return outOfSyncFolderCount + " folder" + (outOfSyncFolderCount === 1 ? "" : "s") + " out of sync";
         if (syncingFolderCount > 0)
             return syncingFolderCount + " folder" + (syncingFolderCount === 1 ? "" : "s") + " syncing";
+        if (waitingFolderCount > 0)
+            return waitingFolderCount + " folder" + (waitingFolderCount === 1 ? "" : "s") + " waiting for a device";
         return folderCount === 0 ? "No folders configured" : "Up to date";
     }
 

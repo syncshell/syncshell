@@ -73,6 +73,7 @@ func (s *Session) applyFolderSummary(data json.RawMessage) eventEffect {
 	// A summary computed during a scan can be logged after the StateChanged
 	// that ended it; StateChanged and hydration own the state.
 	next.State = folder.Status.State
+	next.OutOfSync = outOfSync(folder.Type, folder.Paused, next)
 	// The error list is not part of the summary.
 	effect := eventEffect{hydrate: next.PullErrors != folder.Status.PullErrors}
 	effect.changed = !sameFolderNumbers(folder.Status, next)
@@ -93,6 +94,7 @@ func (s *Session) applyStateChanged(data json.RawMessage) eventEffect {
 	effect := eventEffect{hydrate: payload.To == "error" || payload.From == "error"}
 	if next := boundedLabel(payload.To); folder.Status.State != next {
 		folder.Status.State = next
+		folder.Status.OutOfSync = outOfSync(folder.Type, folder.Paused, folder.Status)
 		effect.changed = true
 	}
 	return effect
@@ -138,7 +140,8 @@ func (s *Session) folderRef(folderID string) *Folder {
 func sameFolderNumbers(a, b FolderStatus) bool {
 	return a.State == b.State && a.Error == b.Error && a.PullErrors == b.PullErrors &&
 		a.NeedTotalItems == b.NeedTotalItems && a.NeedBytes == b.NeedBytes &&
-		a.GlobalFiles == b.GlobalFiles && a.GlobalBytes == b.GlobalBytes
+		a.GlobalFiles == b.GlobalFiles && a.GlobalBytes == b.GlobalBytes &&
+		a.ReceiveOnlyTotalItems == b.ReceiveOnlyTotalItems && a.OutOfSync == b.OutOfSync
 }
 
 // hydrationGate limits event-driven hydrations: the first request runs at once,

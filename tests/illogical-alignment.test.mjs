@@ -15,7 +15,7 @@ const load = path => {
 const model = load("illogical-impulse/models/PanelModel.js"), omarchy = load("omarchy/models/PanelModel.js");
 
 test("rows carry Omarchy's words and the state's role", () => {
-  for (const state of ["SYNCED", "LINKED", "SYNCING", "SCANNING", "SCAN+SYNC", "UNLINKED", "UNKNOWN", "ERROR"])
+  for (const state of ["SYNCED", "LINKED", "SYNCING", "SCANNING", "SCAN+SYNC", "UNLINKED", "UNKNOWN", "ERROR", "OUT OF SYNC", "WAITING"])
     assert.equal(model.folderStateHelp(state), omarchy.folderStateHelpText(state));
   for (const state of ["CONNECTED", "PAUSED", "DISCONNECTED"])
     assert.ok(read("omarchy/models/PanelModel.js").includes(`return "${model.deviceStateHelp(state)}"`), state);

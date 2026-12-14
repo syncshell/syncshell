@@ -105,6 +105,27 @@ func TestRotationAndIndependentFileLine(t *testing.T) {
 	}
 }
 
+// An idle folder that still needs items is not syncing: it waits for the
+// user, which is worth a mark, or for a device, which is not.
+func TestOutOfSyncIsNotSyncing(t *testing.T) {
+	s := ready()
+	s.Folders[0].Status.NeedTotalItems = 1
+	s.Folders[0].Status.OutOfSync = "override"
+	var p Presenter
+	out := p.Render(s, time.Unix(100, 0))
+	if out.Alt != "out-of-sync" || !strings.Contains(out.Text, "1 folder out of sync") ||
+		strings.Contains(out.Text, "Syncing") {
+		t.Fatalf("out-of-sync folder shown as syncing: %#v", out)
+	}
+	s.Folders[0].Status.OutOfSync = "waiting"
+	p = Presenter{}
+	out = p.Render(s, time.Unix(100, 0))
+	if out.Alt != "waiting-device" || !strings.Contains(out.Text, "1 folder waiting for a device") ||
+		strings.Contains(out.Text, "Syncing") {
+		t.Fatalf("waiting folder shown as syncing: %#v", out)
+	}
+}
+
 func TestTruthfulStates(t *testing.T) {
 	for _, test := range []struct {
 		name, alt, message string

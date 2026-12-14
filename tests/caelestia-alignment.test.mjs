@@ -15,7 +15,7 @@ const load = path => {
 const model = load("caelestia/models/PanelModel.js"), omarchy = load("omarchy/models/PanelModel.js");
 
 test("rows carry Omarchy's words and colors for every state", () => {
-  for (const state of ["SYNCED", "LINKED", "SYNCING", "SCANNING", "SCAN+SYNC", "UNLINKED", "UNKNOWN", "ERROR"])
+  for (const state of ["SYNCED", "LINKED", "SYNCING", "SCANNING", "SCAN+SYNC", "UNLINKED", "UNKNOWN", "ERROR", "OUT OF SYNC", "WAITING"])
     assert.equal(model.stateHelp(state), omarchy.folderStateHelpText(state));
   const devices = read("omarchy/models/PanelModel.js");
   for (const state of ["CONNECTED", "PAUSED", "DISCONNECTED"]) assert.ok(devices.includes(`return "${model.deviceStateHelp(state)}"`), state);

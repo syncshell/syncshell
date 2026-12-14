@@ -71,6 +71,13 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - let a failed action's message expire after 10 seconds in the Omarchy and
   Illogical Impulse panels, like a notice, instead of staying until the next
   action
+- stop showing an idle folder that still needs items as syncing: the sync
+  arrows and "Sync in progress" now mean a transfer that ends by itself
+- show a folder that waits for you as OUT OF SYNC with the exclamation icon
+  and "1 folder out of sync": a send-only folder with remote changes to
+  override, or a receive-only folder with local changes to revert
+- show a folder whose remaining items no connected device has as WAITING,
+  with the plain icon and "1 folder waiting for a device"
 
 ## 0.2.5 - 2026-12-06
 

@@ -281,6 +281,11 @@ test("folder presentation preserves state precedence, local-only and remaining b
     [folder({ state: "syncing" }), true, "", false, false, "SYNCING"],
     [folder({ state: "idle" }), true, "one", false, false, "LINKED"],
     [folder({ state: "idle" }), true, "", false, false, "SYNCED"],
+    // An idle folder that needs items is not syncing: the core says why.
+    [folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true, "", false, false, "OUT OF SYNC"],
+    [folder({ state: "idle", outOfSync: "revert" }), true, "", false, false, "OUT OF SYNC"],
+    [folder({ state: "idle", needTotalItems: 2, outOfSync: "waiting" }), true, "", false, false, "WAITING"],
+    [folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true, "", true, false, "SYNCING"],
     [folder({}), true, "", false, false, "UNKNOWN"],
   ];
   for (const [f, fresh, linked, activity, scanning, expected] of cases) {
@@ -290,6 +295,14 @@ test("folder presentation preserves state precedence, local-only and remaining b
   assert.match(model.folderMeta(folder({ state: "syncing", needTotalItems: 2, needBytes: 2048 }), true, "local", false), /2 items remaining.*2.*KiB.*Archive/);
   assert.match(model.folderMeta(folder({ state: "idle", globalFiles: 3 }, { devices: [{ id: "local" }] }), true, "local", false), /3 files.*local only/);
   assert.match(model.folderMeta(folder({ state: "idle" }), false, "local", false), /^Last reported:/);
+  assert.equal(model.folderMeta(folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true, "local", false),
+    "Remote changes · override in Web UI · Archive");
+  assert.equal(model.folderMeta(folder({ state: "idle", outOfSync: "revert" }), true, "local", false),
+    "Local changes · revert in Web UI · Archive");
+  assert.equal(model.folderMeta(folder({ state: "idle", needTotalItems: 2, outOfSync: "waiting" }), true, "local", false),
+    "2 items remaining · no device has them · Archive");
+  assert.equal(model.folderGroup(folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true), "errors");
+  assert.equal(model.folderGroup(folder({ state: "idle", needTotalItems: 1, outOfSync: "waiting" }), true), "active");
 });
 test("activity is current and belongs to the displayed folder", () => {
   const activity = { folderId: "one", action: "Uploading", detail: "photo.jpg" };
@@ -348,6 +361,10 @@ test("bar icon and tooltip follow Omarchy precedence without inventing success",
   assert.equal(model.barTooltip(s({})), "Syncthing: Up to date");
   assert.equal(model.barTooltip(s({ refreshing: true })), "Syncthing: Up to date");
   assert.equal(model.barTooltip(s({ syncingFolderCount: 1 })), "Syncthing: Sync in progress...");
+  // A folder that waits for the user shows the mark, not the sync arrows.
+  assert.equal(model.statusVariant(s({ outOfSyncFolderCount: 1, syncingFolderCount: 1 })), "notify");
+  assert.equal(model.barTooltip(s({ outOfSyncFolderCount: 1, syncingFolderCount: 1, summaryText: "1 folder out of sync" })),
+    "Syncthing: 1 folder out of sync");
   assert.equal(model.barTooltip(s({ installation: { available: false } })), "Syncthing: Syncthing is not installed");
 });
 

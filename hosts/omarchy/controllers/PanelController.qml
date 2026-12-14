@@ -142,7 +142,9 @@ QtObject {
             return "notify";
         if (syncthing.serviceAvailable && !syncthing.serviceActive)
             return "pause";
-        if (syncthing.phase === "error" || hasProblems)
+        // A folder that waits for the user is not an error, but it does not
+        // resolve by itself either, so it is shown before activity.
+        if (syncthing.phase === "error" || hasProblems || syncthing.outOfSyncFolderCount > 0)
             return "notify";
         if (busy || syncthing.phase === "starting")
             return "sync";
@@ -285,6 +287,8 @@ QtObject {
         if (state === "SCAN+SYNC")
             return warning;
         if (state === "SYNCING")
+            return warning;
+        if (state === "OUT OF SYNC" || state === "WAITING")
             return warning;
         if (state === "UNKNOWN")
             return Commons.Color.muted;

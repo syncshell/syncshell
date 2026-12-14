@@ -39,7 +39,9 @@ func TestApplyEventsPatchesPayloadsWithoutHydration(t *testing.T) {
 	if errors := folder.Status.Errors; len(errors) != 2 || errors[0].Path != "a" {
 		t.Fatalf("errors were not patched in order: %#v", errors)
 	}
-	if current.State.Counts.SyncingFolders != 1 || current.State.Counts.FolderProblems != 1 ||
+	// Back at idle with items still needed, the folder waits; it is not syncing.
+	if folder.Status.OutOfSync != "waiting" || current.State.Counts.SyncingFolders != 0 ||
+		current.State.Counts.WaitingFolders != 1 || current.State.Counts.FolderProblems != 1 ||
 		current.Revision != 2 {
 		t.Fatalf("counts/revision not updated: %#v rev=%d", current.State.Counts, current.Revision)
 	}
@@ -48,6 +50,68 @@ func TestApplyEventsPatchesPayloadsWithoutHydration(t *testing.T) {
 	}
 	if effect := s.applyEvents(events[2:]); effect.changed || s.Current().Revision != 2 {
 		t.Fatal("unchanged payload bumped the revision")
+	}
+}
+
+func TestOutOfSyncFoldersAreNotSyncing(t *testing.T) {
+	for name, test := range map[string]struct {
+		folderType string
+		paused     bool
+		status     FolderStatus
+		want       string
+	}{
+		"in sync":                {"sendreceive", false, FolderStatus{State: "idle"}, ""},
+		"pulling":                {"sendreceive", false, FolderStatus{State: "syncing", NeedTotalItems: 3}, ""},
+		"scanning":               {"sendonly", false, FolderStatus{State: "scanning", NeedTotalItems: 3}, ""},
+		"no device has the data": {"sendreceive", false, FolderStatus{State: "idle", NeedTotalItems: 3}, "waiting"},
+		"send-only, remote edit": {"sendonly", false, FolderStatus{State: "idle", NeedTotalItems: 1}, "override"},
+		"receive-only additions": {"receiveonly", false, FolderStatus{State: "idle", ReceiveOnlyTotalItems: 2}, "revert"},
+		"receive-only, waiting":  {"receiveonly", false, FolderStatus{State: "idle", NeedTotalItems: 2}, "waiting"},
+		"paused":                 {"sendonly", true, FolderStatus{State: "idle", NeedTotalItems: 1}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := outOfSync(test.folderType, test.paused, test.status); got != test.want {
+				t.Fatalf("outOfSync = %q, want %q", got, test.want)
+			}
+		})
+	}
+	counts := normalizedCounts(nil, []Folder{
+		{Status: FolderStatus{State: "syncing", NeedTotalItems: 1}},
+		{Status: FolderStatus{State: "sync-preparing"}},
+		{Status: FolderStatus{State: "idle", NeedTotalItems: 1, OutOfSync: "override"}},
+		{Status: FolderStatus{State: "idle", OutOfSync: "revert"}},
+		{Status: FolderStatus{State: "idle", NeedTotalItems: 1, OutOfSync: "waiting"}},
+		{Status: FolderStatus{State: "idle"}},
+	}, "")
+	if counts.SyncingFolders != 2 || counts.OutOfSyncFolders != 2 || counts.WaitingFolders != 1 {
+		t.Fatalf("counts = %#v", counts)
+	}
+}
+
+// A send-only folder whose summary arrives over events is out of sync as soon
+// as it is idle again, and the change is published.
+func TestEventsDeriveOutOfSyncFromFolderType(t *testing.T) {
+	s := patchTestSession()
+	s.current.State.Folders[0].Type = "sendonly"
+	s.current.State.Folders[0].Status.State = "scanning"
+	summary := syncthing.Event{Type: "FolderSummary", Data: []byte(`{"folder":"folder","summary":{"state":"idle","needTotalItems":1}}`)}
+	if effect := s.applyEvents([]syncthing.Event{summary}); !effect.changed {
+		t.Fatalf("effect = %+v", effect)
+	}
+	if got := s.Current().State.Folders[0].Status.OutOfSync; got != "" {
+		t.Fatalf("a scanning folder is not out of sync yet: %q", got)
+	}
+	idle := syncthing.Event{Type: "StateChanged", Data: []byte(`{"folder":"folder","from":"scanning","to":"idle"}`)}
+	s.applyEvents([]syncthing.Event{idle})
+	current := s.Current().State
+	if current.Folders[0].Status.OutOfSync != "override" || current.Counts.OutOfSyncFolders != 1 ||
+		current.Counts.SyncingFolders != 0 {
+		t.Fatalf("folder = %#v counts = %#v", current.Folders[0].Status, current.Counts)
+	}
+	settled := syncthing.Event{Type: "FolderSummary", Data: []byte(`{"folder":"folder","summary":{"state":"idle"}}`)}
+	if effect := s.applyEvents([]syncthing.Event{settled}); !effect.changed ||
+		s.Current().State.Folders[0].Status.OutOfSync != "" {
+		t.Fatalf("an overridden folder stayed out of sync: %+v", effect)
 	}
 }
 

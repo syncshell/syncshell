@@ -56,11 +56,39 @@ func normalizedCounts(devices []Device, folders []Folder, localDeviceID string) 
 			folder.Status.PullErrors > 0 || len(folder.Status.Errors) > 0 {
 			counts.FolderProblems++
 		}
-		if folder.Status.NeedTotalItems > 0 {
+		switch {
+		case folderSyncing(folder.Status.State):
 			counts.SyncingFolders++
+		case folder.Status.OutOfSync == "waiting":
+			counts.WaitingFolders++
+		case folder.Status.OutOfSync != "":
+			counts.OutOfSyncFolders++
 		}
 	}
 	return counts
+}
+
+// folderSyncing reports a folder that is pulling or queued to pull, which
+// ends without the user.
+func folderSyncing(state string) bool {
+	return state == "syncing" || state == "sync-preparing" || state == "sync-waiting"
+}
+
+// outOfSync names why an idle folder still differs from the cluster. Needed
+// items alone do not mean a folder is syncing: a send-only folder never pulls
+// them, and other folders cannot while no device offers them.
+func outOfSync(folderType string, paused bool, status FolderStatus) string {
+	switch {
+	case paused || status.State != "idle":
+		return ""
+	case folderType == "sendonly" && status.NeedTotalItems > 0:
+		return "override"
+	case folderType == "receiveonly" && status.ReceiveOnlyTotalItems > 0:
+		return "revert"
+	case status.NeedTotalItems > 0:
+		return "waiting"
+	}
+	return ""
 }
 
 func normalizeFolder(
@@ -73,19 +101,23 @@ func normalizeFolder(
 		devices = append(devices, FolderDevice{ID: boundedIdentifier(device.DeviceID), RemoteState: "unknown"})
 	}
 	sort.Slice(devices, func(i, j int) bool { return devices[i].ID < devices[j].ID })
-	return Folder{
+	normalized := Folder{
 		ID: boundedIdentifier(folder.ID), Label: boundedLabel(folder.Label),
-		Path: boundedPath(folder.Path), Paused: folder.Paused,
+		Path: boundedPath(folder.Path), Type: boundedIdentifier(folder.Type),
+		Paused:     folder.Paused,
 		MarkerName: boundedIdentifier(folder.MarkerName), Devices: devices,
 		Status: normalizeFolderStatus(status, normalizeFolderErrors(errorsResponse.Errors)),
-	}, max(0, max(status.PullErrors, len(errorsResponse.Errors))-maxFolderErrors)
+	}
+	normalized.Status.OutOfSync = outOfSync(normalized.Type, normalized.Paused, normalized.Status)
+	return normalized, max(0, max(status.PullErrors, len(errorsResponse.Errors))-maxFolderErrors)
 }
 
 func normalizeFolderStatus(status syncthing.FolderStatus, errors []FolderError) FolderStatus {
 	return FolderStatus{State: boundedLabel(status.State), Error: boundedError(status.Error),
 		PullErrors: status.PullErrors, NeedTotalItems: status.NeedTotalItems,
 		NeedBytes: status.NeedBytes, GlobalFiles: status.GlobalFiles,
-		GlobalBytes: status.GlobalBytes, Errors: errors}
+		GlobalBytes: status.GlobalBytes, Errors: errors,
+		ReceiveOnlyTotalItems: status.ReceiveOnlyTotalItems}
 }
 
 func normalizeFolderErrors(wire []syncthing.FolderError) []FolderError {

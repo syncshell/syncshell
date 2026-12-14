@@ -126,6 +126,7 @@ func summarize(s session.Snapshot) ([]condition, string) {
 		active[s.Activity.Current.FolderID] = true
 	}
 	problems, syncing, scanning, paused, waiting, unknown := 0, 0, 0, 0, 0, 0
+	outOfSync, waitingForDevice := 0, 0
 	activity := ""
 	for _, f := range s.Folders {
 		state := f.Status
@@ -136,7 +137,14 @@ func summarize(s session.Snapshot) ([]condition, string) {
 			paused++
 			continue
 		}
-		if active[f.ID] || state.State == "syncing" || state.NeedTotalItems > 0 {
+		// An idle folder that needs items is not on its way: it waits for the
+		// user or for a device.
+		switch {
+		case state.OutOfSync == "waiting":
+			waitingForDevice++
+		case state.OutOfSync != "":
+			outOfSync++
+		case active[f.ID] || state.State == "syncing" || state.NeedTotalItems > 0:
 			syncing++
 		}
 		if strings.HasPrefix(state.State, "scan") {
@@ -159,6 +167,9 @@ func summarize(s session.Snapshot) ([]condition, string) {
 	if problems > 0 {
 		add("error", numbered(problems, "folder", "folders")+" with errors")
 	}
+	if outOfSync > 0 {
+		add("out-of-sync", numbered(outOfSync, "folder", "folders")+" out of sync")
+	}
 	if syncing > 0 {
 		add("syncing", "Syncing "+numbered(syncing, "folder", "folders"))
 	}
@@ -170,6 +181,9 @@ func summarize(s session.Snapshot) ([]condition, string) {
 	}
 	if waiting > 0 {
 		add("waiting", numbered(waiting, "folder", "folders")+" preparing or waiting")
+	}
+	if waitingForDevice > 0 {
+		add("waiting-device", numbered(waitingForDevice, "folder", "folders")+" waiting for a device")
 	}
 	if unknown > 0 {
 		add("unknown", numbered(unknown, "folder", "folders")+" with unknown state")

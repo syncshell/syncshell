@@ -33,6 +33,9 @@ end
 
 function Model.folderSyncing(folder)
     local status = folder.status or {}
+    -- Set by the core for an idle folder that still differs from the cluster:
+    -- it is not syncing, it waits for the user or for a device.
+    if (status.outOfSync or "") ~= "" then return false end
     return (status.needTotalItems or 0) > 0 or status.state == "syncing"
 end
 
@@ -58,8 +61,8 @@ function Model.folderRescanning(snapshot, folder, rescan)
 end
 
 function Model.folderStateGroup(state)
-    if state == "SYNCING" or state == "SCANNING" or state == "SCAN+SYNC" then return "active" end
-    if state == "ERROR" then return "errors" end
+    if state == "SYNCING" or state == "SCANNING" or state == "SCAN+SYNC" or state == "WAITING" then return "active" end
+    if state == "ERROR" or state == "OUT OF SYNC" then return "errors" end
     if state == "UNLINKED" then return "paused" end
     return state == "UNKNOWN" and "unknown" or "ready"
 end
@@ -69,6 +72,8 @@ local stateHelp = {
     SCANNING = "SCANNING · Rescanning local files", ["SCAN+SYNC"] = "SCAN+SYNC · Rescanning and syncing",
     UNLINKED = "UNLINKED · Syncing paused", UNKNOWN = "UNKNOWN · Status unavailable",
     ERROR = "ERROR · Needs attention", SYNCED = "SYNCED · Up to date",
+    ["OUT OF SYNC"] = "OUT OF SYNC · Waits for your decision",
+    WAITING = "WAITING · No connected device has the data",
 }
 
 function Model.folderStateHelp(state)
@@ -313,7 +318,10 @@ function Model.folderState(snapshot, folder, view, rescan)
     local syncing = Model.folderSyncing(folder) or hasActivity
     if Model.folderRescanning(snapshot, folder, rescan) then return syncing and "SCAN+SYNC" or "SCANNING" end
     if view.recentlyLinked == folder.id then return "LINKED" end
-    return syncing and "SYNCING" or "SYNCED"
+    if syncing then return "SYNCING" end
+    local outOfSync = (folder.status or {}).outOfSync or ""
+    if outOfSync == "waiting" then return "WAITING" end
+    return outOfSync ~= "" and "OUT OF SYNC" or "SYNCED"
 end
 
 local function folderSuffix(folder)
@@ -338,6 +346,13 @@ function Model.folderMeta(snapshot, folder, scanning)
     local suffix = folderSuffix(folder)
     if folder.paused then return "Syncing paused" .. suffix end
     if scanning then return "Scanning local changes" .. suffix end
+    if status.outOfSync == "override" then return "Remote changes · override in Web UI" .. suffix end
+    if status.outOfSync == "revert" then return "Local changes · revert in Web UI" .. suffix end
+    if status.outOfSync == "waiting" then
+        local items = status.needTotalItems or 0
+        return Model.count(items) .. " item" .. (items == 1 and "" or "s") .. " remaining · no device has "
+            .. (items == 1 and "it" or "them") .. suffix
+    end
     if Model.folderSyncing(folder) then
         local items = status.needTotalItems or 0
         local remaining = Model.count(items) .. " item" .. (items == 1 and "" or "s") .. " remaining"
@@ -359,7 +374,8 @@ end
 
 function Model.folderStateRole(state)
     if state == "SYNCED" or state == "LINKED" then return "success" end
-    if state == "SYNCING" or state == "SCANNING" or state == "SCAN+SYNC" or state == "UNLINKED" then
+    if state == "SYNCING" or state == "SCANNING" or state == "SCAN+SYNC" or state == "UNLINKED"
+        or state == "OUT OF SYNC" or state == "WAITING" then
         return "warning"
     end
     return state == "ERROR" and "error" or "muted"
@@ -383,6 +399,8 @@ function Model.indicator(snapshot, status)
     local activity = snapshot.activityActive or (snapshot.activity or {}).current ~= nil
     local syncInProgress = (counts.syncingFolders or 0) > 0 or activity or rescanning
     local problems = counts.folderProblems or 0
+    -- Folders that wait for the user do not resolve by themselves.
+    local outOfSync = counts.outOfSyncFolders or 0
     local serviceOff = Model.lifecycleAvailable(lifecycle) and lifecycle.active ~= true
     local summary = "Up to date"
     if Model.syncthingMissing(status, snapshot) and not connection.online then summary = "Syncthing is not installed"
@@ -393,14 +411,17 @@ function Model.indicator(snapshot, status)
     elseif phase == "starting" then summary = "Syncthing is starting"
     elseif phase == "error" then summary = "Syncthing unavailable"
     elseif problems > 0 then summary = tostring(problems) .. " folder problem" .. (problems == 1 and "" or "s")
+    elseif outOfSync > 0 then summary = tostring(outOfSync) .. " folder" .. (outOfSync == 1 and "" or "s") .. " out of sync"
     elseif (counts.syncingFolders or 0) > 0 then
         summary = tostring(counts.syncingFolders) .. " folder" .. (counts.syncingFolders == 1 and "" or "s") .. " syncing"
+    elseif (counts.waitingFolders or 0) > 0 then
+        summary = tostring(counts.waitingFolders) .. " folder" .. (counts.waitingFolders == 1 and "" or "s") .. " waiting for a device"
     end
     local variant = "default"
     if not status.ready or (installation.available ~= true and not connection.online) then variant = "notify"
     elseif serviceOff then variant = "pause"
     elseif phase == "starting" then return "sync", summary
-    elseif phase == "error" or problems > 0 then variant = "notify"
+    elseif phase == "error" or problems > 0 or outOfSync > 0 then variant = "notify"
     elseif status.busy or syncInProgress then variant = "sync" end
     if variant == "sync" and syncInProgress then summary = "Sync in progress..." end
     return variant, summary

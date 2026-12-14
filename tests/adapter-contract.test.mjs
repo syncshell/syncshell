@@ -226,3 +226,13 @@ test("a queued service toggle waits for the core's answer, not for a running sca
   const idle = service({ canControlService: true, busy: false, _actionName: "" });
   assert.equal(idle.queueServiceToggle(), false);
 });
+
+test("the summary tells out of sync and waiting apart from syncing", () => {
+  const summary = counts => service({ phase: "ready", folderCount: 3, folderProblemCount: 0,
+    syncingFolderCount: 0, outOfSyncFolderCount: 0, waitingFolderCount: 0, ...counts }).summary();
+  assert.equal(summary({}), "Up to date");
+  assert.equal(summary({ syncingFolderCount: 2 }), "2 folders syncing");
+  assert.equal(summary({ outOfSyncFolderCount: 1, syncingFolderCount: 2 }), "1 folder out of sync");
+  assert.equal(summary({ waitingFolderCount: 1 }), "1 folder waiting for a device");
+  assert.equal(summary({ folderProblemCount: 1, outOfSyncFolderCount: 1 }), "1 folder problem");
+});
