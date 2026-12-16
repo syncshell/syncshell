@@ -230,7 +230,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   assert.equal(panel.form, "");
   const text = model.confirmText("folder.share-offer", panel.confirmation.target);
   assert.equal(text.title, "Share the folder <b>books</b> with optiplex?");
-  assert.equal(text.message, "Folder ID libraries already exists here as Libraries.");
+  assert.equal(text.message, "Folder ID libraries already exists here under folder label Libraries.");
   assert.deepEqual([text.confirm, text.cancel, text.styled], ["Share", "Cancel", true]);
   assert.equal(panel.confirm(), true);
   assert.deepEqual(Array.from(shared), ["libraries", "OPTI"]);

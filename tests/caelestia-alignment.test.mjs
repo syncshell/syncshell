@@ -148,7 +148,7 @@ test("every question has the words of all hosts, and its button names the action
   assert.deepEqual(ask("folder.forget", { name: "Docs", id: "a-b", marker: ".stfolder" }),
     forget("Syncthing will also attempt to remove its internal .stfolder marker. "));
   assert.deepEqual(ask("folder.set-sharing", { name: "Docs", by: "phone", id: "a-b", label: "My docs" }), ["Share the folder <b>Docs</b> with phone?",
-    "Folder ID a-b already exists here as My docs.", "Share", "Cancel"]);
+    "Folder ID a-b already exists here under folder label My docs.", "Share", "Cancel"]);
   assert.deepEqual(ask("folder.add-existing", { path: "/x/y" }), ["Create directory?", "Create /x/y and add the folder?", "Create and add", "Cancel"]);
   assert.deepEqual(ask("lifecycle.enable"), ["Enable autostart?", "Syncthing starts when you log in.", "Enable", "Cancel"]);
   assert.deepEqual(ask("lifecycle.disable"), ["Disable autostart?", "Syncthing no longer starts when you log in.", "Disable", "Cancel"]);

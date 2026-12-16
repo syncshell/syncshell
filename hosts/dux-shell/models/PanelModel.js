@@ -343,7 +343,7 @@ function confirmWording(action, t) {
     if (action === "folder.share-offer")
         return { title: "Share the folder <b>" + escapeStyled(t.folderName || t.folderId) + "</b> with " + escapeStyled(t.deviceName || name) + "?",
             styled: true, confirm: "Share",
-            message: "Folder ID " + t.folderId + " already exists here as " + (t.folderLabel || t.folderId) + "." };
+            message: "Folder ID " + t.folderId + " already exists here under folder label " + (t.folderLabel || t.folderId) + "." };
     if (action === "device.remove")
         return { title: "Remove <b>" + escapeStyled(name) + "</b> from this device?", styled: true, confirm: "Remove device",
             message: "Folder sharing with it will be removed locally. Local folders and files remain.\nThe other device is unchanged." };

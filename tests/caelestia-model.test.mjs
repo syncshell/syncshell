@@ -265,7 +265,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   assert.equal(panel.view.form, "");
   const asked = panel.view.confirmation;
   assert.equal(asked.title, "Share the folder <b>Libraries</b> with optiplex?");
-  assert.equal(asked.detail, "Folder ID libraries already exists here as Libraries.");
+  assert.equal(asked.detail, "Folder ID libraries already exists here under folder label Libraries.");
   assert.deepEqual([asked.confirm, asked.cancel], ["Share", "Cancel"]);
   // Cancel leaves the usual refusal in the header and changes nothing.
   panel.cancelConfirmation();

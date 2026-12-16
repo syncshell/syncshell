@@ -588,7 +588,7 @@ KeyboardPanel {
             if (!folder)
                 return "Change this folder?";
             if (root.controller.folderConfirmAction === "share-offer")
-                return "Share the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b> with " + PanelModel.escapeStyled(root.controller.folderConfirmLabel) + "?<br><br>Folder ID " + PanelModel.escapeStyled(folder.id) + " already exists here as " + PanelModel.escapeStyled(folder.configuredLabel || folder.label) + ".";
+                return "Share the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b> with " + PanelModel.escapeStyled(root.controller.folderConfirmLabel) + "?<br><br>Folder ID " + PanelModel.escapeStyled(folder.id) + " already exists here under folder label " + PanelModel.escapeStyled(folder.configuredLabel || folder.label) + ".";
             if (root.controller.folderConfirmAction === "link")
                 return "Link the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will resume synchronization for this folder.<br>Folder ID: " + PanelModel.escapeStyled(folder.id);
             if (root.controller.folderConfirmAction === "unlink")

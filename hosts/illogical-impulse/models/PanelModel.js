@@ -261,7 +261,7 @@ function question(action, about) {
     case "folder.set-sharing":
         // Asked only for a request whose folder is already here.
         return { title: "Share the folder " + name + " with " + escapeStyled(about.by) + "?",
-            detail: "Folder ID " + about.id + " already exists here as " + about.label + ".",
+            detail: "Folder ID " + about.id + " already exists here under folder label " + about.label + ".",
             confirm: "Share", cancel: "Cancel" };
     case "folder.add-existing":
         return { title: "Create directory?", detail: "Create " + about.path + " and add the folder?",
