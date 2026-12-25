@@ -32,7 +32,7 @@ test("a row shows a 7 px dot, and the dot Omarchy's state on hover", () => {
   for (const text of texts) assert.ok(read("noctalia/models/PanelModel.luau").includes(text), text);
   const devices = read("noctalia/ui/BodyTabDevices.luau");
   for (const text of ["PAUSED · Connections disabled", "CONNECTED · Available"]) {
-    assert.ok(read("omarchy/ui/BodyTabDevices.qml").includes(text), text);
+    assert.ok(read("omarchy/models/PanelModel.js").includes(text), text);
     assert.ok(devices.includes(text), text);
   }
 });

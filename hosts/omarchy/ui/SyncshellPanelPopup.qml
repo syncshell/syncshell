@@ -5,6 +5,7 @@ import QtQuick.Controls
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "../models/PanelModel.js" as PanelModel
 import "../models/PanelNavigation.js" as PanelNavigation
 
 KeyboardPanel {
@@ -33,10 +34,6 @@ KeyboardPanel {
         rows = rows.concat(moreDetails.keyboardRows);
         rows = rows.concat(fixedActions.keyboardRows);
         return rows;
-    }
-
-    function escapeStyled(value) {
-        return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
     function resetKeyboardCursor() {
@@ -583,15 +580,15 @@ KeyboardPanel {
             if (root.controller.folderConfirmAction === "create")
                 return "Create directory?\n\nCreate " + root.controller.folderCreationArgs.path + " and add the folder?";
             if (root.controller.folderConfirmAction === "dismiss-offer")
-                return "Reject folder request for <b>" + root.escapeStyled(root.controller.folderConfirmLabel.slice(0, root.controller.folderConfirmLabel.length - root.controller.folderConfirmSource.length)) + "</b>" + root.escapeStyled(root.controller.folderConfirmSource) + "?<br><br>The folder is not added, and this device will not offer it again.";
+                return "Reject folder request for <b>" + PanelModel.escapeStyled(root.controller.folderConfirmLabel.slice(0, root.controller.folderConfirmLabel.length - root.controller.folderConfirmSource.length)) + "</b>" + PanelModel.escapeStyled(root.controller.folderConfirmSource) + "?<br><br>The folder is not added, and this device will not offer it again.";
             var folder = root.controller.folderById(root.controller.folderConfirmId);
             if (!folder)
                 return "Change this folder?";
             if (root.controller.folderConfirmAction === "link")
-                return "Link the folder <b>" + root.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will resume synchronization for this folder.<br>Folder ID: " + root.escapeStyled(folder.id);
+                return "Link the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will resume synchronization for this folder.<br>Folder ID: " + PanelModel.escapeStyled(folder.id);
             if (root.controller.folderConfirmAction === "unlink")
-                return "Unlink the folder <b>" + root.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will pause synchronization. Its configuration " + "and local files remain.<br>Folder ID: " + root.escapeStyled(folder.id);
-            return "Forget the folder <b>" + root.escapeStyled(folder.label) + "</b>?<br><br>" + "This removes only its Syncthing configuration. The " + "directory and data files will not be deleted. " + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal " + ".stfolder marker. " : "") + "Rejoining the same remote folder requires this exact " + "Folder ID: " + root.escapeStyled(folder.id);
+                return "Unlink the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will pause synchronization. Its configuration " + "and local files remain.<br>Folder ID: " + PanelModel.escapeStyled(folder.id);
+            return "Forget the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>" + "This removes only its Syncthing configuration. The " + "directory and data files will not be deleted. " + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal " + ".stfolder marker. " : "") + "Rejoining the same remote folder requires this exact " + "Folder ID: " + PanelModel.escapeStyled(folder.id);
         }
         messageFormat: root.controller.folderConfirmAction === "create" ? Text.PlainText : Text.StyledText
         confirmText: ({
@@ -616,7 +613,7 @@ KeyboardPanel {
         anchors.fill: parent
         opened: root.controller.deviceConfirmOpen
         z: 10
-        message: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss pending request from <b>" + root.escapeStyled(root.controller.deviceConfirmName) + "</b>?<br><br>" + "It can reappear if the device connects again." : "Remove <b>" + root.escapeStyled(root.controller.deviceConfirmName) + "</b> from this device?<br><br>Folder sharing with it will be " + "removed locally. Local folders and files remain.<br>" + "The other device is unchanged."
+        message: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss pending request from <b>" + PanelModel.escapeStyled(root.controller.deviceConfirmName) + "</b>?<br><br>" + "It can reappear if the device connects again." : "Remove <b>" + PanelModel.escapeStyled(root.controller.deviceConfirmName) + "</b> from this device?<br><br>Folder sharing with it will be " + "removed locally. Local folders and files remain.<br>" + "The other device is unchanged."
         messageFormat: Text.StyledText
         confirmText: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss request" : "Remove device"
         cancelText: root.controller.deviceConfirmAction === "dismiss" ? "Keep request" : "Cancel"

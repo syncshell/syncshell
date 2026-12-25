@@ -18,7 +18,7 @@ test("rows carry Omarchy's words and the state's role", () => {
   for (const state of ["SYNCED", "LINKED", "SYNCING", "SCANNING", "SCAN+SYNC", "UNLINKED", "UNKNOWN", "ERROR"])
     assert.equal(model.folderStateHelp(state), omarchy.folderStateHelpText(state));
   for (const state of ["CONNECTED", "PAUSED", "DISCONNECTED"])
-    assert.ok(read("omarchy/ui/BodyTabDevices.qml").includes(`return "${model.deviceStateHelp(state)}"`), state);
+    assert.ok(read("omarchy/models/PanelModel.js").includes(`return "${model.deviceStateHelp(state)}"`), state);
   const folder = { id: "a", label: "A", path: "/a", status: { state: "idle" } };
   const [row] = model.folderOptions([folder], true, null, "name", "");
   assert.deepEqual([row.status, row.role, row.help], ["SYNCED", "success", "SYNCED · Up to date"]);
@@ -196,7 +196,7 @@ test("the card keeps Omarchy's gap and its height in every state", () => {
 
 test("the add form starts with a new folder identity and finds the way back to it", () => {
   const form = ui("BodyTabFoldersAddForm"), first = "Create a new folder identity";
-  assert.ok(read("omarchy/controllers/PanelController.qml").includes(`label: "${first}"`));
+  assert.ok(read("omarchy/ui/BodyTabFoldersAddForm.qml").includes(`label: "${first}"`));
   assert.ok(form.includes(`: "${first}"\n`) && form.includes(`[{id: "", label: "${first}"}].concat(root.controller.offerRows)`));
   assert.match(form, /visible: root\.controller\.offerRows\.length > 0 \|\| root\.accepting/);
   const controller = read("illogical-impulse/controllers/PanelController.qml");

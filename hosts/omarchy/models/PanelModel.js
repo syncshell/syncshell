@@ -328,6 +328,21 @@ function remoteDeviceRows(syncthing) {
     return rows;
 }
 
+function deviceState(device) {
+    if (device && device.paused)
+        return "PAUSED";
+    return device && device.connected ? "CONNECTED" : "DISCONNECTED";
+}
+
+function deviceStateHelp(device) {
+    var state = deviceState(device);
+    if (state === "PAUSED")
+        return "PAUSED · Connections disabled";
+    if (state === "CONNECTED")
+        return "CONNECTED · Available";
+    return "DISCONNECTED";
+}
+
 function pendingDeviceRows(syncthing) {
     var rows = [];
     var devices = syncthing && syncthing.pendingDevices ? syncthing.pendingDevices : [];
@@ -410,4 +425,8 @@ function encryptedPendingOfferCount(syncthing) {
             count++;
     }
     return count;
+}
+
+function escapeStyled(value) {
+    return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

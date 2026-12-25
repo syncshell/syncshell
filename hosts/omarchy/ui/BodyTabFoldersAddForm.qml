@@ -73,7 +73,12 @@ Item {
             width: parent.width
             showLabel: false
             value: ""
-            options: root.controller.pendingFolderOptions()
+            options: [
+                {
+                    value: "",
+                    label: "Create a new folder identity"
+                }
+            ].concat(root.controller.pendingOfferRows)
             foreground: root.foreground
             fontFamily: root.fontFamily
             onChanged: function (value) {

@@ -495,15 +495,6 @@ QtObject {
         return PanelModel.pendingOfferOptions(syncthing);
     }
 
-    function pendingFolderOptions() {
-        return [
-            {
-                value: "",
-                label: "Create a new folder identity"
-            }
-        ].concat(pendingOfferRows);
-    }
-
     function ensurePendingOfferSelection() {
         for (let i = 0; i < pendingOfferRows.length; i++) {
             if (pendingOfferRows[i].value === selectedPendingOffer)

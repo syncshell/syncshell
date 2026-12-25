@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Commons
 import qs.Commons as Commons
+import "../models/PanelModel.js" as PanelModel
 
 Column {
     id: root
@@ -55,25 +56,10 @@ Column {
             selectedPendingId = pendingRows.length > 0 ? pendingRows[0].id : "";
     }
 
-    function deviceState(device) {
-        if (device && device.paused)
-            return "PAUSED";
-        return device && device.connected ? "CONNECTED" : "DISCONNECTED";
-    }
-
     function deviceStateColor(device) {
         if (device && device.paused)
             return warning;
         return device && device.connected ? success : Commons.Color.muted;
-    }
-
-    function deviceStateHelp(device) {
-        var state = deviceState(device);
-        if (state === "PAUSED")
-            return "PAUSED · Connections disabled";
-        if (state === "CONNECTED")
-            return "CONNECTED · Available";
-        return "DISCONNECTED";
     }
 
     function deviceOptions() {
@@ -85,7 +71,7 @@ Column {
                 label: device.name,
                 statusVisible: true,
                 statusColor: deviceStateColor(device),
-                statusHelpText: deviceStateHelp(device)
+                statusHelpText: PanelModel.deviceStateHelp(device)
             });
         }
         return options;
@@ -259,7 +245,7 @@ Column {
         online: root.syncthing ? root.syncthing.online : false
         mutationBusy: root.syncthing ? root.syncthing.folderMutationBusy : false
         actionBusy: root.syncthing && root.syncthing.folderMutationBusy && root.syncthing.folderMutationId === root.selectedDeviceId && (root.syncthing.folderMutationAction === "device-pause" || root.syncthing.folderMutationAction === "device-resume")
-        stateLabel: root.deviceState(root.selectedDevice)
+        stateLabel: PanelModel.deviceState(root.selectedDevice)
         stateColor: root.deviceStateColor(root.selectedDevice)
         foreground: root.foreground
         dim: root.dim
