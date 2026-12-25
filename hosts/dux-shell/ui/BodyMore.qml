@@ -116,7 +116,6 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: !!root.service && !root.installation.available
             text: "Install Syncthing with your package manager."
-            color: Theme.warning
         }
         StyledText {
             Layout.fillWidth: true

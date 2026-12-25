@@ -396,3 +396,14 @@ test("without Syncthing the installation row shows a sign and a dash in every sh
     assert.match(read(`hosts/illogical-impulse/ui/${family}/NativeSymbol.qml`), /info/);
   }
 });
+
+test("the installation hint under More is quiet: the warning is at the top", () => {
+  // A caption is muted by itself unless it is given a color.
+  for (const host of ["dux-shell", "caelestia", "illogical-impulse"]) {
+    const hint = read(`hosts/${host}/ui/BodyMore.qml`).split("SharedWidgetCaption {")
+      .find(block => block.includes("package manager.")).split("}")[0];
+    assert.doesNotMatch(hint, /color:|tone:|muted:/, host);
+  }
+  assert.match(read("hosts/noctalia/ui/BodyMore.luau"), /Caption\.hint\("Install Syncthing[^"]+"\)/);
+  assert.match(read("hosts/omarchy/ui/BodyMore.qml"), /Installs through Omarchy[^]*?color: root\.dim/);
+});

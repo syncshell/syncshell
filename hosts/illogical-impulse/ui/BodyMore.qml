@@ -118,8 +118,6 @@ ColumnLayout {
             style: root.style
             Layout.fillWidth: true
             visible: !root.installation.available
-            muted: false
-            tone: "warning"
             text: "Install Syncthing with your package manager."
         }
         SharedWidgetCaption {

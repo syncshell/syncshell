@@ -44,6 +44,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   shells
 - show a sign and a dash in the Illogical Impulse installation row instead of a
   second "not found"
+- show the installation hint under "More" in the Dux Shell, Caelestia and
+  Illogical Impulse panels in the muted color; the warning is at the top
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 
