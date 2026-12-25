@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.Common
+import qs.Services
 import "../models/PanelModel.js" as Model
 
 SharedWidgetCard {
@@ -15,7 +16,9 @@ SharedWidgetCard {
     title: folder ? Model.folderName(folder) : "No folder selected"
     titleHelp: folder && folder.path ? "Open " + folder.path : "Folder unavailable"
     titleEnabled: !!folder && !!folder.path
-    onTitleClicked: Quickshell.execDetached(["dms", "open", folder.path])
+    // `dms open` always asks which program; this takes the file manager, as Dux
+    // itself does. Older versions lack it.
+    onTitleClicked: typeof SessionService.openPath === "function" ? SessionService.openPath(folder.path) : Quickshell.execDetached(["xdg-open", folder.path])
     idValue: folder ? folder.id : ""
     idHelp: "Copy folder ID"
     onIdCopied: controller.showNotice("Folder ID copied", 5000)

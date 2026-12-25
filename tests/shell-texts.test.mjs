@@ -490,3 +490,10 @@ test("without folders More follows the one line, without the card's empty space"
   for (const tab of ["BodyTabFolders", "BodyTabDevices"])
     assert.match(read(`hosts/illogical-impulse/ui/${tab}.qml`), /active: root\.controller\.\w+ !== null\s+\/\/[^\n]*\s+visible: active\n/, tab);
 });
+
+test("a folder opens in the file manager, not in a list of programs", () => {
+  const card = read("hosts/dux-shell/ui/BodyTabFoldersCard.qml");
+  assert.match(card, /SessionService\.openPath\(folder\.path\)/);
+  assert.match(card, /import qs\.Services/);
+  assert.doesNotMatch(card, /"dms", "open"/);
+});
