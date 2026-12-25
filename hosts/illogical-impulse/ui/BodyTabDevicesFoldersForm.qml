@@ -65,7 +65,7 @@ ColumnLayout {
         style: root.style
         Layout.fillWidth: true
         text: root.controller.noSharingChange ? "No shares selected for removal"
-            : root.controller.removedShareIds.length + " shares will be removed; files are kept"
+            : root.controller.removedShareIds.length + (root.controller.removedShareIds.length === 1 ? " share" : " shares") + " will be removed; files are kept"
     }
     SharedWidgetTextButton {
         style: root.style

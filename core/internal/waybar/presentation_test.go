@@ -49,6 +49,19 @@ func TestTooltipLayout(t *testing.T) {
 	t.Logf("tooltip JSON: %s", encoded)
 }
 
+func TestTrackedNamesOneFile(t *testing.T) {
+	for files, want := range map[int]string{0: "0 files · 1.0 KiB", 1: "1 file · 1.0 KiB", 2: "2 files · 1.0 KiB"} {
+		s := ready()
+		s.Folders[0].Status.GlobalFiles, s.Folders[0].Status.GlobalBytes = files, 1<<10
+		var p Presenter
+		line := strings.Split(p.Render(s, time.Unix(100, 0)).Text, "\n")[4]
+		if !strings.HasPrefix(line, "Tracked ") || !strings.HasSuffix(line, " "+want) ||
+			uniseg.StringWidth(line) != tooltipColumns {
+			t.Errorf("%d files: %q, want %q", files, line, want)
+		}
+	}
+}
+
 func TestRotationAndIndependentFileLine(t *testing.T) {
 	s := ready()
 	s.Folders[0].Status.State = "syncing"

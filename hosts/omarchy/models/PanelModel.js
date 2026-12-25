@@ -88,6 +88,10 @@ function formatCount(value) {
     return String(Math.round(count));
 }
 
+function fileCount(value) {
+    return formatCount(value) + (Number(value) === 1 ? " file" : " files");
+}
+
 function formatBytes(value) {
     var bytes = Math.max(0, Number(value || 0));
     var units = ["B", "KiB", "MiB", "GiB", "TiB"];
@@ -136,8 +140,8 @@ function folderMeta(folder, rescanning) {
         return folder.needBytes > 0 ? remaining + " · " + formatBytes(folder.needBytes) + suffix : remaining + suffix;
     }
     if (folder.sharedDeviceCount === 0)
-        return formatCount(folder.globalFiles) + " files · local only";
-    return formatCount(folder.globalFiles) + " files · " + formatBytes(folder.globalBytes);
+        return fileCount(folder.globalFiles) + " · local only";
+    return fileCount(folder.globalFiles) + " · " + formatBytes(folder.globalBytes);
 }
 
 function folderState(folder, recentlyLinkedFolderId, hasActivity, rescanning) {

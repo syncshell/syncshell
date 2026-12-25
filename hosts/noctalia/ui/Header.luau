@@ -114,7 +114,7 @@ function Header.render(controller, compact)
         table.insert(children, InfoPair.render("Folders", known and tostring(counts.folders or 0) or "—"))
         table.insert(children, InfoPair.render("Devices", known and (tostring(counts.connectedDevices or 0)
             .. " of " .. tostring(counts.devices or 0) .. " connected") or "—"))
-        table.insert(children, InfoPair.render("Tracked", known and (Model.count(total.files) .. " files · " .. Model.bytes(total.bytes)) or "—"))
+        table.insert(children, InfoPair.render("Tracked", known and (Model.fileCount(total.files) .. " · " .. Model.bytes(total.bytes)) or "—"))
     end
     return ui.column({ gap = 4 }, children)
 end

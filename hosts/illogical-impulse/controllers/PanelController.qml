@@ -376,6 +376,7 @@ QtObject {
 
     function chooseFolderOffer(key) {
         if (blocked || view !== "add-folder") return false;
+        if (!key) return leaveFolderOffer();
         var row = Model.byId(offerRows, key);
         if (!row) { error = "This invitation is no longer available"; return false; }
         if (row.offer.encrypted) { error = "Encrypted invitations must be accepted in the Web UI"; return false; }
@@ -383,6 +384,19 @@ QtObject {
         idEdited = true;
         draft = Object.assign(FormModel.folderDraft(row.offer), {path: draft.path || ""});
         error = "";
+        return true;
+    }
+
+    // Back to a new folder identity; only the chosen directory stays.
+    function leaveFolderOffer() {
+        if (!draft.pendingDeviceId) return true;
+        draftGeneration++;
+        idEdited = false;
+        draft = Object.assign(FormModel.folderDraft(null), {path: draft.path || ""});
+        error = "";
+        // An ID still on its way from the core serves this draft as well.
+        if (preparing) suggestionGeneration = draftGeneration;
+        else generateFolderId();
         return true;
     }
 

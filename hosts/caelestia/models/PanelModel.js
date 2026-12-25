@@ -154,6 +154,7 @@ function formatCount(value) {
     if (count >= 1000) return (count / 1000).toFixed(count >= 10000 ? 0 : 1) + "k";
     return String(Math.round(count));
 }
+function fileCount(value) { return formatCount(value) + (Number(value) === 1 ? " file" : " files"); }
 function plural(count, noun) { return count + " " + noun + (count === 1 ? "" : "s"); }
 function defaultView(view) { return view.sort === "name" && initialView().filters.every(group => view.filters.includes(group)); }
 function toggle(ids, id) { return ids.includes(id) ? ids.filter(x => x !== id) : ids.concat([id]); }
@@ -264,7 +265,7 @@ function folderMeta(folder, fresh, localDeviceId, rescanning) {
     var s = folder.status || {};
     var pathName = String(folder.path || "").replace(/\/+$/, "").split("/").pop();
     var suffix = folder.label && folder.label !== pathName ? " · " + folder.label : "";
-    if (!fresh) return "Last reported: " + formatCount(s.globalFiles) + " files · " + bytes(s.globalBytes) + suffix;
+    if (!fresh) return "Last reported: " + fileCount(s.globalFiles) + " · " + bytes(s.globalBytes) + suffix;
     if (s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error")
         return (s.error || (s.errors || [])[0]?.error || "Folder needs attention") + suffix;
     if (folder.paused) return "Syncing paused" + suffix;
@@ -273,7 +274,7 @@ function folderMeta(folder, fresh, localDeviceId, rescanning) {
         return formatCount(s.needTotalItems) + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining"
             + (s.needBytes > 0 ? " · " + bytes(s.needBytes) : "") + suffix;
     var localOnly = !(folder.devices || []).some(d => d.id && d.id !== localDeviceId);
-    return formatCount(s.globalFiles) + " files · " + (localOnly ? "local only" : bytes(s.globalBytes));
+    return fileCount(s.globalFiles) + " · " + (localOnly ? "local only" : bytes(s.globalBytes));
 }
 function folderActivity(folder, fresh, activity) {
     return folder && fresh && activity && activity.folderId === folder.id && activity.detail

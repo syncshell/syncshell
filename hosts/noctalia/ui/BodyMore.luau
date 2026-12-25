@@ -83,7 +83,7 @@ function Details.render(controller)
             }
             if problem.count > 0 then
                 table.insert(rows, Caption.hint(problem.shown < problem.count
-                    and ("Showing " .. tostring(problem.shown) .. " of " .. tostring(problem.count) .. " current errors. Open Web UI for the full list.")
+                    and ("Showing " .. tostring(problem.shown) .. " of " .. tostring(problem.count) .. " current error" .. (problem.count == 1 and "" or "s") .. ". Open Web UI for the full list.")
                     or ("Showing " .. tostring(problem.shown) .. " current error" .. (problem.shown == 1 and "" or "s") .. ".")))
             end
             if index < math.min(first + errorPage - 1, #problems) then table.insert(rows, Layout.separator()) end

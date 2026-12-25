@@ -188,7 +188,7 @@ Column {
         }
         SharedWidgetInfoPair {
             label: "Tracked"
-            value: root.connected ? root.controller.formatCount(root.controller.trackedFiles) + " files · " + root.controller.formatBytes(root.controller.trackedBytes) : "—"
+            value: root.connected ? root.controller.fileCount(root.controller.trackedFiles) + " · " + root.controller.formatBytes(root.controller.trackedBytes) : "—"
             foreground: root.foreground
             fontFamily: root.fontFamily
         }
