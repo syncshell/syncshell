@@ -458,6 +458,8 @@ FocusScope {
     // popout's focus grab admits it as a transient surface.
     PanelWindow {
         id: sideWindow
+        // From its top to the end of the screen or the bar, for its lists.
+        readonly property real usableHeight: root.screenHeight - root.sidePlacement.y - (root.barBelow || Theme.spacingXS)
         screen: root.parentPopout ? root.parentPopout.screen : null
         visible: root.sideOpen && !!root.parentPopout && root.parentPopout.shouldBeVisible
         color: "transparent"

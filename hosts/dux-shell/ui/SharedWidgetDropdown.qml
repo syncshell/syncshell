@@ -130,7 +130,10 @@ Item {
         // list over the form; the popup may extend past it to open below.
         var listHeight = Math.min(content.implicitHeight + UiConstants.LIST_PADDING * 2, 420) + UiConstants.LIST_GAP;
         menu.implicitWidth = Math.max(host.width, point.x + root.width + Theme.spacingL);
-        menu.implicitHeight = Math.max(host.height, point.y + root.height + Math.max(listHeight, details ? UiConstants.VIEW_OPTIONS_ROOM : 0) + Theme.spacingXL);
+        // Never past the screen: without room below, the list opens above. The
+        // side form knows where it lies; the popout's window can be the screen.
+        var room = host.usableHeight || (host.screen && host.height >= host.screen.height * 0.9 ? host.height : Infinity);
+        menu.implicitHeight = Math.min(room, Math.max(host.height, point.y + root.height + Math.max(listHeight, details ? UiConstants.VIEW_OPTIONS_ROOM : 0) + Theme.spacingXL));
         menu.originX = point.x;
         menu.originY = point.y;
         menu.anchor.updateAnchor();
