@@ -184,7 +184,10 @@ ShellRoot {
         id: completionTimer
         interval: 100
         repeat: false
-        onTriggered: {
+        // A retry is off for one turn of the event loop before it starts, and
+        // timers can be due together: look after that turn.
+        onTriggered: Qt.callLater(completionTimer.check)
+        function check() {
             if (!root.crashCapPassed) {
                 if (crashProbe.desiredRunning) {
                     restart();

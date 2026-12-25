@@ -13,7 +13,8 @@ done
 if [[ -n $exclusive_lock ]]; then
   exec 9>"$exclusive_lock"
   flock -n 9 || exit 88
-  trap 'sleep 0.2; exit 0' TERM
+  # Only this process may hold the lock: its sleep would outlive a kill.
+  trap 'sleep 0.2 9>&-; exit 0' TERM
 fi
 
 printf '%s\n' \
