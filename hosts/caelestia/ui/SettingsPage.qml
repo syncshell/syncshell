@@ -126,7 +126,7 @@ ColumnLayout {
         }
         Field {
             key: "lifecycleConfig"
-            placeholderText: "Service configuration path"
+            placeholderText: "Service configuration path (optional)"
         }
         ColumnLayout {
             Layout.fillWidth: true
