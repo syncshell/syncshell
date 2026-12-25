@@ -45,7 +45,10 @@ function Details.render(controller)
     -- the word on the card's text inset.
     local children = { ui.row({ key = v.more and "Less" or "More", gap = 6, align = "center", height = Ui.control, radius = 3, paddingH = 8,
         fill = v.moreHover and "on_surface/0.08" or "#00000000",
-        onHover = function(hovered) if v.moreHover ~= hovered then v.moreHover = hovered; controller:save() end end,
+        onHover = function(state)
+            local hovered = state == "true"
+            if v.moreHover ~= hovered then v.moreHover = hovered; controller:save() end
+        end,
         onClick = function()
             v.more = not v.more
             if v.more then v.scrollRevision, v.scrollPending = (v.scrollRevision or 0) + 1, true end

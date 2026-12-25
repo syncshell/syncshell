@@ -54,7 +54,10 @@ function Controller:tick()
         changed = true
     end
     if v.linkedUntil and now >= v.linkedUntil then v.recentlyLinked, v.linkedUntil = nil, nil; changed = true end
-    if v.rescanUntil and now >= v.rescanUntil then v.rescanUntil = nil; changed = true end
+    if v.rescanUntil and now >= v.rescanUntil then
+        v.rescanUntil = nil; changed = true
+        if v.heldNotice then self:notice(v.heldNotice, "success", 10000); v.heldNotice = nil end
+    end
     if v.refreshUntil and now >= v.refreshUntil then
         v.refreshUntil = nil; changed = true
         self:finishRefresh()
@@ -75,7 +78,9 @@ function Controller:setStatus(status)
     local notice = self.status.notice
     if notice and notice.sequence ~= self.view.noticeSequence then
         self.view.noticeSequence = notice.sequence
-        self:notice(notice.text, notice.kind, 10000)
+        -- The button still says "Rescanning..." then, so its result waits.
+        if notice.kind == "success" and self:rescanAllShown() then self.view.heldNotice = notice.text
+        else self:notice(notice.text, notice.kind, 10000) end
     end
     if self.view.pending and self.view.pending.generation ~= self.status.generation then
         self.view.pending, self.view.nextAction = nil, nil
@@ -211,6 +216,11 @@ end
 function Controller:closeLists()
     self.view.filtersOpen = false
     for _, item in self.view.selectors or {} do item.open = false end
+    local form = self.view.form
+    if form then
+        for _, item in form.selectors or {} do item.open = false end
+        form.disclosures = {}
+    end
 end
 
 function Controller:resetTransient()
@@ -292,12 +302,13 @@ function Controller:send(action, args, closeForm, requestType)
         notice = action and Actions.notice(action, frozen, self.snapshot) or "",
         formToken = self.view.form and self.view.form.token }
     -- Omarchy shows progress on the control and only folder and device changes clear the notice.
-    if mutation and string.sub(action, 1, 6) ~= "webui." then self:notice("", nil) end
-    self:save()
+    if mutation and string.sub(action, 1, 6) ~= "webui." then self:notice("", nil); self.view.heldNotice = nil end
     local request = { v = 2, type = requestType or "action", id = id }
     if request.type == "action" then request.action, request.args = action, frozen end
     self.host.state.set("intent", { id = id, generation = self.status.generation,
         view = self.view.view, request = request, notice = self.view.pending.notice, background = action == "folder.suggest-id" })
+    -- Last: a render that exceeds the CPU budget must not lose the request.
+    self:save()
     return true
 end
 

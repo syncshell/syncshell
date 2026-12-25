@@ -40,16 +40,21 @@ function Model.folderScanning(folder)
     return string.sub((folder.status or {}).state or "", 1, 4) == "scan"
 end
 
+local scanned, anyScanning
 -- Omarchy's rule: scanning is shown for scans this panel asked for.
 function Model.folderRescanning(snapshot, folder, rescan)
     if not folder or folder.paused or not rescan then return false end
     if rescan.action == "folder.rescan" then return rescan.folderId == folder.id end
     if rescan.action ~= "folder.rescan-all" then return false end
     if Model.folderScanning(folder) then return true end
-    for _, other in snapshot.folders or {} do
-        if Model.folderScanning(other) then return false end
+    -- Remembered per snapshot: every row asks, and each answer reads all folders.
+    if scanned ~= snapshot.folders then
+        scanned, anyScanning = snapshot.folders, false
+        for _, other in snapshot.folders or {} do
+            if Model.folderScanning(other) then anyScanning = true; break end
+        end
     end
-    return true
+    return not anyScanning
 end
 
 function Model.folderStateGroup(state)
