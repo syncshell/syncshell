@@ -18,7 +18,10 @@ Popup {
         // qmllint disable confusing-expression-statement
         positionWatcher.transform;
         // qmllint enable confusing-expression-statement
-        return panel.mapToItem(trigger, 0, 0).x - width;
+        const left = panel.mapToItem(trigger, 0, 0).x;
+        // With the bar at the left the room is on the panel's other side. The
+        // anchor starts at the left frame, one padding outside the content.
+        return panel.mapToItem(null, 0, 0).x < width + leftMargin ? left + panel.width - 2 * panel.x : left - width;
     }
     y: 0
     width: panel.width
