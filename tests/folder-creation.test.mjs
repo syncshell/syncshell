@@ -67,7 +67,8 @@ let submitted;
 const controller = vm.createContext({
   opened: true,
   addOpen: true,
-  popup: { closeTransientPopups() {}, focusPanel() {} },
+  closeTransientPopupsRequested() {},
+  focusPanelRequested() {},
   syncthing: { addFolder(...args) { submitted = args; return true; } },
 });
 controller.root = controller;
@@ -85,7 +86,7 @@ assert.equal(submitted, undefined);
 assert.equal(controller.folderCreationArgs, null);
 
 controller.onFolderDirectoryRequired(original);
-controller.popup.addPathText = "/tmp/edited";
+controller.addPathText = "/tmp/edited";
 controller.confirmFolderAction();
 assert.deepEqual(Array.from(submitted), [
   "/tmp/original", "Original", "offer", ["chronos"], "chronos", true,

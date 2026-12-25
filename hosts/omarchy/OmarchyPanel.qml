@@ -39,6 +39,12 @@ Panel {
     property bool removalConfirmOpen: false
     property int settingsSelectedIndex: 0
     property bool addOpen: false
+    // The add form's draft; the popup keeps it equal to the form's fields.
+    property string addPathText: ""
+    property string addLabelText: ""
+    property string addIdText: ""
+    property var selectedDeviceIds: []
+    property string pendingFolderValue: ""
     property bool addIdEdited: false
     property bool addLabelFromOffer: false
     property bool addSubmissionPending: false
@@ -141,6 +147,14 @@ Panel {
     readonly property string visibleSyncDetail: syncthing ? syncthing.syncActivityDetail : ""
     readonly property string localDeviceName: PanelModel.localDeviceName(syncthing, Quickshell.env("HOSTNAME"))
 
+    signal focusPanelRequested
+    signal focusAddPathRequested
+    signal resetAddFormRequested
+    signal resetKeyboardCursorRequested
+    signal closeTransientPopupsRequested
+    signal scrollToMoreRequested
+    signal scrollToTopRequested
+
     function showNotice(message, visibleMs) {
         displayedNotice = message;
         noticeShown = true;
@@ -193,13 +207,13 @@ Panel {
         moreOpen = !moreOpen;
         if (moreOpen) {
             Qt.callLater(function () {
-                popup.scrollToMore();
+                scrollToMoreRequested();
             });
         }
     }
 
     function scrollToTop() {
-        popup.scrollToTop();
+        scrollToTopRequested();
     }
 
     function toggleFolderSharing() {
@@ -488,10 +502,10 @@ Panel {
         addLabelFromOffer = false;
         addSubmissionPending = false;
         folderShareOpen = false;
-        popup.resetAddForm();
+        resetAddFormRequested();
         syncthing.requestFolderIdSuggestion();
         Qt.callLater(function () {
-            popup.focusAddPath();
+            focusAddPathRequested();
         });
     }
 
@@ -501,7 +515,7 @@ Panel {
         addOpen = false;
         folderShareOpen = false;
         addSubmissionPending = false;
-        popup.focusPanel();
+        focusPanelRequested();
     }
 
     function resetTransientState() {
@@ -515,17 +529,17 @@ Panel {
         cancelFolderAction();
         cancelDeviceAction();
         folderPickerError = "";
-        popup.closeTransientPopups();
+        closeTransientPopupsRequested();
     }
 
     function applyPendingFolder(value) {
         var selected = String(value || "");
-        popup.selectedDeviceIds = [];
+        selectedDeviceIds = [];
         if (!selected) {
             addIdEdited = false;
-            popup.addIdText = "";
+            addIdText = "";
             if (addLabelFromOffer)
-                popup.addLabelText = "";
+                addLabelText = "";
             addLabelFromOffer = false;
             if (syncthing)
                 syncthing.requestFolderIdSuggestion();
@@ -545,10 +559,10 @@ Panel {
         var offeredBy = pending.offeredBy || ({});
         var offer = offeredBy[deviceId] || ({});
         addIdEdited = true;
-        popup.addIdText = id;
-        popup.addLabelText = String(offer.label || id);
+        addIdText = id;
+        addLabelText = String(offer.label || id);
         addLabelFromOffer = true;
-        popup.selectedDeviceIds = deviceId ? [deviceId] : [];
+        selectedDeviceIds = deviceId ? [deviceId] : [];
     }
 
     function acceptPendingFolderOffer(value) {
@@ -558,10 +572,10 @@ Panel {
         openAddFolder();
         if (!addOpen)
             return;
-        popup.pendingFolderValue = selected;
+        pendingFolderValue = selected;
         applyPendingFolder(selected);
         Qt.callLater(function () {
-            popup.focusAddPath();
+            focusAddPathRequested();
         });
     }
 
@@ -593,7 +607,7 @@ Panel {
     }
 
     function selectedPendingDeviceId() {
-        var value = String(popup.pendingFolderValue || "");
+        var value = String(pendingFolderValue || "");
         if (!value)
             return "";
         try {
@@ -601,7 +615,7 @@ Panel {
             if (!(choice instanceof Array) || choice.length !== 2)
                 return "";
             let deviceId = String(choice[1] || "");
-            return popup.selectedDeviceIds.indexOf(deviceId) >= 0 ? deviceId : "";
+            return selectedDeviceIds.indexOf(deviceId) >= 0 ? deviceId : "";
         } catch (error) {
             return "";
         }
@@ -610,11 +624,11 @@ Panel {
     function submitAddFolder() {
         if (!syncthing || syncthing.folderMutationBusy)
             return;
-        var label = String(popup.addLabelText || "").trim();
+        var label = String(addLabelText || "").trim();
         if (!label)
-            label = pathLabel(popup.addPathText);
-        currentFolderId = String(popup.addIdText || "").trim();
-        addSubmissionPending = syncthing.addFolder(String(popup.addPathText || "").trim(), label, popup.addIdText, popup.selectedDeviceIds, selectedPendingDeviceId());
+            label = pathLabel(addPathText);
+        currentFolderId = String(addIdText || "").trim();
+        addSubmissionPending = syncthing.addFolder(String(addPathText || "").trim(), label, addIdText, selectedDeviceIds, selectedPendingDeviceId());
     }
 
     function requestForget(folder) {
@@ -675,7 +689,7 @@ Panel {
         settingsSelectedIndex = 0;
         settingsMenuOpen = true;
         Qt.callLater(function () {
-            popup.focusPanel();
+            focusPanelRequested();
         });
     }
 
@@ -693,14 +707,14 @@ Panel {
     function closeSettingsMenu() {
         removalConfirmOpen = false;
         settingsMenuOpen = false;
-        popup.focusPanel();
+        focusPanelRequested();
     }
 
     function closeTransientViews() {
         moreOpen = false;
         addOpen = false;
         cancelFolderAction();
-        popup.closeTransientPopups();
+        closeTransientPopupsRequested();
     }
 
     function moveSettingsSelection(offset) {
@@ -777,10 +791,10 @@ Panel {
                 syncthing.refresh();
             }
             ensureCurrentFolder();
-            popup.resetKeyboardCursor();
-            popup.scrollToTop();
+            resetKeyboardCursorRequested();
+            scrollToTopRequested();
             Qt.callLater(function () {
-                popup.focusPanel();
+                focusPanelRequested();
             });
         } else {
             persistFolderView();
@@ -846,13 +860,13 @@ Panel {
                 return;
             root.folderCreationArgs = args;
             root.folderConfirmAction = "create";
-            popup.closeTransientPopups();
-            popup.focusPanel();
+            root.closeTransientPopupsRequested();
+            root.focusPanelRequested();
         }
 
         function onFolderIdSuggestionChanged() {
-            if (root.addOpen && !root.addIdEdited && popup.pendingFolderValue === "") {
-                popup.addIdText = root.syncthing.folderIdSuggestion;
+            if (root.addOpen && !root.addIdEdited && root.pendingFolderValue === "") {
+                root.addIdText = root.syncthing.folderIdSuggestion;
             }
         }
 
@@ -860,7 +874,7 @@ Panel {
             if (root.addSubmissionPending && root.syncthing.folderMutationNotice !== "") {
                 root.addOpen = false;
                 root.addSubmissionPending = false;
-                popup.focusPanel();
+                root.focusPanelRequested();
             }
         }
 
@@ -885,9 +899,9 @@ Panel {
             var selected = String(root.folderPickerOutput || folderPickerStdout.text || "").trim();
             if (exitCode === 0 && selected) {
                 let path = Paths.localFilePath(selected);
-                popup.addPathText = path;
-                if (!popup.addLabelText)
-                    popup.addLabelText = root.pathLabel(path);
+                root.addPathText = path;
+                if (!root.addLabelText)
+                    root.addLabelText = root.pathLabel(path);
             } else if (exitCode !== 0) {
                 root.folderPickerError = "Folder chooser failed; enter the path manually.";
             }
@@ -896,7 +910,7 @@ Panel {
                 root.open();
                 if (root.addOpen) {
                     Qt.callLater(function () {
-                        popup.focusAddPath();
+                        root.focusAddPathRequested();
                     });
                 }
             });

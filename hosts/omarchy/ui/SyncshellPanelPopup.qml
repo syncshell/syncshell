@@ -151,6 +151,70 @@ KeyboardPanel {
         panelFlick.contentY = 0;
     }
 
+    // The controller owns the draft and the fields edit it. An array counts as
+    // changed on every write, so the two sides must not answer each other.
+    onAddPathTextChanged: controller.addPathText = addPathText
+    onAddLabelTextChanged: controller.addLabelText = addLabelText
+    onAddIdTextChanged: controller.addIdText = addIdText
+    onSelectedDeviceIdsChanged: {
+        if (controller.selectedDeviceIds !== selectedDeviceIds)
+            controller.selectedDeviceIds = selectedDeviceIds;
+    }
+    onPendingFolderValueChanged: controller.pendingFolderValue = pendingFolderValue
+
+    property Connections controllerRequests: Connections {
+        target: root.controller
+
+        function onAddPathTextChanged() {
+            root.addPathText = root.controller.addPathText;
+        }
+
+        function onAddLabelTextChanged() {
+            root.addLabelText = root.controller.addLabelText;
+        }
+
+        function onAddIdTextChanged() {
+            root.addIdText = root.controller.addIdText;
+        }
+
+        function onSelectedDeviceIdsChanged() {
+            if (root.selectedDeviceIds !== root.controller.selectedDeviceIds)
+                root.selectedDeviceIds = root.controller.selectedDeviceIds;
+        }
+
+        function onPendingFolderValueChanged() {
+            root.pendingFolderValue = root.controller.pendingFolderValue;
+        }
+
+        function onFocusPanelRequested() {
+            root.focusPanel();
+        }
+
+        function onFocusAddPathRequested() {
+            root.focusAddPath();
+        }
+
+        function onResetAddFormRequested() {
+            root.resetAddForm();
+        }
+
+        function onResetKeyboardCursorRequested() {
+            root.resetKeyboardCursor();
+        }
+
+        function onCloseTransientPopupsRequested() {
+            root.closeTransientPopups();
+        }
+
+        function onScrollToMoreRequested() {
+            root.scrollToMore();
+        }
+
+        function onScrollToTopRequested() {
+            root.scrollToTop();
+        }
+    }
+
     focusTarget: keyCatcher
     contentWidth: fittedContentWidth(Style.space(400))
     contentHeight: root.controller.settingsMigrationOpen ? fittedContentHeight(Style.space(520), Style.space(560)) : fittedContentHeight(content.implicitHeight + fixedActions.height + shortcutHint.implicitHeight + Style.space(fixedActions.visible ? 24 : 12), root.controller.moreOpen ? (root.controller.hasProblems ? Style.space(760) : 0) : Style.space(560))
@@ -163,7 +227,7 @@ KeyboardPanel {
             if (root.controller.settingsMigrationOpen) {
                 root.controller.chooseSettingsPort(2);
             } else if (root.controller.serviceStateDialogOpen) {
-                root.controller.close();
+                root.owner.close();
             } else if (root.controller.removalConfirmOpen) {
                 root.controller.removalConfirmOpen = false;
             } else if (root.controller.settingsMenuOpen) {
@@ -175,7 +239,7 @@ KeyboardPanel {
             } else if (root.controller.addOpen)
                 root.controller.closeAddFolder();
             else
-                root.controller.close();
+                root.owner.close();
         }
         onTabRequested: function (direction) {
             if (root.controller.settingsMigrationOpen) {
@@ -191,7 +255,7 @@ KeyboardPanel {
             } else if (root.controller.deviceConfirmOpen) {
                 deviceConfirmDialog.selectedIndex = deviceConfirmDialog.selectedIndex === 0 ? 1 : 0;
             } else
-                root.controller.switchPanel(direction);
+                root.owner.switchPanel(direction);
         }
         onMoveRequested: function (dx, dy) {
             if (root.controller.settingsMigrationOpen && (dx !== 0 || dy !== 0)) {
@@ -241,7 +305,7 @@ KeyboardPanel {
             }
             if (root.controller.serviceStateDialogOpen) {
                 if (key === "q")
-                    root.controller.close();
+                    root.owner.close();
                 return;
             }
             if (root.controller.removalConfirmOpen) {
@@ -267,7 +331,7 @@ KeyboardPanel {
             else if (key === "s")
                 root.controller.openSettingsMenu();
             else if (key === "q")
-                root.controller.close();
+                root.owner.close();
         }
     }
 
