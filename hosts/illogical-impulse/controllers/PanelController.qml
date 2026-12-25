@@ -342,12 +342,14 @@ QtObject {
         var completed = submitted;
         submitted = null;
         if (!ok) {
-            error = String(failure && failure.message || "Operation failed");
             if (action === "folder.add-existing" && failure && failure.code === "path_missing" && !completed.args.createDirectory) {
+                // The question answers this error, so nothing shows it as well.
+                service.actionError = "";
                 let args = Model.clone(completed.args);
                 args.createDirectory = true;
                 ask(action, args, {path: args.path});
-            }
+            } else
+                error = String(failure && failure.message || "Operation failed");
             return;
         }
         if (action === "folder.add-existing")

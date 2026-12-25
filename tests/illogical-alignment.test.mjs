@@ -240,3 +240,21 @@ test("the bar icon's tooltip stands beside a vertical ii bar, and stays as it wa
   assert.match(entry, /help: root\.tipEdge === Edges\.None \? root\.tip : ""/);
   assert.match(entry, /active: root\.tipEdge !== Edges\.None\s+sourceComponent: PopupToolTip {[^}]*anchorEdges: root\.tipEdge/);
 });
+
+test("the question to create a directory stands without the error it answers", () => {
+  const controller = read("illogical-impulse/controllers/PanelController.qml");
+  const settled = controller.match(/\n    function settled\([^]*?\n    }\n/)[0];
+  const fail = (code, createDirectory) => {
+    const asked = [], context = vm.createContext({ error: "", view: "add-folder", draftGeneration: 1, asked,
+      submitted: { action: "folder.add-existing", args: { path: "/x", createDirectory }, generation: 1 },
+      service: { actionError: "folder path does not exist" }, Model: { clone: value => ({ ...value }) },
+      ask: (action, args, about) => asked.push([action, args.createDirectory, about.path]) });
+    vm.runInContext(settled, context);
+    context.settled("folder.add-existing", false, null, { code, message: "folder path does not exist" });
+    return [asked, context.error, context.service.actionError];
+  };
+  assert.deepEqual(fail("path_missing"), [[["folder.add-existing", true, "/x"]], "", ""]);
+  // Any other failure, or one after the question, still shows.
+  for (const args of [["denied"], ["path_missing", true]])
+    assert.deepEqual(fail(...args), [[], "folder path does not exist", "folder path does not exist"]);
+});
