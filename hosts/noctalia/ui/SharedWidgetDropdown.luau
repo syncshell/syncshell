@@ -84,8 +84,9 @@ end
 
 -- A native button has one glyph on its left; Omarchy's selector chevron sits right.
 function Dropdown.trigger(key, text, callback, enabled, muted, help, trailing, inert)
-    local cells = { ui.label({ text = text, color = muted and "on_surface_variant" or "on_surface", fontSize = Ui.body, maxLines = 1, flexGrow = 1 }) }
-    if trailing then table.insert(cells, ui.label({ text = trailing, color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1 })) end
+    local cells = { ui.label({ text = text, color = muted and "on_surface_variant" or "on_surface", fontSize = Ui.body, maxLines = 1, flexGrow = 1, minWidth = 0 }) }
+    -- The sender gives way first: two long names would run over the buttons.
+    if trailing then table.insert(cells, ui.label({ text = trailing, color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1, maxWidth = 90 })) end
     -- Omarchy dims the chevron of a selector with nothing else to choose.
     table.insert(cells, ui.glyph({ name = "chevron-down", size = Ui.bodySmall, color = inert and "on_surface/0.32" or "on_surface/0.8" }))
     return ui.row({ key = key, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 4, border = "outline_variant",
