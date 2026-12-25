@@ -26,15 +26,15 @@ end
 function Confirm.render(controller)
     local confirm = controller.view.confirm
     local words = answers[confirm.action]
-    -- As Noctalia's own dialogs: cancel left, the action right in the accent.
+    -- As Noctalia's own dialogs: cancel left and grey, the action right in the accent.
     local function answer(key, text, chosen, callback, action)
         local enabled = not controller:busy()
-        local rest = action and "primary" or "on_surface"
+        local tone = action and "primary" or "on_surface"
         return ui.row({ key = key, height = Ui.control, flexGrow = 1, minWidth = 0, align = "center", justify = "center", radius = 3, borderWidth = 1,
-            border = chosen and "primary" or rest .. (action and "/0.56" or "/0.38"),
+            border = chosen and tone or tone .. (action and "/0.56" or "/0.38"),
             fill = chosen and (action and "primary/0.22" or "on_surface/0.08") or "#00000000",
             opacity = enabled and 1 or 0.5, onClick = enabled and callback or nil },
-            { ui.label({ text = text, color = chosen and "primary" or rest, fontSize = Ui.caption, maxLines = 1 }) })
+            { ui.label({ text = text, color = tone, fontSize = Ui.caption, maxLines = 1 }) })
     end
     return ui.column({ key = "confirmation", gap = 12, padding = 12, radius = 4, border = "primary", borderWidth = 1 }, {
         ui.label({ text = confirm.message, fontSize = Ui.body, maxLines = 0, maxWidth = Ui.dialogText }),
