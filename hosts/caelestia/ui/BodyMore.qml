@@ -107,7 +107,7 @@ ColumnLayout {
     SharedWidgetCaption {
         Layout.fillWidth: true
         visible: !root.installation.available
-        text: "Install Syncthing with your distribution's package manager, then refresh."
+        text: "Install Syncthing with your package manager."
         color: Model.statusColour(Colours.palette, "warning")
         wrapMode: Text.Wrap
     }

@@ -121,7 +121,7 @@ ColumnLayout {
             visible: !root.installation.available
             muted: false
             tone: "warning"
-            text: "Install Syncthing with your package manager. Removal is manual."
+            text: "Install Syncthing with your package manager."
         }
         SharedWidgetCaption {
             style: root.style

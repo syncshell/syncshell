@@ -19,6 +19,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - turn off "Refresh Sync.status" in the Dux Shell, Caelestia and Illogical
   Impulse panels while Syncthing is not connected, as in Omarchy and Noctalia;
   the three now look for a missing Syncthing again by themselves
+- give the same installation hint in every shell but Omarchy, without the
+  advice to refresh, which is no longer needed
 
 ## 0.2.5 - 2026-12-06
 

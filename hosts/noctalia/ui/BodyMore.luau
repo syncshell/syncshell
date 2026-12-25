@@ -32,7 +32,7 @@ local function installationHelp(controller)
     })
     -- Omarchy's line under the row, for its own installer.
     if Model.syncthingMissing(controller.status, controller.snapshot) and not connection.online then
-        return ui.column({ gap = 4 }, { row, Caption.hint("Install Syncthing with your package manager. Removal is manual.") })
+        return ui.column({ gap = 4 }, { row, Caption.hint("Install Syncthing with your package manager.") })
     end
     return row
 end

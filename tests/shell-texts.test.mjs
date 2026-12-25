@@ -98,3 +98,15 @@ test("refresh is off in every shell until Syncthing is connected", () => {
   assert.match(read("hosts/noctalia/controllers/PanelController.luau"),
     /function Controller:canRefresh\(\)[^]*?return \(self\.snapshot\.connection or {}\)\.online == true/);
 });
+
+test("the installation hint under More is the same", () => {
+  const hint = "Install Syncthing with your package manager.";
+  const texts = {
+    // Omarchy installs Syncthing itself, but does not remove it.
+    omarchy: "Installs through Omarchy. Removal is manual.",
+    "dux-shell": hint, caelestia: hint, "illogical-impulse": hint, noctalia: hint,
+  };
+  for (const [host, text] of Object.entries(texts))
+    assert.equal(one(read(`hosts/${host}/ui/BodyMore.${host === "noctalia" ? "luau" : "qml"}`),
+      /"(Installs? [^"]*(?:package manager|Omarchy)[^"]*)"/), text, host);
+});
