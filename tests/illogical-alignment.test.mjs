@@ -223,3 +223,20 @@ test("the add form starts with a new folder identity and finds the way back to i
     assert.equal(context.idEdited, false);
   }
 });
+
+test("the bar icon's tooltip stands beside a vertical ii bar, and stays as it was elsewhere", () => {
+  const entry = read("illogical-impulse/IllogicalBarEntry.qml");
+  const edge = entry.match(/property int tipEdge: ([^]*?)\n    implicitWidth/)[1];
+  const Edges = { None: 0, Top: 1, Left: 2, Right: 4 };
+  const side = (family, vertical, bottom, host = { family }) =>
+    vm.runInNewContext(edge, { host, Edges, Config: { options: { bar: { vertical, bottom } } } });
+  assert.equal(side("ii", true, false), Edges.Right, "left bar");
+  assert.equal(side("ii", true, true), Edges.Left, "right bar");
+  // Waffle has only a horizontal bar, whatever ii's settings say.
+  for (const [family, vertical, bottom] of [["ii", false, false], ["ii", false, true], ["waffle", true, false], ["waffle", true, true]])
+    assert.equal(side(family, vertical, bottom), Edges.None, `${family} ${vertical} ${bottom}`);
+  assert.equal(side("ii", true, false, null), Edges.None);
+  // One of the two tooltips at a time.
+  assert.match(entry, /help: root\.tipEdge === Edges\.None \? root\.tip : ""/);
+  assert.match(entry, /active: root\.tipEdge !== Edges\.None\s+sourceComponent: PopupToolTip {[^}]*anchorEdges: root\.tipEdge/);
+});
