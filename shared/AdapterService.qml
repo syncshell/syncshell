@@ -73,6 +73,8 @@ QtObject {
     property bool _serviceToggleQueued: false
     property string _actionName: ""
     property string _actionTargetId: ""
+    // systemd reports the start before Syncthing answers: said once connected.
+    property string _startedNotice: ""
 
     signal actionFinished(string action, bool ok, var data, var error)
 
@@ -232,6 +234,7 @@ QtObject {
         }
         actionError = "";
         actionNotice = "";
+        _startedNotice = "";
         _actionName = name;
         _actionTargetId = String(targetId || "");
         rescanTracker.reset();
@@ -253,7 +256,10 @@ QtObject {
             }
             if (root._actionName === "folder.suggest-id")
                 root.folderIdSuggestion = String(data && data.folderId || "");
-            root.actionNotice = String(notice || "");
+            if (root._actionName === "lifecycle.start" && !root.online)
+                root._startedNotice = String(notice || "");
+            else
+                root.actionNotice = String(notice || "");
             root.finishAction(true, data, null);
         });
         if (_actionRequest !== "")
@@ -502,7 +508,12 @@ QtObject {
     onDesiredServiceStateChanged: configureCore()
     onFoldersChanged: rescanTracker.reconcile(scanningFolderIds())
     onStateChanged: rememberIdentity(state)
+    onPhaseChanged: if (phase === "error" || phase.indexOf("core-") === 0)
+        _startedNotice = ""
     onOnlineChanged: {
+        if (online && _startedNotice)
+            actionNotice = _startedNotice;
+        _startedNotice = "";
         if (!online && busy && (_actionName === "folder.rescan" || _actionName === "folder.rescan-all") && rescanTracker.runningFolderIds.length > 0) {
             finishAction(false, null, {
                 code: "offline",
