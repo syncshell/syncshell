@@ -10,6 +10,7 @@ WButton {
     property bool destructive: false
     property string selectionState: ""
     property string label: ""
+    property string leadingSymbol: ""
     property string trailingSymbol: ""
     property bool busy: false
     property real pixelSize: Looks.font.pixelSize.normal
@@ -54,6 +55,12 @@ WButton {
                 duration: 1200
                 loops: Animation.Infinite
             }
+        }
+        NativeSymbol {
+            visible: root.leadingSymbol !== "" && !root.busy
+            name: root.leadingSymbol
+            size: 16
+            color: root.contentColor
         }
         WText {
             Layout.fillWidth: root.trailingSymbol === ""

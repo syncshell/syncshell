@@ -63,10 +63,8 @@ QtObject {
     property Component choice: NativeChoice {}
     property Component button: NativeButton {}
     property Component symbol: NativeSymbol {}
-    property Component field: WTextField {
-        selectByMouse: true
-        placeholderTextColor: Looks.colors.subfg
-    }
+    property Component field: NativeField {}
+    property Component select: NativeSelect {}
     property Component searchField: field
     property Component text: WText {
         textFormat: Text.PlainText

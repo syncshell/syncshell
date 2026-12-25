@@ -30,6 +30,7 @@ ColumnLayout {
             selectorKey: root.folders ? "pending-folders" : "pending-devices"
             label: root.folders ? (root.controller.selectedOffer ? root.controller.selectedOffer.label : "No pending requests")
                 : (root.device ? root.device.name || root.device.id : "No pending requests")
+            detail: root.folders && root.controller.selectedOffer ? root.controller.selectedOffer.trailing : ""
             selectedId: root.folders ? root.controller.pendingOfferId : root.controller.pendingDeviceId
             options: root.folders ? root.controller.offerRows : root.service.pendingDevices.map(device => ({id: device.id,
                 label: device.name || device.id}))

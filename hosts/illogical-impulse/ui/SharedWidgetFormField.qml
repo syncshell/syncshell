@@ -21,6 +21,8 @@ ColumnLayout {
         style: root.style
         accessibleLabel: root.label
         Layout.fillWidth: true
+        // As high as the button that stands beside some of them.
+        Layout.preferredHeight: root.style.controlHeight
         onEdited: value => root.edited(value)
         onAccepted: root.accepted()
     }

@@ -7,7 +7,8 @@ SharedWidgetCaption {
     property bool fill: true
     property string tooltip: ""
     Layout.fillWidth: fill
-    elide: Text.ElideRight
+    // An eliding text without a width of its own asks for none and stays empty.
+    elide: fill ? Text.ElideRight : Text.ElideNone
     HoverHandler {
         id: hover
     }
