@@ -263,3 +263,24 @@ test("the question to create a directory stands without the error it answers", (
   for (const args of [["denied"], ["path_missing", true]])
     assert.deepEqual(fail(...args), [[], "folder path does not exist", "folder path does not exist"]);
 });
+
+test("a form or question holds the keyboard, and opens after the panel", () => {
+  const panel = read("illogical-impulse/IllogicalPanel.qml"), [main, side] = [panel.indexOf("id: main\n"), panel.indexOf("id: side\n")];
+  // On demand the panel took it back; None there, or a switch, ended ii's grab.
+  assert.match(panel.slice(main, side), /keyboardFocus: WlrKeyboardFocus\.OnDemand\n/);
+  assert.match(panel.slice(side), /keyboardFocus: WlrKeyboardFocus\.Exclusive\n/);
+  assert.equal(panel.match(/keyboardFocus:/g).length, 2);
+  assert.match(panel, /function onFrameSwapped\(\) {\s+root\.mainShown = true;/);
+  assert.match(panel.slice(side), /visible: root\.sideVisible && root\.mainShown\n/);
+});
+
+test("a cancelled question gives the keyboard back to the form under it", () => {
+  const controller = read("illogical-impulse/controllers/PanelController.qml");
+  const cancel = controller.match(/\n    function cancelConfirmation\([^]*?\n    }\n/)[0];
+  for (const formVisible of [true, false]) {
+    const seen = [], context = vm.createContext({ pending: false, confirmation: {}, formVisible,
+      focusRequested: key => seen.push(key), restoreTrigger: () => seen.push("trigger") });
+    vm.runInContext(cancel + "cancelConfirmation()", context);
+    assert.deepEqual([context.confirmation, seen], [null, [formVisible ? "first-field" : "trigger"]]);
+  }
+});

@@ -19,6 +19,15 @@ Scope {
     // Transparent room around each card, for its shadow.
     readonly property int cardInset: 6
     readonly property bool sideVisible: controller.confirmationVisible || controller.formVisible || host.settings.opened
+    // The window that opens last gets the keyboard. With a form or question kept
+    // from before both would open at once, so the side waits for the panel.
+    property bool mainShown: false
+    Connections {
+        target: mainPane.Window.window
+        function onFrameSwapped() {
+            root.mainShown = true;
+        }
+    }
     readonly property var bounds: Model.geometry(host.invokingScreen.width, host.invokingScreen.height, host.anchorRect, {
         width: style.panelWidth,
         height: mainPane.implicitHeight + style.margin * 2 + 12
@@ -90,7 +99,7 @@ Scope {
 
     PanelWindow {
         id: side
-        visible: root.sideVisible
+        visible: root.sideVisible && root.mainShown
         screen: root.host.invokingScreen
         anchors {
             top: true
@@ -105,13 +114,13 @@ Scope {
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "quickshell:syncshell-form"
-        // Omarchy's dialogs are modal and take the keyboard, so an open
-        // confirmation holds it; forms take it on demand.
-        // A dialog over a form or the settings page keeps that surface's
-        // focus: switching an open surface to exclusive would read to ii as
-        // leaving the panel.
-        WlrLayershell.keyboardFocus: root.host.controller.confirmationVisible && !root.host.controller.formVisible
-            && !root.host.settings.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+        // Forms and questions hold the keyboard as Omarchy's dialogs do. On
+        // demand, Hyprland gives it back to the panel at the next move of the
+        // pointer, and what is typed is lost. It stays exclusive throughout:
+        // a switch, or a panel that takes no keyboard, can end ii's focus grab,
+        // which closes the panel, and again at every opening while a form is
+        // kept. Clicks still reach the panel.
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         Loader {
             anchors.fill: parent
             anchors.margins: root.cardInset

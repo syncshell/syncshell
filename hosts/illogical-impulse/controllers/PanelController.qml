@@ -257,7 +257,11 @@ QtObject {
         if (pending)
             return;
         confirmation = null;
-        restoreTrigger();
+        // A question over a form goes back into it, not to the panel.
+        if (formVisible)
+            focusRequested("first-field");
+        else
+            restoreTrigger();
     }
 
     function confirm(autoRepeat) {
