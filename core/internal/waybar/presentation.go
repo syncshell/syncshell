@@ -65,7 +65,11 @@ func (p *Presenter) Render(s session.Snapshot, now time.Time) Output {
 			files += int64(max(0, f.Status.GlobalFiles))
 			bytes += max(0, f.Status.GlobalBytes)
 		}
-		tracked = formatCount(files) + " files · " + formatBytes(bytes)
+		noun := " files · "
+		if files == 1 {
+			noun = " file · "
+		}
+		tracked = formatCount(files) + noun + formatBytes(bytes)
 		if s.Truncation.Folders > 0 {
 			folders += "+"
 			tracked += "+"
