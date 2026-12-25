@@ -129,7 +129,7 @@ Item {
 
         Button {
             width: parent.width
-            text: root.submitting ? "ACCEPTING..." : "ACCEPT REMOTE DEVICE CONNECTION"
+            text: root.submitting ? "ACCEPTING..." : "ACCEPT REMOTE DEVICE REQUEST"
             bordered: true
             foreground: root.foreground
             fontFamily: root.fontFamily

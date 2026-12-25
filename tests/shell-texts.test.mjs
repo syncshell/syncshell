@@ -497,3 +497,20 @@ test("a folder opens in the file manager, not in a list of programs", () => {
   assert.match(card, /import qs\.Services/);
   assert.doesNotMatch(card, /"dms", "open"/);
 });
+
+test("accepting a device is a request in the title, on the button and on the check mark", () => {
+  const files = {
+    omarchy: ["BodyTabDevicesAcceptForm.qml", "BodyTabDevices.qml"], "dux-shell": ["BodyTabDevicesAcceptForm.qml", "BodyTabDevices.qml"],
+    caelestia: ["BodyTabDevicesAcceptForm.qml", "BodyPendingRequests.qml"],
+    "illogical-impulse": ["BodyTabDevicesAddForm.qml", "BodyPendingRequests.qml"],
+    noctalia: ["BodyTabDevicesAddForm.luau", "BodyPendingRequests.luau"],
+  };
+  for (const [host, [form, list]] of Object.entries(files)) {
+    // Each host in its own capitals.
+    const text = ["omarchy", "noctalia"].includes(host) ? "ACCEPT REMOTE DEVICE REQUEST" : "Accept remote device request";
+    const source = read(`hosts/${host}/ui/${form}`);
+    assert.equal(source.split(`"${text}"`).length - 1, 2, `${host}: title and button`);
+    assert.ok(read(`hosts/${host}/ui/${list}`).includes('"Accept remote device request"'), `${host}: check mark`);
+    assert.doesNotMatch(source + read(`hosts/${host}/ui/${list}`), /accept remote device connection/i, host);
+  }
+});

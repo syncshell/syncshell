@@ -60,7 +60,7 @@ ColumnLayout {
                     description: [device.address, device.id].filter(Boolean).join(" · ")
                 }))
         enabled: root.controller.fresh && !root.controller.busy
-        acceptHelp: "Accept remote device connection"
+        acceptHelp: "Accept remote device request"
         rejectHelp: "Dismiss incoming device request"
         parentPopout: root.parentPopout
         onAccepted: (device, source) => root.controller.begin("accept-device", device, source)

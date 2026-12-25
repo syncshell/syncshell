@@ -43,7 +43,7 @@ ColumnLayout {
             id: accept
             icon: "check"
             success: true
-            help: root.folders ? (root.selected?.offer.encrypted ? "Open Web UI to set up this encrypted share" : "Accept folder request") : "Accept remote device connection"
+            help: root.folders ? (root.selected?.offer.encrypted ? "Open Web UI to set up this encrypted share" : "Accept folder request") : "Accept remote device request"
             disabled: !root.selected || root.controller.busy
             onClicked: root.formRequested(root.folders ? "add-folder" : "accept-device", root.selected.offer, accept)
         }

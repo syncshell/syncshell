@@ -107,7 +107,7 @@ ColumnLayout {
         objectName: "save-device"
         style: root.style
         Layout.fillWidth: true
-        text: root.accepting ? "Accept remote device connection" : "Add remote device"
+        text: root.accepting ? "Accept remote device request" : "Add remote device"
         busy: root.controller.pending
         busyText: "Adding device"
         enabled: !root.controller.validation && root.controller.service.online && !root.controller.blocked

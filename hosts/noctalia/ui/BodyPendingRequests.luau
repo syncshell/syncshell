@@ -64,7 +64,7 @@ function BodyPendingRequests.render(controller)
             IconButton.render("Accept", "check", function()
                 if devices then controller:openForm("acceptDevice", selected.device)
                 else controller:openForm("acceptFolder", { id = selected.folderId, deviceId = selected.deviceId, label = selected.offer.label ~= "" and selected.offer.label or selected.folderId }) end
-            end, not busy and (devices or connection.online == true), nil, devices and "Accept remote device connection" or "Accept folder request", nil, Palette.roles.success),
+            end, not busy and (devices or connection.online == true), nil, devices and "Accept remote device request" or "Accept folder request", nil, Palette.roles.success),
             IconButton.render("Dismiss", "x", function()
                 if devices then
                     controller:confirm("Dismiss pending request from " .. selected.confirmName .. "?\n\nIt can reappear if the device connects again.",

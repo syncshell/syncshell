@@ -51,7 +51,7 @@ ColumnLayout {
     }
     SharedWidgetTextButton {
         Layout.fillWidth: true
-        caption: "Accept remote device connection"
+        caption: "Accept remote device request"
         primary: true
         busyCaption: "Accepting..."
         busy: root.controller.busy

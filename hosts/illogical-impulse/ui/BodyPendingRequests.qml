@@ -46,7 +46,7 @@ ColumnLayout {
             text: root.folders ? (root.encrypted ? "Open Web UI" : "Accept folder") : "Accept device"
             actionIcon: "check"
             tone: "success"
-            help: root.folders ? (root.encrypted ? "Open Web UI to set up this encrypted share" : "Accept folder request") : "Accept remote device connection"
+            help: root.folders ? (root.encrypted ? "Open Web UI to set up this encrypted share" : "Accept folder request") : "Accept remote device request"
             enabled: (root.folders ? root.offer !== null : root.device !== null) && root.service.online && !root.controller.blocked
             onClicked: source => {
                 root.controller.rememberTrigger(source);

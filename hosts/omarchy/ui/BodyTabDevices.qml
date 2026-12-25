@@ -345,7 +345,7 @@ Column {
         value: root.selectedPendingId
         options: root.pendingOptions()
         helpText: root.selectedPending ? "Remote device " + (root.selectedPending.name || root.selectedPending.shortId) + " attempted to connect." : ""
-        acceptHelp: "Accept remote device connection"
+        acceptHelp: "Accept remote device request"
         rejectHelp: "Dismiss incoming device request"
         actionsEnabled: root.selectedPending && !root.syncthing.folderMutationBusy
         foreground: root.foreground
