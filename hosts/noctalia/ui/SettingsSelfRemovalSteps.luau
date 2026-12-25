@@ -15,7 +15,7 @@ function Removal.render(controller)
     else
         table.insert(children, Caption.label("1. Remove Noctalia's Web UI profiles. If one is selected, Syncthing returns to its default Web UI; any other theme stays. Synchronized files and other adapters' profiles remain."))
         table.insert(children, TextButton.render("Remove Noctalia profiles", function()
-            controller:confirm("Remove only Syncshell Noctalia's Web UI profiles? If one is selected, Syncthing returns to its default Web UI. Your synchronized files remain unchanged.",
+            controller:confirm("Restore the default Web UI?\n\nSyncthing returns to its default Web UI and the Web UI themes Syncshell added are removed. Folders and files stay as they are.",
                 "webui.remove-profile", {})
         end, not controller:busy() and controller.status.ready, "destructive", "cleanup-profiles"))
         if controller.view.profilesRemoved then

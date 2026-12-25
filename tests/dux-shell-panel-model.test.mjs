@@ -317,29 +317,47 @@ test("counts and confirmations match the Omarchy panel", () => {
   for (const phrase of ["Folder sharing with it will be ", "removed locally. Local folders and files remain.", "The other device is unchanged."])
     assert.ok(popup.includes(phrase) && (remove.title + " " + remove.message).replace(/\s+/g, " ").includes(phrase.trim()));
   const forget = model.confirmText("folder.forget", { id: "abc", label: "Docs", markerName: ".stfolder" });
-  assert.deepEqual([forget.title, forget.styled], ["Forget folder: <b>Docs</b> (folder ID: abc)?", true]);
+  assert.deepEqual([forget.title, forget.styled], ["Forget the folder <b>Docs</b>?", true]);
   assert.match(forget.message, /directory and data files will not be deleted/);
   assert.match(forget.message, /\.stfolder marker/);
-  assert.match(popup, /confirmText: root\.controller\.folderConfirmAction === "create" \? "Create and add" : "Yes"/);
-  assert.match(popup, /cancelText: root\.controller\.folderConfirmAction === "create" \? "Cancel" : "No"/);
-  assert.match(popup, /confirmText: "Yes"\n\s+cancelText: "No"/);
-  assert.deepEqual([remove.confirm, remove.destructive, forget.confirm, forget.destructive], ["Yes", true, "Yes", true]);
+  assert.match(forget.message, /exact Folder ID: abc$/);
   const reject = model.confirmText("folder.dismiss-pending", { folderId: "abc", label: "Docs", deviceId: "PEER", deviceName: "peer" });
   assert.equal(reject.title, "Reject folder request for Docs (by peer)?");
   assert.equal(reject.message, "The folder is not added, and this device will not offer it again.");
-  assert.equal(model.confirmText("folder.pause", { id: "abc", path: "/srv/Docs" }).title,
-    "Unlink folder: <b>Docs</b> (folder ID: abc)?");
-  assert.equal(model.confirmText("folder.pause", { id: "abc", path: "/srv/Docs" }).message,
-    "Syncthing will pause synchronization. Its configuration and local files remain.");
+  const unlink = model.confirmText("folder.pause", { id: "abc", path: "/srv/Docs" });
+  assert.deepEqual([unlink.title, unlink.message], ["Unlink the folder <b>Docs</b>?",
+    "Syncthing will pause synchronization. Its configuration and local files remain.\nFolder ID: abc"]);
   const link = model.confirmText("folder.resume", { id: "abc", path: "/srv/Docs" });
-  assert.deepEqual([link.title, link.message, link.confirm, link.cancel],
-    ["Link folder: <b>Docs</b> (folder ID: abc)?", "Syncthing will resume synchronization for this folder.", "Yes", "No"]);
+  assert.deepEqual([link.title, link.message], ["Link the folder <b>Docs</b>?",
+    "Syncthing will resume synchronization for this folder.\nFolder ID: abc"]);
   // A label is user text: it cannot add markup to the styled prompt.
   assert.equal(model.confirmText("folder.pause", { id: "a<b>", label: "x & <i>y</i>" }).title,
-    "Unlink folder: <b>x &amp; &lt;i&gt;y&lt;/i&gt;</b> (folder ID: a&lt;b&gt;)?");
-  const create = model.confirmText("folder.add-existing", { path: "/srv/a" });
-  assert.deepEqual([create.confirm, create.cancel, create.destructive], ["Create and add", "Cancel", false]);
-  assert.equal(remove.cancel, "No");
+    "Unlink the folder <b>x &amp; &lt;i&gt;y&lt;/i&gt;</b>?");
+  assert.equal(model.confirmText("device.remove", { id: "ABCDEFG-HIJKLMN-OPQRSTU" }).title, "Remove ABCDEFG from this device?");
+});
+
+test("every question names its action and its safe answer alike on all hosts", () => {
+  const source = path => readFileSync(new URL("../hosts/" + path, import.meta.url), "utf8");
+  const omarchy = source("omarchy/ui/SyncshellPanelPopup.qml");
+  const noctalia = source("noctalia/ui/SharedDialogConfirm.luau");
+  for (const [action, confirm, cancel] of [
+    ["folder.dismiss-pending", "Reject request", "Keep request"],
+    ["device.dismiss-pending", "Dismiss request", "Keep request"],
+    ["device.remove", "Remove device", "Cancel"],
+    ["folder.pause", "Unlink", "Cancel"],
+    ["folder.resume", "Link", "Cancel"],
+    ["folder.forget", "Forget", "Cancel"],
+    ["folder.add-existing", "Create and add", "Cancel"],
+  ]) {
+    const text = model.confirmText(action, { id: "abc" });
+    assert.deepEqual([text.confirm, text.cancel], [confirm, cancel]);
+    assert.ok(omarchy.includes(`"${confirm}"`) && omarchy.includes(`"${cancel}"`), "omarchy: " + action);
+    const answer = cancel === "Cancel" ? `{ "${confirm}" }` : `{ "${confirm}", "${cancel}" }`;
+    assert.ok(noctalia.includes(`["${action}"] = ${answer}`), "noctalia: " + action);
+  }
+  // The keyboard confirms the answer on the right only.
+  assert.match(source("omarchy/ui/SharedDialogConfirm.qml"), /confirming: selectedIndex === 1/);
+  assert.equal(omarchy.match(/ConfirmDialog\.confirming\)/g).length, 2);
 });
 
 test("folders are named by directory and the configured label joins only transient meta", () => {

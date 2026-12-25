@@ -310,44 +310,44 @@ function formatCount(value) {
 // Omarchy's confirmation wording; the DMS dialog only supplies the chrome.
 function confirmText(action, target) {
     var text = confirmWording(action, target || {});
-    return { title: text.title, message: text.message, confirm: text.confirm || "Yes",
-        cancel: text.cancel || "No", destructive: text.destructive !== false, styled: text.styled === true };
+    return { title: text.title, message: text.message, confirm: text.confirm,
+        cancel: text.cancel || "Cancel", styled: text.styled === true };
 }
 
 // Omarchy's folder prompts bold the label; user text must not become markup.
 function escapeStyled(value) {
     return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-function folderPrompt(verb, label, id) {
-    return verb + " folder: <b>" + escapeStyled(label) + "</b> (folder ID: " + escapeStyled(id) + ")?";
+function folderPrompt(verb, label) {
+    return verb + " the folder <b>" + escapeStyled(label) + "</b>?";
 }
 
 function confirmWording(action, t) {
-    var name = t.name || t.label || t.deviceId || t.id || "";
+    // A device without a name goes by its short ID; the full one overflows.
+    var name = t.name || t.label || String(t.deviceId || t.id || "").split("-")[0];
     if (action === "folder.add-existing")
-        return { title: "Create directory?", message: "Create " + t.path + " and add it to Syncthing?",
-            confirm: "Create and add", cancel: "Cancel", destructive: false };
+        return { title: "Create directory?", message: "Create " + t.path + " and add the folder?",
+            confirm: "Create and add" };
     if (action === "folder.forget")
-        return { title: folderPrompt("Forget", folderName(t), t.id), styled: true,
+        return { title: folderPrompt("Forget", folderName(t)), styled: true, confirm: "Forget",
             message: "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
                 + (t.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "")
-                + "Rejoining the same remote folder requires this exact Folder ID." };
+                + "Rejoining the same remote folder requires this exact Folder ID: " + t.id };
     if (action === "folder.pause")
-        return { title: folderPrompt("Unlink", folderName(t), t.id), styled: true,
-            message: "Syncthing will pause synchronization. Its configuration and local files remain." };
+        return { title: folderPrompt("Unlink", folderName(t)), styled: true, confirm: "Unlink",
+            message: "Syncthing will pause synchronization. Its configuration and local files remain.\nFolder ID: " + t.id };
     if (action === "folder.resume")
-        return { title: folderPrompt("Link", folderName(t), t.id), styled: true,
-            message: "Syncthing will resume synchronization for this folder.", destructive: false };
+        return { title: folderPrompt("Link", folderName(t)), styled: true, confirm: "Link",
+            message: "Syncthing will resume synchronization for this folder.\nFolder ID: " + t.id };
     if (action === "device.remove")
-        return { title: "Remove " + name + " from this device?",
-            message: "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged." };
+        return { title: "Remove " + name + " from this device?", confirm: "Remove device",
+            message: "Folder sharing with it will be removed locally. Local folders and files remain.\nThe other device is unchanged." };
     if (action === "device.dismiss-pending")
-        return { title: "Dismiss pending request from " + name + "?", message: "It can reappear if the device connects again." };
-    if (action.indexOf("lifecycle.") === 0)
-        return { title: "Change Syncthing service?", message: "This changes the authorized systemd user service for this Syncthing instance.",
-            confirm: "Yes", destructive: false };
+        return { title: "Dismiss pending request from " + name + "?", message: "It can reappear if the device connects again.",
+            confirm: "Dismiss request", cancel: "Keep request" };
     return { title: "Reject folder request for " + (t.label || t.folderId) + (t.deviceName ? " (by " + t.deviceName + ")" : "") + "?",
-        message: "The folder is not added, and this device will not offer it again." };
+        message: "The folder is not added, and this device will not offer it again.",
+        confirm: "Reject request", cancel: "Keep request" };
 }
 
 // A verified stopped unit is a status, not a failed API connection.

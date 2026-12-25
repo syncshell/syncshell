@@ -23,10 +23,10 @@ function Card.render(controller, folder)
     local action
     if folder.paused then
         action = TextButton.tinted("Forget", "FORGET", "circle-x-filled", "error", function()
-            controller:confirm("Forget folder: " .. Model.folderLabel(folder) .. " (folder ID: " .. folder.id .. ")?\n\n"
+            controller:confirm("Forget the folder " .. Model.folderLabel(folder) .. "?\n\n"
                 .. "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
                 .. ((folder.markerName or ".stfolder") == ".stfolder" and "Syncthing will also attempt to remove its internal .stfolder marker. " or "")
-                .. "Rejoining the same remote folder requires this exact Folder ID.",
+                .. "Rejoining the same remote folder requires this exact Folder ID: " .. folder.id,
                 "folder.forget", { folderId = folder.id })
         end, enabled, "Remove only this unlinked Syncthing configuration")
     elseif scanning then

@@ -141,7 +141,7 @@ function Controller:setResults(results)
                 args.createDirectory = true
                 -- The dialog answers the error; Omarchy never shows it behind.
                 self.view.message, self.view.noticeKind = "", nil
-                self.view.confirm = { message = "Create " .. args.path .. " and add the folder?", action = pending.action, args = args,
+                self.view.confirm = { message = "Create directory?\n\nCreate " .. args.path .. " and add the folder?", action = pending.action, args = args,
                     closeForm = true, choice = "cancel", opened = self.host.nowMs() }
             elseif result.ok and pending.closeForm and sameForm then
                 self.view.form, self.view.confirm = nil, nil

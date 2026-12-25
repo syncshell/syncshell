@@ -142,14 +142,25 @@ Plugins.PluginSettings {
                 enabled: !root.host.service.busy
                 onClicked: root.confirmAutostart = true
             }
+            StyledText {
+                Layout.fillWidth: true
+                visible: root.confirmAutostart
+                text: root.autostart ? "Disable autostart?\nSyncthing no longer starts when you log in." : "Enable autostart?\nSyncthing starts when you log in."
+                wrapMode: Text.WordWrap
+            }
             RowLayout {
                 visible: root.confirmAutostart
                 DButton {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    variant: "tonal"
                     text: "Cancel"
                     onClicked: root.confirmAutostart = false
                 }
                 DButton {
-                    text: root.autostart ? "Disable at login" : "Enable at login"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    text: root.autostart ? "Disable" : "Enable"
                     enabled: !!root.host && !root.host.service.busy
                     onClicked: {
                         if (root.host.service.setServiceEnabled(!root.autostart))
@@ -209,14 +220,25 @@ Plugins.PluginSettings {
                 enabled: !!root.host && !!root.host.service && root.host.service.online && !root.host.theme.busy
                 onClicked: root.confirmCleanup = true
             }
+            StyledText {
+                Layout.fillWidth: true
+                visible: root.confirmCleanup
+                text: "Restore the default Web UI?\nSyncthing returns to its default Web UI and the Web UI themes Syncshell added are removed. Folders and files stay as they are."
+                wrapMode: Text.WordWrap
+            }
             RowLayout {
                 visible: root.confirmCleanup
                 DButton {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    variant: "tonal"
                     text: "Cancel"
                     onClicked: root.confirmCleanup = false
                 }
                 DButton {
-                    text: !!root.host && root.host.theme.busy ? "Cleaning..." : "Restore default and clean profiles"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    text: !!root.host && root.host.theme.busy ? "Restoring..." : "Restore"
                     enabled: !!root.host && !root.host.theme.busy
                     onClicked: {
                         if (root.host && root.host.theme.cleanup())

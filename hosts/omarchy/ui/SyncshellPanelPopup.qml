@@ -220,12 +220,12 @@ KeyboardPanel {
             } else if (root.controller.settingsMenuOpen) {
                 root.controller.activateSettingsSelection();
             } else if (root.controller.folderConfirmOpen) {
-                if (folderConfirmDialog.selectedIndex === 0)
+                if (folderConfirmDialog.confirming)
                     root.controller.confirmFolderAction();
                 else
                     root.controller.cancelFolderAction();
             } else if (root.controller.deviceConfirmOpen) {
-                if (deviceConfirmDialog.selectedIndex === 0)
+                if (deviceConfirmDialog.confirming)
                     root.controller.confirmDeviceAction();
                 else
                     root.controller.cancelDeviceAction();
@@ -514,30 +514,32 @@ KeyboardPanel {
         parent: keyCatcher
         anchors.fill: parent
         opened: root.controller.folderConfirmOpen
-        destructiveConfirmation: root.controller.folderConfirmAction !== "create"
         z: 10
-        confirmFirst: true
-        equalWidthActions: true
         message: {
             if (root.controller.folderConfirmAction === "create")
-                return "Create " + root.controller.folderCreationArgs.path + " and add the folder?";
+                return "Create directory?\n\nCreate " + root.controller.folderCreationArgs.path + " and add the folder?";
             if (root.controller.folderConfirmAction === "dismiss-offer")
                 return "Reject folder request for " + root.controller.folderConfirmLabel + "?\n\nThe folder is not added, and this device will not offer it again.";
             var folder = root.controller.folderById(root.controller.folderConfirmId);
             if (!folder)
                 return "Change this folder?";
             if (root.controller.folderConfirmAction === "link")
-                return "Link folder: <b>" + root.escapeStyled(folder.label) + "</b> (folder ID: " + root.escapeStyled(folder.id) + ")?<br><br>Syncthing will resume synchronization for this folder.";
+                return "Link the folder <b>" + root.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will resume synchronization for this folder.<br>Folder ID: " + root.escapeStyled(folder.id);
             if (root.controller.folderConfirmAction === "unlink")
-                return "Unlink folder: <b>" + root.escapeStyled(folder.label) + "</b> (folder ID: " + root.escapeStyled(folder.id) + ")?<br><br>Syncthing will pause synchronization. Its configuration " + "and local files remain.";
-            return "Forget folder: <b>" + root.escapeStyled(folder.label) + "</b> (folder ID: " + root.escapeStyled(folder.id) + ")?<br><br>" + "This removes only its Syncthing configuration. The " + "directory and data files will not be deleted. " + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal " + ".stfolder marker. " : "") + "Rejoining the same remote folder requires this exact " + "Folder ID.";
+                return "Unlink the folder <b>" + root.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will pause synchronization. Its configuration " + "and local files remain.<br>Folder ID: " + root.escapeStyled(folder.id);
+            return "Forget the folder <b>" + root.escapeStyled(folder.label) + "</b>?<br><br>" + "This removes only its Syncthing configuration. The " + "directory and data files will not be deleted. " + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal " + ".stfolder marker. " : "") + "Rejoining the same remote folder requires this exact " + "Folder ID: " + root.escapeStyled(folder.id);
         }
         messageFormat: ["link", "unlink", "forget"].indexOf(root.controller.folderConfirmAction) >= 0 ? Text.StyledText : Text.PlainText
-        confirmText: root.controller.folderConfirmAction === "create" ? "Create and add" : "Yes"
-        cancelText: root.controller.folderConfirmAction === "create" ? "Cancel" : "No"
+        confirmText: ({
+                "create": "Create and add",
+                "dismiss-offer": "Reject request",
+                "link": "Link",
+                "unlink": "Unlink"
+            })[root.controller.folderConfirmAction] || "Forget"
+        cancelText: root.controller.folderConfirmAction === "dismiss-offer" ? "Keep request" : "Cancel"
         background: Commons.Color.popups.background
         foreground: Commons.Color.popups.text
-        selectedText: root.controller.folderConfirmAction === "create" ? root.controller.foreground : root.controller.urgent
+        selectedText: root.controller.foreground
         fontFamily: root.controller.fontFamily
         onCanceled: root.controller.cancelFolderAction()
         onConfirmed: root.controller.confirmFolderAction()
@@ -550,14 +552,12 @@ KeyboardPanel {
         anchors.fill: parent
         opened: root.controller.deviceConfirmOpen
         z: 10
-        confirmFirst: true
-        equalWidthActions: true
         message: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss pending request from " + root.controller.deviceConfirmName + "?\n\n" + "It can reappear if the device connects again." : "Remove " + root.controller.deviceConfirmName + " from this device?\n\nFolder sharing with it will be " + "removed locally. Local folders and files remain.\n" + "The other device is unchanged."
-        confirmText: "Yes"
-        cancelText: "No"
+        confirmText: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss request" : "Remove device"
+        cancelText: root.controller.deviceConfirmAction === "dismiss" ? "Keep request" : "Cancel"
         background: Commons.Color.popups.background
         foreground: Commons.Color.popups.text
-        selectedText: root.controller.urgent
+        selectedText: root.controller.foreground
         fontFamily: root.controller.fontFamily
         onCanceled: root.controller.cancelDeviceAction()
         onConfirmed: root.controller.confirmDeviceAction()
