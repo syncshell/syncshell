@@ -40,7 +40,8 @@ StyledRect {
         id: content
         anchors.fill: parent
         anchors.margins: Tokens.padding.large
-        spacing: Tokens.spacing.small
+        // Omarchy's 6 between the head and the details.
+        spacing: Math.round(Tokens.spacing.small * 0.75)
         RowLayout {
             Layout.fillWidth: true
             spacing: Tokens.spacing.extraSmall

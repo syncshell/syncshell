@@ -165,3 +165,7 @@ test("questions have two equal answers without red, in an order set in one place
   assert.match(dialog, /onOpened: cancel\.forceActiveFocus\(\)/);
   assert.doesNotMatch(dialog, /destructive|inactiveColour/);
 });
+
+test("the card keeps Omarchy's gap between the head and the details", () => {
+  assert.match(ui("SharedWidgetCard"), /anchors\.margins: Tokens\.padding\.large\s+\/\/[^\n]*\s+spacing: Math\.round\(Tokens\.spacing\.small \* 0\.75\)/);
+});

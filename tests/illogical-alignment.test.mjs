@@ -183,3 +183,13 @@ test("a question names a folder as the list does", () => {
   for (const folder of folders)
     assert.equal(model.listName(folder, folders), rows.find(row => row.id === folder.id).label);
 });
+
+test("the card keeps Omarchy's gap and its height in every state", () => {
+  const card = ui("SharedWidgetCard"), folder = ui("BodyTabFoldersCard");
+  assert.match(card, /spacing: 0\s+RowLayout {/);
+  assert.match(card, /Layout\.topMargin: 6\s/);
+  assert.match(card, /Layout\.minimumHeight: line\.implicitHeight \* root\.detailLines/);
+  assert.match(folder, /objectName: "folder-errors"[^}]*Layout\.preferredHeight: meta\.implicitHeight/);
+  const activity = ui("BodyTabFoldersCardActivity");
+  assert.equal(activity.match(/size: "caption"/g).length, activity.match(/SharedWidgetNativeText {/g).length);
+});

@@ -51,6 +51,7 @@ SharedWidgetCard {
         Layout.fillWidth: true
         spacing: 4
         SharedWidgetDetailLine {
+            id: meta
             style: root.style
             text: Model.folderMeta(root.folder, root.fresh, root.service.localDeviceId, root.rescanning)
             tone: root.errors ? "danger" : "foreground"
@@ -62,6 +63,10 @@ SharedWidgetCard {
             objectName: "folder-errors"
             visible: root.errors
             style: root.style
+            // As low as the line it stands in.
+            Layout.preferredHeight: meta.implicitHeight
+            compact: true
+            size: "caption"
             text: '(see "More" below)'
             help: "Show folder errors"
             onClicked: root.controller.showDiagnostics(root.folder.id)

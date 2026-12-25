@@ -41,7 +41,8 @@ Rectangle {
         id: content
         anchors.fill: parent
         anchors.margins: 12
-        spacing: 8
+        // None here: the spare height below would double it.
+        spacing: 0
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
@@ -89,14 +90,22 @@ Rectangle {
         }
         RowLayout {
             Layout.fillWidth: true
+            // Omarchy's gap between the head and the details.
+            Layout.topMargin: 6
             spacing: 8
+            SharedWidgetCaption {
+                id: line
+                style: root.style
+                visible: false
+                text: " "
+            }
             // Three detail rows in every card, empty ones as placeholders, so a
             // sync, an error or hover never resizes the card.
             ColumnLayout {
                 id: detailSlot
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
-                Layout.minimumHeight: (root.style.fontSize("caption") + 6) * root.detailLines + spacing * (root.detailLines - 1)
+                Layout.minimumHeight: line.implicitHeight * root.detailLines + spacing * (root.detailLines - 1)
                 Layout.alignment: Qt.AlignBottom
                 spacing: 2
             }

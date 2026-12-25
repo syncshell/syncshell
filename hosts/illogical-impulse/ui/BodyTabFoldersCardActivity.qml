@@ -23,6 +23,7 @@ Row {
     spacing: 0
 
     SharedWidgetNativeText {
+        size: "caption"
         style: root.style
         text: root.fresh ? "File syncing" : "Last reported:"
         tone: root.fresh ? "accent" : "muted"
@@ -33,11 +34,13 @@ Row {
         width: implicitWidth
         height: implicitHeight
         SharedWidgetNativeText {
+            size: "caption"
             style: root.style
             text: root.fresh ? root.dots : ""
             tone: "accent"
         }
         SharedWidgetNativeText {
+            size: "caption"
             id: dotsProbe
             style: root.style
             visible: false
@@ -45,6 +48,7 @@ Row {
         }
     }
     SharedWidgetNativeText {
+        size: "caption"
         style: root.style
         text: " " + root.detail
         tone: root.tone
