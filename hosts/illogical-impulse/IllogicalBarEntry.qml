@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.waffle.looks
 import qs.syncshell as Syncshell
 import "ui"
 import "models/PanelModel.js" as Model
@@ -10,8 +11,11 @@ Item {
     id: root
     readonly property var host: Syncshell.Registry.owner
     readonly property string tip: host ? Model.barTooltip(host.service) : ""
-    // On ii's bar at the left or right, the side its tooltip stands on.
-    readonly property int tipEdge: !host || host.family !== "ii" || !Config.options.bar.vertical ? Edges.None
+    // The side a tooltip outside the bar stands on: waffle's always does, ii's
+    // on a bar at the left or right.
+    readonly property int tipEdge: !host ? Edges.None
+        : host.family === "waffle" ? Config.options.waffles.bar.bottom ? Edges.Top : Edges.Bottom
+        : !Config.options.bar.vertical ? Edges.None
         : Config.options.bar.bottom ? Edges.Left : Edges.Right
     implicitWidth: 32
     implicitHeight: 32
@@ -39,16 +43,32 @@ Item {
             }
         }
     }
-    // The bar's window is too narrow there for a tooltip inside it: a window of
-    // its own beside the bar, as far off as ii's StyledPopup.
+    // Inside the bar's window it would be squeezed to a vertical bar's width, or
+    // lie on the icon and take its clicks: a window of its own beside the bar.
+    readonly property bool hovered: !!button.item && !!button.item.item && button.item.item.hovered
     Loader {
         anchors.fill: parent
         active: root.tipEdge !== Edges.None
-        sourceComponent: PopupToolTip {
+        sourceComponent: root.host && root.host.family === "waffle" ? waffleTip : narrowTip
+    }
+    Component {
+        id: narrowTip
+        PopupToolTip {
             text: root.tip
             anchorEdges: root.tipEdge
+            // As far off as ii's StyledPopup.
             horizontalMargin: (Appearance.sizes.verticalBarWidth - root.width) / 2 + Appearance.sizes.elevationMargin
-            extraVisibleCondition: !!button.item && !!button.item.item && button.item.item.hovered
+            extraVisibleCondition: root.hovered
+        }
+    }
+    Component {
+        id: waffleTip
+        WPopupToolTip {
+            text: root.tip
+            anchorEdges: root.tipEdge
+            // Waffle's own buttons are as high as the bar, this icon is not.
+            verticalMargin: visualMargin + Math.max(0, (root.QsWindow.window ? root.QsWindow.window.height - root.height : 0) / 2)
+            extraVisibleCondition: root.hovered
         }
     }
 }

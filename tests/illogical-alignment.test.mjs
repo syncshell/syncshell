@@ -224,21 +224,26 @@ test("the add form starts with a new folder identity and finds the way back to i
   }
 });
 
-test("the bar icon's tooltip stands beside a vertical ii bar, and stays as it was elsewhere", () => {
+test("the bar icon's tooltip stands beside waffle's bar and a vertical ii bar", () => {
   const entry = read("illogical-impulse/IllogicalBarEntry.qml");
   const edge = entry.match(/property int tipEdge: ([^]*?)\n    implicitWidth/)[1];
   const Edges = { None: 0, Top: 1, Left: 2, Right: 4 };
   const side = (family, vertical, bottom, host = { family }) =>
-    vm.runInNewContext(edge, { host, Edges, Config: { options: { bar: { vertical, bottom } } } });
+    vm.runInNewContext(edge, { host, Edges, Config: { options: { bar: { vertical, bottom }, waffles: { bar: { bottom } } } } });
   assert.equal(side("ii", true, false), Edges.Right, "left bar");
   assert.equal(side("ii", true, true), Edges.Left, "right bar");
+  for (const bottom of [false, true])
+    assert.equal(side("ii", false, bottom), Edges.None, "ii's horizontal bar has room for its own");
   // Waffle has only a horizontal bar, whatever ii's settings say.
-  for (const [family, vertical, bottom] of [["ii", false, false], ["ii", false, true], ["waffle", true, false], ["waffle", true, true]])
-    assert.equal(side(family, vertical, bottom), Edges.None, `${family} ${vertical} ${bottom}`);
+  for (const vertical of [false, true]) {
+    assert.equal(side("waffle", vertical, false), Edges.Bottom, "bar at the top");
+    assert.equal(side("waffle", vertical, true), Edges.Top, "bar at the bottom");
+  }
   assert.equal(side("ii", true, false, null), Edges.None);
+  assert.equal(entry.match(/PopupToolTip {[^}]*anchorEdges: root\.tipEdge/g).length, 2);
   // One of the two tooltips at a time.
   assert.match(entry, /help: root\.tipEdge === Edges\.None \? root\.tip : ""/);
-  assert.match(entry, /active: root\.tipEdge !== Edges\.None\s+sourceComponent: PopupToolTip {[^}]*anchorEdges: root\.tipEdge/);
+  assert.match(entry, /active: root\.tipEdge !== Edges\.None\s+sourceComponent: root\.host && root\.host\.family === "waffle" \? waffleTip : narrowTip/);
 });
 
 test("the question to create a directory stands without the error it answers", () => {
