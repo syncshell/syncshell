@@ -11,6 +11,7 @@ ColumnLayout {
     readonly property var pendingRows: controller.service ? controller.service.pendingDevices : []
     function focusSelector() {
         selector.focusTrigger();
+        return true;
     }
     SharedWidgetToolbar {
         selector: SharedWidgetDropdown {

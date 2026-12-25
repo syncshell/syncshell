@@ -375,6 +375,14 @@ function connectionRole(service) {
     return serviceError(service) ? "error" : syncthingMissing(service) ? "warning" : "onSurfaceVariant";
 }
 
+// Omarchy's line in place of an empty folder list; "" while there are folders,
+// so filters and search that match nothing keep the list.
+function folderPlaceholder(service) {
+    if (service && (service.folders || []).length > 0)
+        return "";
+    return service && service.online ? "No folders configured." : "Folder status is unavailable.";
+}
+
 function connectionMessage(service) {
     if (!service)
         return "Starting Syncshell";

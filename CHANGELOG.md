@@ -22,6 +22,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - say at the top of the Dux Shell, Caelestia and Illogical Impulse panels that
   Syncthing is not installed, in the warning color, instead of a red connection
   error
+- replace the empty list and card in the Dux Shell and Caelestia panels with one
+  line while there are no folders, as in the other shells
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

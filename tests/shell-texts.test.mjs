@@ -143,3 +143,36 @@ test("the installation hint under More is the same", () => {
     assert.equal(one(read(`hosts/${host}/ui/BodyMore.${host === "noctalia" ? "luau" : "qml"}`),
       /"(Installs? [^"]*(?:package manager|Omarchy)[^"]*)"/), text, host);
 });
+
+test("an empty folder list is one line in every shell", () => {
+  const none = "No folders configured.", unknown = "Folder status is unavailable.";
+  for (const host of ["dux-shell", "caelestia"]) {
+    const model = vm.createContext({});
+    vm.runInContext(read(`hosts/${host}/models/PanelModel.js`).replace(/^\.pragma library\n/, ""), model);
+    const line = (online, folders) => model.folderPlaceholder({ online, folders });
+    assert.deepEqual([line(true, []), line(false, []), model.folderPlaceholder(null)], [none, unknown, unknown], host);
+    // Filters and search never reach this: the list stays while there are folders.
+    assert.deepEqual([line(true, [{ id: "a" }]), line(false, [{ id: "a" }])], ["", ""], host);
+  }
+  for (const file of ["omarchy/ui/BodyTabFolders.qml", "illogical-impulse/ui/BodyTabFolders.qml"])
+    assert.match(read(`hosts/${file}`), new RegExp(`online \\? "${none}" : "${unknown}"`));
+  assert.match(read("hosts/noctalia/ui/BodyTabFolders.luau"), new RegExp(`"${none}"\\s+or "${unknown}"`));
+});
+
+test("without folders the keyboard stays on something visible", () => {
+  const lift = (source, name) => one(source, new RegExp(`^    function ${name}\\([^]*?^    }`, "m"));
+  for (const empty of [true, false]) {
+    const seen = [];
+    const focus = name => ({ visible: true, enabled: true, forceActiveFocus: () => seen.push(name), focusTrigger: () => seen.push(name) });
+    const tab = vm.createContext({ empty, selector: focus("list") });
+    vm.runInContext(lift(read("hosts/dux-shell/ui/BodyTabFolders.qml"), "focusSelector"), tab);
+    const dux = vm.createContext({ controller: { tab: "folders" }, foldersTab: { visible: true, focusSelector: () => tab.focusSelector() },
+      devicesTab: {}, keySink: focus("panel") });
+    const popup = read("hosts/dux-shell/ui/SyncshellPanelPopup.qml");
+    vm.runInContext(lift(popup, "focusSelector") + lift(popup, "focusPanel") + "focusSelector()", dux);
+    const caelestia = vm.createContext({ controller: { view: {} }, mainSelector: focus("list"), keySink: focus("panel"),
+      root: { visible: true, hasForm: false, noFolders: empty }, Qt: { callLater: call => call() } });
+    vm.runInContext(lift(read("hosts/caelestia/ui/SyncshellPanelPopup.qml"), "restore") + "restore('main')", caelestia);
+    assert.deepEqual(seen, empty ? ["panel", "panel"] : ["list", "list"]);
+  }
+});

@@ -23,6 +23,12 @@ FocusScope {
     property real mainWidth: Math.min(availableWidth - 32, Tokens.font.body.small.pointSize * 40)
     readonly property real gap: Tokens.spacing.large
     readonly property bool hasForm: !!controller.view.form
+    readonly property string folderPlaceholder: Model.folderPlaceholder(controller.service)
+    readonly property bool noFolders: controller.view.tab === "folders" && folderPlaceholder !== ""
+    // The list and the card go with the last folder, and the focus with them.
+    // Not through noFolders, which may still hold its old value here.
+    onFolderPlaceholderChanged: if (folderPlaceholder !== "" && controller.view.tab === "folders" && !hasForm)
+        restore("main")
     // Tooltips stay hidden while a confirmation covers the panel.
     readonly property bool modalOpen: !!controller.view.confirmation
     readonly property real mainNaturalHeight: header.implicitHeight + bodyContent.implicitHeight + footer.implicitHeight + gap * 2
@@ -70,11 +76,18 @@ FocusScope {
                     focusFirst(sideContent);
             } else if (name === "formTrigger" && root.formTrigger?.enabled && root.formTrigger.visible)
                 root.formTrigger.forceActiveFocus();
-            else
+            else if (!root.noFolders)
                 // As in Omarchy, the current tab's selector takes focus; an
                 // accepted request's button has gone by now.
                 mainSelector.focusTrigger();
+            else
+                // The panel itself takes the shortcuts. Its scope would hand
+                // the focus on to whatever had it last, hidden by now.
+                keySink.forceActiveFocus();
         });
+    }
+    Item {
+        id: keySink
     }
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
@@ -177,8 +190,14 @@ FocusScope {
                     }
                 }
                 SharedWidgetToolbar {
+                    SharedWidgetCaption {
+                        visible: root.noFolders
+                        Layout.fillWidth: true
+                        text: root.folderPlaceholder
+                    }
                     SharedWidgetDropdown {
                         id: mainSelector
+                        visible: !root.noFolders
                         Layout.fillWidth: true
                         searchOwner: root.controller
                         filterController: root.controller.view.tab === "folders" ? root.controller : null
@@ -201,12 +220,14 @@ FocusScope {
                     }
                     SharedWidgetIconButton {
                         id: share
+                        visible: !root.noFolders
                         icon: root.controller.view.tab === "folders" ? "share" : "folder_shared"
                         help: root.controller.view.tab === "folders" ? "Share folder\n(other device)" : "View folder shared\nwith selected device"
                         disabled: !root.controller.fresh || root.controller.busy || !(root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device)
                         onClicked: root.form(root.controller.view.tab === "folders" ? "share-folder" : "device-folders", root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device, share)
                     }
                     SharedWidgetIconButton {
+                        visible: !root.noFolders
                         readonly property bool folders: root.controller.view.tab === "folders"
                         readonly property bool paused: folders && !!root.controller.folder?.paused
                         icon: paused ? "link" : "close"
@@ -241,6 +262,7 @@ FocusScope {
                         enabled: tabPages.folders
                         spacing: root.gap
                         BodyTabFoldersCard {
+                            visible: root.folderPlaceholder === ""
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             controller: root.controller
@@ -250,6 +272,11 @@ FocusScope {
                             controller: root.controller
                             folders: true
                             onFormRequested: (kind, target, trigger) => root.form(kind, target, trigger)
+                        }
+                        // The card's part of the shared height, without a card.
+                        Item {
+                            visible: root.folderPlaceholder !== ""
+                            Layout.fillHeight: true
                         }
                     }
                     ColumnLayout {
