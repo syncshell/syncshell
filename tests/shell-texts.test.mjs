@@ -1,5 +1,5 @@
-// The same situation reads the same in every shell. A shell that differs needs
-// its reason beside its text here.
+// The same situation reads and behaves the same in every shell. A shell that
+// differs needs its reason beside its text here.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -76,4 +76,25 @@ test("a start that failed is still an error everywhere", () => {
     error: { message: "could not connect to Syncthing" } } };
   for (const say of Object.values(shells))
     assert.deepEqual(say(failed), { text: "could not connect to Syncthing", calm: false });
+});
+
+test("refresh is off in every shell until Syncthing is connected", () => {
+  const usable = {
+    omarchy: /text: "Refresh Sync\.status"[^]*?canActivate: (.+)/,
+    "dux-shell": /text: "Refresh Sync\.status"[^]*?enabled: (.+)/,
+    caelestia: /caption: "Refresh Sync\.status"[^]*?disabled: (.+)/,
+    "illogical-impulse": /text: "Refresh Sync\.status"[^]*?enabled: (.+)/,
+  };
+  for (const [host, pattern] of Object.entries(usable)) {
+    const expression = one(read(`hosts/${host}/ui/FooterActions.qml`), pattern);
+    const on = online => {
+      const service = { online, busy: false, canRefresh: true };
+      const value = !!run(expression, { root: { service, refreshFeedbackTimer: { running: false },
+        controller: { service, syncthing: service, busy: false, blocked: false } } });
+      return host === "caelestia" ? !value : value;
+    };
+    assert.deepEqual([on(false), on(true)], [false, true], host);
+  }
+  assert.match(read("hosts/noctalia/controllers/PanelController.luau"),
+    /function Controller:canRefresh\(\)[^]*?return \(self\.snapshot\.connection or {}\)\.online == true/);
 });

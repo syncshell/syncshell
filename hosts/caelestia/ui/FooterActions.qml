@@ -50,7 +50,7 @@ ColumnLayout {
             busyCaption: "Rechecking Syncthing"
             help: "Request latest Syncthing state.\nActive folders with current errors\nrescanned and errors rechecked."
             busy: root.controller.service.refreshing || root.controller.service.busy && root.controller.service._actionName === "folder.recheck-errors"
-            disabled: root.controller.service.busy
+            disabled: !root.controller.service.online || root.controller.service.busy
             // Omarchy rechecks folder errors instead of a plain refresh when any exist.
             onClicked: root.controller.service.folderProblemCount > 0 ? root.controller.service.recheckErrors() : root.controller.service.refresh()
         }

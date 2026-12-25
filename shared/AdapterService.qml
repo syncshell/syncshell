@@ -496,6 +496,16 @@ QtObject {
         onCompleted: root.completeRescan()
     }
 
+    // The core gives up after a few quick tries, for example while Syncthing is
+    // installed but has no configuration yet. Refresh is off without a
+    // connection, so keep looking, once per probe interval.
+    property Timer coreRetry: Timer {
+        interval: root.probeIntervalSeconds * 1000
+        repeat: true
+        running: root.core.executableReady && root.core.unavailable && !root.core.desiredRunning && !root.core._expectedStop
+        onTriggered: root.core.desiredRunning = true
+    }
+
     property CoreProcess core: CoreProcess {
         desiredRunning: root.startCore
         corePath: root.bundleRoot.replace(/\/$/, "") + "/bin/syncshell-core"
