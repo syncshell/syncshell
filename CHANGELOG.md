@@ -47,6 +47,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - show the installation hint under "More" in the Dux Shell, Caelestia and
   Illogical Impulse panels in the muted color; the warning is at the top
 - give "More" in the Illogical Impulse panel its arrow
+- shorten the line for a missing Syncthing to "Open More for help." in every shell
+  but Omarchy, so that it fits on one line
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

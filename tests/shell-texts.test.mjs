@@ -109,7 +109,7 @@ for (const [name, say] of Object.entries(shells))
 const missing = { connection: { phase: "error", online: false,
   error: { message: "could not connect to Syncthing" } }, installation: { available: false },
   lifecycle: { targetMatch: false, canControl: false, canStart: false, active: false } };
-const openMore = "Syncthing is not installed. Open More for installation help.";
+const openMore = "Syncthing is not installed. Open More for help.";
 test("a missing Syncthing is named at the top of every panel", () => {
   // Its service file can outlive the program; that is not a stop on purpose.
   const leftover = { ...missing, lifecycle: { ...service, active: false, canStart: true } };

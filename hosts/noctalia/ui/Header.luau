@@ -82,7 +82,7 @@ function Header.render(controller, compact)
     -- the counts; folder error details live in More.
     -- A deliberate stop reports no connection problem.
     local warning
-    if missing then warning = "Syncthing is not installed. Open More for installation help."
+    if missing then warning = "Syncthing is not installed. Open More for help."
     elseif not controller.status.ready and not controller.status.error then warning = "Starting native core"
     elseif managedStop then warning = "Syncing stopped"
     elseif connection.phase == "starting" then warning = "Syncthing is starting"

@@ -287,7 +287,7 @@ function connectionMessage(service) {
     if (!service)
         return "Starting Syncshell";
     if (syncthingMissing(service))
-        return "Syncthing is not installed. Open More for installation help.";
+        return "Syncthing is not installed. Open More for help.";
     if (serviceStopped(service))
         return "Syncing stopped";
     return service.online ? "" : String(service.summaryText || "Syncthing unavailable");
