@@ -4,7 +4,6 @@ local Layout = require("./SharedWidgetLayout.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
 local Model = require("../models/PanelModel.luau")
 local Dropdown = {}
-local pageSize = 6
 
 -- The host's own menu surface: this list has no overlay, so its fill and line
 -- must set it off from the panel.
@@ -12,6 +11,41 @@ function Dropdown.surface(key, children, extra)
     local props = { key = key, gap = 6, padding = 4, radius = 9, fill = "surface_container", border = "outline_variant", borderWidth = 1 }
     for name, value in extra or {} do props[name] = value end
     return Layout.column(props, children)
+end
+
+-- Longer lists scroll, and only the keyboard moves the view: a row that jumps
+-- under a hovering pointer would be a trap. Rows far outside the view are only
+-- empty height, as building hundreds of them exceeds the host's CPU budget.
+local built, margin = 40, 16
+function Dropdown.results(controller, state, key, count, build, visible, rowHeight, cursor)
+    local rows, step = {}, rowHeight + 2
+    if count <= visible then
+        for index = 1, count do table.insert(rows, (build(index))) end
+        return ui.column({ key = key, gap = 2 }, rows)
+    end
+    local top = state.top or 1
+    if state.reveal and (cursor < top or cursor >= top + built) then top = cursor - margin end
+    top = math.clamp(top, 1, math.max(1, count - built + 1))
+    state.top = top
+    local last, reveal = math.min(count, top + built - 1), nil
+    if top > 1 then table.insert(rows, ui.box({ key = "above", height = (top - 1) * step - 2, fill = "#00000000" })) end
+    for index = top, last do
+        local node = build(index)
+        if state.reveal and index == cursor then reveal = node.props.key end
+        table.insert(rows, node)
+    end
+    if last < count then table.insert(rows, ui.box({ key = "below", height = (count - last) * step - 2, fill = "#00000000" })) end
+    local height = visible * step - 2
+    -- Only the box around it limits a scroll area; the negative padding takes
+    -- back half of the 8 px the host leaves free on each side of it.
+    return ui.column({ key = key, height = height, padding = -4 }, {
+        ui.scroll({ key = "scroll", flexGrow = 1, gap = 2, revealKey = reveal, onScroll = count > built and function(offset, extent)
+            local share = tonumber(offset) / math.max(1, tonumber(extent))
+            local first = math.floor(share * (count * step - height) / step) + 1
+            local near = first < top + 4 and top > 1 or first + visible > last - 4 and last < count
+            if near then state.top, state.reveal = math.max(1, first - margin), false; controller:save() end
+        end or nil }, rows),
+    })
 end
 
 -- Each focus change needs a new key: the host grants focus once per node.
@@ -55,7 +89,7 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         state.open = not state.open
         if state.open then
             -- Omarchy clears the search with each opening.
-            state.query, state.cursor, state.first = "", nil, nil
+            state.query, state.cursor, state.top, state.reveal = "", nil, nil, true
             focus(state, false)
             if options.onSearch then options.onSearch("") end
             if options.onOpen then options.onOpen() end
@@ -65,6 +99,7 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         controller:save()
     end, true, false, not state.open and options.help or nil, chosen and chosen.trailing, options.openable == false or (options.openable == nil and #rows <= 1))
     if not state.open then return trigger end
+    controller.openList = { list = "list-" .. key, trigger = "select-" .. key }
     local query = options.query or state.query
     local matches = {}
     for _, row in rows do
@@ -82,7 +117,7 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         end
     end
     local function search(text)
-        state.query, state.cursor, state.first, state.searchEdited = text, nil, nil, true
+        state.query, state.cursor, state.reveal, state.searchEdited = text, nil, true, true
         if options.onSearch then options.onSearch(text) end
     end
     controller.navigation = function(chord, raw)
@@ -100,12 +135,15 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         -- Omarchy's list stops at both ends.
         local nextIndex = cursor + delta
         while matches[nextIndex] and matches[nextIndex].enabled == false do nextIndex += delta end
-        if matches[nextIndex] then state.cursor = matches[nextIndex].id; controller:save() end
+        if matches[nextIndex] then state.cursor, state.reveal = matches[nextIndex].id, true; controller:save() end
         return true
     end
     -- An open popup owns the letters, and the list gets them back after it.
     local held = options.holdsKeys ~= nil and options.holdsKeys() == true
-    if held ~= (state.held == true) then state.held = held; focus(state, false) end
+    if held ~= (state.held == true) then
+        focus(state, not held and state.searchNext == true)
+        state.held, state.searchNext = held, nil
+    end
     local revision = tostring(state.focusRevision or 0)
     local field = ui.input({ key = "search-" .. key .. "-" .. revision, value = query, focus = state.searching == true, height = Ui.control, fontSize = Ui.body, flexGrow = 1,
         placeholder = state.searching and "" or "To search press '/'",
@@ -119,46 +157,23 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         table.insert(head, keyCatcher(controller, state, "keys-" .. key .. "-" .. revision, function() controller.press("Alt+Return") end))
     end
     local children = { ui.column({ gap = 0 }, head) }
-    -- Moves only as far as the current row needs, as Omarchy's list scrolls; a page
-    -- tied to the cursor would jump under a hovering pointer.
-    local first = state.first or math.max(1, cursor - pageSize + 1)
-    if cursor < first then first = cursor elseif cursor >= first + pageSize then first = cursor - pageSize + 1 end
-    first = math.max(1, math.min(first, #matches - pageSize + 1))
-    state.first = first
-    local list = {}
-    for index = first, math.min(first + pageSize - 1, #matches) do
+    local function build(index)
         local row = matches[index]
         -- Omarchy's highlight is a band across the row, status dot included.
         local enabled = row.enabled ~= false and not controller:busy()
         local cells = { ui.label({ text = row.trailing and (row.label .. " " .. row.trailing) or row.label, fontSize = Ui.body, maxLines = 1, flexGrow = 1 }) }
         if row.role then table.insert(cells, ui.box({ width = Ui.statusDot, height = Ui.statusDot, radius = Ui.statusDot / 2, fill = Palette.roles[row.role] })) end
-        table.insert(list, ui.row({ key = "option-" .. key .. "-" .. row.id, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 5, tooltip = row.role and row.description or nil,
+        return ui.row({ key = "option-" .. key .. "-" .. row.id, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 5, tooltip = row.role and row.description or nil,
             fill = index == cursor and "on_surface/0.18" or "#00000000", opacity = enabled and 1 or 0.5,
             onClick = enabled and function() state.open = false; choose(row.id); controller:save() end or nil,
             onHover = enabled and function(hovered)
-                if hovered and state.cursor ~= row.id then state.cursor = row.id; controller:save() end
-            end or nil }, cells))
+                if hovered == "true" and state.cursor ~= row.id then state.cursor, state.reveal = row.id, false; controller:save() end
+            end or nil }, cells)
     end
-    if #matches == 0 then
-        table.insert(list, ui.row({ paddingH = 6 }, { Caption.hint(options.empty or "No matches") }))
-    end
-    table.insert(children, ui.column({ key = "results-" .. key, gap = 2 }, list))
-    if #matches > pageSize then
-        controller.dropdownLong = options.detached == true
-        table.insert(children, ui.row({ gap = 6, align = "center", paddingH = 6 }, {
-            ui.button({ key = "Previous", glyph = "chevron-left", text = "", variant = "ghost", height = Ui.control, enabled = first > 1, tooltip = "Previous page",
-                onClick = function()
-                    state.first = math.max(1, first - pageSize); state.cursor = matches[state.first].id; controller:save()
-                end }),
-            ui.label({ text = tostring(first) .. "-" .. tostring(math.min(first + pageSize - 1, #matches)) .. " of " .. tostring(#matches),
-                color = "on_surface_variant", fontSize = Ui.caption, textAlign = "center", flexGrow = 1 }),
-            ui.button({ key = "Next", glyph = "chevron-right", text = "", variant = "ghost", height = Ui.control, enabled = first + pageSize <= #matches, tooltip = "Next page",
-                onClick = function()
-                    state.first = first + pageSize; state.cursor = matches[state.first].id; controller:save()
-                end }),
-        }))
-    end
-    local tree = Dropdown.surface("list-" .. key, children)
+    table.insert(children, #matches == 0 and ui.row({ paddingH = 6 }, { Caption.hint(options.empty or "No matches") })
+        or Dropdown.results(controller, state, "results-" .. key, #matches, build, 8, Ui.control, cursor))
+    -- A click between the rows is still in the list, and must not cost it the keyboard.
+    local tree = Dropdown.surface("list-" .. key, children, { onClick = function() focus(state, state.searching == true); controller:save() end })
     -- Omarchy's list floats over the card. This host has no overlay, so a
     -- detached list takes the card's place instead.
     if options.detached then controller.dropdownList = tree; return trigger end

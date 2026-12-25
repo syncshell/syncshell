@@ -6,7 +6,10 @@ local Selector = {}
 function Selector.render(controller)
     local v, snapshot = controller.view, controller.snapshot
     local selected = Model.find(snapshot.folders, v.folderId)
-    local rows = Model.folderRows(snapshot, v, controller:rescanState())
+    -- A closed list needs no rows, and hundreds of them on every frame of the
+    -- busy animation exceed the host's CPU budget.
+    local open = ((v.selectors or {}).folder or {}).open
+    local rows = open and Model.folderRows(snapshot, v, controller:rescanState()) or {}
     for _, row in rows do
         row.role = Model.folderStateRole(row.state)
         row.description = Model.folderStateHelp(row.state)

@@ -14,7 +14,7 @@ test("every open list has the surface of the host's menus", () => {
 });
 
 test("a list opens with the keyboard, and / goes to the search", () => {
-  assert.match(dropdown, /state\.query, state\.cursor, state\.first = "", nil, nil\n\s+focus\(state, false\)/);
+  assert.match(dropdown, /state\.query, state\.cursor, state\.top, state\.reveal = "", nil, nil, true\n\s+focus\(state, false\)/);
   assert.match(dropdown, /raw == "\/" then focus\(state, true\)/);
   assert.match(dropdown, /"To search press '\/'"/);
   // The first step back empties the search, the second closes the list.
@@ -37,6 +37,25 @@ test("a row shows a 7 px dot and Omarchy's state on hover", () => {
 test("the view options lie over the list, and a click beside closes them", () => {
   assert.match(read("noctalia/NoctaliaPanel.luau"), /ViewOptions\.float\(controller, \{ scroll, bottom_ \}, controller\.viewOptions\)/);
   assert.match(read("noctalia/ui/BodyTabFoldersViewOptions.luau"), /"Close view options"[^]*?filtersOpen = false/);
+  // On the search field that click sets the caret as well.
+  assert.match(read("noctalia/ui/BodyTabFoldersViewOptions.luau"), /"Search folders"[^]*?searchNext = true/);
+  assert.match(dropdown, /focus\(state, not held and state\.searchNext == true\)/);
+});
+
+test("a click beside an open list closes it", () => {
+  const panel = read("noctalia/NoctaliaPanel.luau");
+  assert.match(panel, /tree\.props\.onClick, body\.props\.onClick = close, close/);
+  for (const file of ["Dropdown", "MultiSelect"])
+    assert.match(read(`noctalia/ui/SharedWidget${file}.luau`), /controller\.openList = \{/, file);
+});
+
+test("a long list scrolls instead of paging, and builds only the rows near the view", () => {
+  for (const file of ["Dropdown", "MultiSelect"])
+    assert.doesNotMatch(read(`noctalia/ui/SharedWidget${file}.luau`), /pageSize|" of "/, file);
+  assert.match(dropdown, /ui\.scroll\(\{[^\n]*revealKey = reveal/);
+  assert.match(dropdown, /for index = top, last do/);
+  // A closed list builds none.
+  assert.match(read("noctalia/ui/BodyTabFoldersSelector.luau"), /open and Model\.folderRows\([^\n]*\) or \{\}/);
 });
 
 test("refresh and rescan all stay visible for 1.5 s", () => {
@@ -45,5 +64,8 @@ test("refresh and rescan all stay visible for 1.5 s", () => {
   assert.match(controller, /rescanUntil = self\.host\.nowMs\(\) \+ feedbackMs/);
   // The notice must also come when the answer takes longer than that.
   assert.match(controller, /refreshSucceeded = true; self:finishRefresh\(\)/);
+  // Its result waits until the button is done.
+  assert.match(controller, /rescanAllShown\(\) then self\.view\.heldNotice = notice\.text/);
+  assert.match(controller, /v\.rescanUntil = nil; changed = true\s+if v\.heldNotice then self:notice\(v\.heldNotice/);
   assert.match(read("noctalia/ui/FooterActions.luau"), /controller:rescanAllShown\(\)\s+and busy/);
 });
