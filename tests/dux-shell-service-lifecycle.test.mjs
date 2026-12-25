@@ -142,3 +142,15 @@ for (const name of ["SharedWidgetTextButton", "SharedWidgetIconButton"]) {
     assert.equal(clicks, 1);
   });
 }
+
+test("a click beside the view options closes them and keeps the list", () => {
+  const dropdown = readFileSync(new URL(
+    "../hosts/dux-shell/ui/SharedWidgetDropdown.qml", import.meta.url), "utf8");
+  let focused = 0;
+  const selector = instance(dropdown, "closeDetails", {
+    opened: true, detailsOpen: true, list: { forceActiveFocus() { focused++; } },
+  });
+  selector.closeDetails();
+  assert.deepEqual([selector.opened, selector.detailsOpen, focused], [true, false, 1]);
+  assert.match(dropdown, /onClicked: root\.detailsOpen \? root\.closeDetails\(\) : root\.close\(\)/);
+});
