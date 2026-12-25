@@ -32,10 +32,10 @@ ColumnLayout {
         }
         selectedId: root.controller.draft.sourceId || "manual"
         enabled: !root.controller.blocked
-        options: [{id: "manual", label: "Custom device ID", description: "Copy the ID from the other device"}].concat(
-            // Omarchy lists nearby devices by their ID; name and addresses follow.
-            root.controller.service.nearbyDevices.map(device => ({id: device.id, label: device.id,
-                description: [device.name || ""].concat(device.addresses || []).filter(part => part !== "").join(" · ")})))
+        options: [{id: "manual", label: "Custom device ID"}].concat(
+            // Omarchy lists nearby devices by their short ID and address.
+            root.controller.service.nearbyDevices.map(device => ({id: device.id, label: device.name || device.id.split("-")[0],
+                description: device.id, trailing: String((device.addresses || [])[0] || "")})))
         onChosen: id => root.controller.chooseDeviceSource(id)
     }
     SharedWidgetCaption {
@@ -54,7 +54,6 @@ ColumnLayout {
         label: "Device ID"
         placeholder: "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-..."
         readOnly: root.accepting || root.controller.pending
-        help: root.accepting ? "This is the requesting device's fixed identity." : ""
         onEdited: value => root.controller.edit("deviceId", value)
         onAccepted: root.controller.save()
     }

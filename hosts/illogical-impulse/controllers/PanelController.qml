@@ -48,7 +48,13 @@ QtObject {
 
     readonly property var folder: Model.byId(service.folders, folderId)
     readonly property var device: Model.byId(service.devices, deviceId)
-    readonly property var folderRows: Model.folderOptions(service.folders, service.online && service.connection.fresh, groups, sort, "")
+    readonly property var folderRows: Model.folderOptions(service.folders, service.online && service.connection.fresh, groups, sort, "", folder => folderState(folder))
+    function folderState(folder) {
+        var activity = service.currentActivity;
+        return Model.folderStatus(folder, service.online && service.connection.fresh, !!activity && activity.folderId === folder.id,
+            service.busy && (service._actionName === "folder.rescan" && service._actionTargetId === folder.id
+                || service._actionName === "folder.rescan-all" && !folder.paused));
+    }
     readonly property bool pending: submitted !== null
     readonly property bool blocked: pending || service.busy || service.refreshing === true
     // Omarchy asks when the saved service preference and systemd disagree.
@@ -219,7 +225,6 @@ QtObject {
     function handleEscape() {
         if (viewOptionsOpen) {
             viewOptionsOpen = false;
-            focusRequested("folder-view-options");
         } else if (selector) {
             closeSelector();
         } else if (confirmationVisible) {

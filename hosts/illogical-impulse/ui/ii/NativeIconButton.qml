@@ -26,10 +26,17 @@ IconToolbarButton {
             copy: "content_copy",
             delete: "delete",
             check: "check",
-            folders: "folder_shared",
+            folders: "folder_copy",
+            filter: "tune",
             help: "help"
         })
     text: icons[actionIcon]
+    // Measured: the font draws this one glyph a pixel too far left.
+    Binding {
+        target: root.contentItem
+        property: "anchors.horizontalCenterOffset"
+        value: root.actionIcon === "share" ? 1 : 0
+    }
     colText: contentColor
     toggled: selected
     focusPolicy: Qt.StrongFocus

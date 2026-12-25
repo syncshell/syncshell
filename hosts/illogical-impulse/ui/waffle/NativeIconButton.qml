@@ -25,10 +25,21 @@ WToolbarIconButton {
             copy: "image-copy",
             delete: "dismiss",
             check: "checkmark",
-            folders: "people-team",
+            folders: "folders",
+            filter: "options",
             help: "open"
         })
     icon.name: icons[actionIcon]
+    contentItem: Item {
+        FluentIcon {
+            anchors.centerIn: parent
+            icon: root.icon.name
+            // Waffle's set has no folder.
+            source: icon === "folders" ? Qt.resolvedUrl("folders.svg") : `${Looks.iconsPath}/${icon}.svg`
+            implicitSize: 18
+            color: root.fgColor
+        }
+    }
     colForeground: contentColor
     checked: selected
     focusPolicy: Qt.StrongFocus

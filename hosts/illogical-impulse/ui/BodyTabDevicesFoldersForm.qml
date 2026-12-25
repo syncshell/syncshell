@@ -34,7 +34,6 @@ ColumnLayout {
         selectorKey: "device-folders"
         showSummary: false
         label: options.length ? Model.selectionSummary(options, selectedIds, "No folders selected") : "No confirmed shares"
-        help: "Unchecked folders stop sharing with this device"
         selectedIds: root.controller.draft.folderIds || []
         options: Model.deviceFolderOptions(root.service.folders, root.service.device(root.controller.draft.deviceId), root.service.online && root.service.connection.fresh, false)
         onChanged: ids => root.controller.edit("folderIds", ids)
@@ -52,7 +51,6 @@ ColumnLayout {
         selectorKey: "unconfirmed-device-folders"
         showSummary: false
         label: options.length ? Model.selectionSummary(options, selectedIds, "No folders selected") : "No unconfirmed shares"
-        help: "Removing a share does not delete files"
         selectedIds: root.controller.draft.folderIds || []
         options: Model.deviceFolderOptions(root.service.folders, root.service.device(root.controller.draft.deviceId), root.service.online && root.service.connection.fresh, true)
         onChanged: ids => root.controller.edit("folderIds", ids)

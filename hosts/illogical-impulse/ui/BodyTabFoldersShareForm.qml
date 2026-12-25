@@ -36,8 +36,7 @@ ColumnLayout {
         selectedIds: root.controller.draft.deviceIds || []
         options: root.controller.service.shareableDevices().map(device => ({
                     id: device.id,
-                    label: device.name || device.id,
-                    description: device.id
+                    label: device.name || device.id
                 }))
         onChanged: ids => root.controller.edit("deviceIds", ids)
     }

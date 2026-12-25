@@ -126,24 +126,36 @@ Item {
         // a binding kept the position from before focus scrolled the form.
         function place() {
             if (!root.boundary) {
-                y = trigger.height;
+                listY = trigger.height;
                 return;
             }
-            const top = trigger.mapToItem(root.boundary, 0, 0).y;
-            y = Math.max(-top, Math.min(trigger.height, root.boundary.height - top - listHeight));
+            anchor = trigger.mapToItem(root.boundary, 0, 0);
+            listY = Math.max(-anchor.y, Math.min(trigger.height, root.boundary.height - anchor.y - listHeight));
         }
         onAboutToShow: place()
         onListHeightChanged: if (visible)
             place()
-        width: trigger.width
+        property point anchor
+        property real listY: trigger.height
         readonly property real listHeight: Math.min(root.boundary?.height || 540, 540, contentColumn.implicitHeight + padding * 2)
-        // Clicks reach only the menu's own area: it grows, unseen, below a
-        // short list as far as the filters over it.
-        readonly property real room: root.filtersOpen ? Math.max(0, padding + filtersCard.y + filtersCard.height - listHeight) : 0
-        height: listHeight + room
+        // While the filters are open a press anywhere else closes only them.
+        // Presses reach only the menu's own area, so it covers the whole panel
+        // then, unseen: the insets keep the list where it is.
+        readonly property bool covers: root.filtersOpen && !!root.boundary
+        readonly property int beyond: 64
+        leftInset: covers ? anchor.x + beyond : 0
+        topInset: covers ? anchor.y + listY + beyond : 0
+        rightInset: covers ? root.boundary.width - anchor.x - trigger.width + beyond : 0
+        bottomInset: covers ? root.boundary.height - anchor.y - listY - listHeight + beyond : 0
+        x: -leftInset
+        y: listY - topInset
+        width: trigger.width + leftInset + rightInset
+        height: listHeight + topInset + bottomInset
         padding: root.Tokens.padding.medium
-        bottomPadding: padding + room
-        bottomInset: room
+        leftPadding: padding + leftInset
+        topPadding: padding + topInset
+        rightPadding: padding + rightInset
+        bottomPadding: padding + bottomInset
         modal: true
         focus: true
         // Escape goes through handleKey: it leaves the search first.
@@ -354,11 +366,20 @@ Item {
                 id: filtersLayer
                 anchors.fill: parent
                 visible: !!root.filterController && root.filtersOpen
-                // A press on the list beside them closes only the filters.
                 MouseArea {
                     anchors.fill: parent
+                    anchors.leftMargin: -menu.leftPadding
+                    anchors.topMargin: -menu.topPadding
+                    anchors.rightMargin: -menu.rightPadding
+                    anchors.bottomMargin: -menu.bottomPadding
                     hoverEnabled: true
-                    onClicked: menu.leaveFilters()
+                    onClicked: event => {
+                        // Asked first: closing moves this area.
+                        const searching = search.contains(mapToItem(search, event.x, event.y));
+                        menu.leaveFilters();
+                        if (searching)
+                            search.forceActiveFocus();
+                    }
                     onWheel: event => event.accepted = true
                 }
                 Elevation {

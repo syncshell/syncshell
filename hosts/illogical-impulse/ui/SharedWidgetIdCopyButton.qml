@@ -1,9 +1,10 @@
 import QtQuick
 import Quickshell
 
-// Omarchy's copy glyph beside a name: the ID itself is the tooltip.
+// Omarchy's copy glyph beside a name.
 SharedWidgetIconButton {
     id: root
+    square: false
     required property var controller
     property string value: ""
     // Omarchy confirms the copy with a passing notice.
@@ -13,7 +14,7 @@ SharedWidgetIconButton {
     actionIcon: copied ? "check" : "copy"
     text: copied ? "Copied" : "Copy ID"
     enabled: value !== ""
-    help: value
+    help: "Copy ID"
     onClicked: {
         Quickshell.clipboardText = value;
         controller.recordCopy(value);

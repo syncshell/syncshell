@@ -24,20 +24,22 @@ function folderGroup(folder, fresh) {
     return status.state === "idle" ? "ready" : "unknown";
 }
 
-function folderOptions(folders, fresh, groups, sort, query) {
+function folderOptions(folders, fresh, groups, sort, query, stateOf) {
     var rows = (folders || []).map(function (folder) {
         var label = basename(folder.path) || folder.label || folder.id;
         var duplicate = folders.some(function (other) {
             return other.id !== folder.id && basename(other.path) === label;
         });
+        var state = stateOf ? stateOf(folder) : folderStatus(folder, fresh, false, false);
         return {
             id: folder.id,
             label: label + (duplicate ? " (" + folder.path + ")" : ""),
+            // Only searched, not shown.
             description: [folder.label, folder.path, folder.id].filter(Boolean).join(" · "),
             group: folderGroup(folder, fresh),
-            status: folderDisplay(folder, fresh, false).label,
-            role: folderDisplay(folder, fresh, false).role,
-            help: folderDisplay(folder, fresh, false).help
+            status: state,
+            role: folderStateRole(state),
+            help: folderStateHelp(state)
         };
     });
     rows = rows.filter(function (row) {
@@ -138,9 +140,9 @@ function deviceFolderOptions(folders, device, fresh, unconfirmed) {
             var state = fresh && device.connected && !device.paused ? member.remoteState : "unknown";
             var confirmed = state === "valid" || state === "paused";
             return {id: folder.id, label: folder.label || basename(folder.path) || folder.id,
-                confirmed: confirmed, description: folder.id + " · " + (state === "notSharing"
+                confirmed: confirmed, trailing: state === "notSharing"
                     ? "Remote is not sharing back" : !confirmed ? "Remote acceptance unconfirmed"
-                    : state === "paused" ? "Remote folder paused" : "Shared")};
+                    : state === "paused" ? "Remote folder paused" : ""};
         }).filter(row => row.confirmed !== unconfirmed);
 }
 
@@ -184,6 +186,14 @@ function totals(folders) {
     }, {files: 0, bytes: 0});
 }
 
+// Omarchy's bar tooltip.
+function barTooltip(service) {
+    if (syncthingMissing(service)) return "Syncthing: Syncthing is not installed";
+    if (serviceStopped(service)) return "Syncthing: Syncing stopped";
+    if (iconVariant(service) === "sync" && service.online) return "Syncthing: Sync in progress...";
+    return "Syncthing: " + service.summaryText;
+}
+
 function iconVariant(state) {
     var phase = state.phase || "", lifecycle = state.lifecycle || {};
     if (phase.indexOf("core-") === 0) return "notify";
@@ -202,16 +212,14 @@ function offerKey(offer) {
 function offerOptions(offers, deviceName) {
     return (offers || []).map(offer => ({id: offerKey(offer),
         label: offer.label || offer.folderId,
-        description: offer.folderId + " · " + deviceName(offer.deviceId),
-        trailing: offer.encrypted ? "Encrypted" : "Invitation",
-        role: offer.encrypted ? "warning" : "accent", offer: offer}));
+        description: offer.folderId,
+        trailing: "(by " + deviceName(offer.deviceId) + ")", offer: offer}));
 }
 
-function deviceDisplay(device, fresh) {
-    return !fresh ? {label: "Unknown", role: "muted", help: "Current connection unavailable; values are last reported"}
-        : device.paused ? {label: "Paused", role: "warning", help: "Connections and synchronization are paused"}
-        : device.connected ? {label: "Connected", role: "success", help: "Available for synchronization"}
-        : {label: "Disconnected", role: "muted", help: "Waiting for the remote device to connect"};
+// Omarchy's words for a device in the list.
+function deviceStateHelp(state) {
+    return state === "CONNECTED" ? "CONNECTED · Available" : state === "PAUSED" ? "PAUSED · Connections disabled"
+        : state === "UNKNOWN" ? folderStateHelp(state) : state;
 }
 
 // Omarchy's card words and colours (ii roles: success, warning, danger, muted).
@@ -237,6 +245,12 @@ function folderStatus(folder, fresh, active, rescanning) {
         return syncing ? "SCAN+SYNC" : "SCANNING";
     if (syncing) return "SYNCING";
     return s.state === "idle" ? "SYNCED" : "UNKNOWN";
+}
+
+function folderStateHelp(state) {
+    return state + " · " + ({SYNCED: "Up to date", LINKED: "Newly linked", SYNCING: "Applying changes",
+        SCANNING: "Rescanning local files", "SCAN+SYNC": "Rescanning and syncing", UNLINKED: "Syncing paused",
+        ERROR: "Needs attention"}[state] || "Status unavailable");
 }
 
 function folderStateRole(state) {
