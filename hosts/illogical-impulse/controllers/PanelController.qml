@@ -244,6 +244,8 @@ QtObject {
     function ask(action, args, about) {
         if (pending || confirmation || service.busy)
             return false;
+        // A question starts without the error of an earlier action.
+        error = service.actionError = "";
         confirmation = Object.assign(Model.question(action, about || {}), {
             action: action,
             args: Model.clone(args),
@@ -347,8 +349,7 @@ QtObject {
         submitted = null;
         if (!ok) {
             if (action === "folder.add-existing" && failure && failure.code === "path_missing" && !completed.args.createDirectory) {
-                // The question answers this error, so nothing shows it as well.
-                service.actionError = "";
+                // The question answers this error and clears it.
                 let args = Model.clone(completed.args);
                 args.createDirectory = true;
                 ask(action, args, {path: args.path});

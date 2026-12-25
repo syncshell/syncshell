@@ -246,22 +246,29 @@ test("the bar icon's tooltip stands beside waffle's bar and a vertical ii bar", 
   assert.match(entry, /active: root\.tipEdge !== Edges\.None\s+sourceComponent: root\.host && root\.host\.family === "waffle" \? waffleTip : narrowTip/);
 });
 
-test("the question to create a directory stands without the error it answers", () => {
-  const controller = read("illogical-impulse/controllers/PanelController.qml");
-  const settled = controller.match(/\n    function settled\([^]*?\n    }\n/)[0];
-  const fail = (code, createDirectory) => {
-    const asked = [], context = vm.createContext({ error: "", view: "add-folder", draftGeneration: 1, asked,
-      submitted: { action: "folder.add-existing", args: { path: "/x", createDirectory }, generation: 1 },
-      service: { actionError: "folder path does not exist" }, Model: { clone: value => ({ ...value }) },
-      ask: (action, args, about) => asked.push([action, args.createDirectory, about.path]) });
-    vm.runInContext(settled, context);
-    context.settled("folder.add-existing", false, null, { code, message: "folder path does not exist" });
-    return [asked, context.error, context.service.actionError];
+test("a question stands without an older error, or the one it answers", () => {
+  const controller = read("illogical-impulse/controllers/PanelController.qml"), old = "folder path does not exist";
+  const lift = name => controller.match(new RegExp(`\n    function ${name}\\([^]*?\n    }\n`))[0];
+  const start = submitted => {
+    const context = vm.createContext({ error: "", view: "add-folder", draftGeneration: 1, confirmation: null, pending: false, submitted,
+      service: { actionError: old, busy: false }, Model: { clone: value => ({ ...value }), question: model.question }, focusRequested() {} });
+    vm.runInContext(lift("settled") + lift("ask"), context);
+    return context;
   };
-  assert.deepEqual(fail("path_missing"), [[["folder.add-existing", true, "/x"]], "", ""]);
-  // Any other failure, or one after the question, still shows.
+  const fail = (code, createDirectory) => {
+    const context = start({ action: "folder.add-existing", args: { path: "/x", createDirectory }, generation: 1 });
+    context.settled("folder.add-existing", false, null, { code, message: old });
+    return [context.confirmation && [context.confirmation.title, context.confirmation.args.createDirectory], context.error, context.service.actionError];
+  };
+  assert.deepEqual(fail("path_missing"), [["Create directory?", true], "", ""]);
+  // Any other failure, or one after the question, still shows,
   for (const args of [["denied"], ["path_missing", true]])
-    assert.deepEqual(fail(...args), [[], "folder path does not exist", "folder path does not exist"]);
+    assert.deepEqual(fail(...args), [null, old, old]);
+  // until something else is asked.
+  const later = start(null);
+  later.error = old;
+  assert.equal(later.ask("folder.pause", { folderId: "a" }, { name: "A", id: "a" }), true);
+  assert.deepEqual([later.error, later.service.actionError], ["", ""]);
 });
 
 test("a form or question holds the keyboard, and opens after the panel", () => {
