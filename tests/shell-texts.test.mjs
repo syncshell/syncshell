@@ -417,3 +417,12 @@ test("More has an arrow in every shell", () => {
   };
   for (const [file, arrow] of Object.entries(arrows)) assert.match(read(`hosts/${file}`), arrow, file);
 });
+
+test("the counts are set off from the message above, and the icon from the title", () => {
+  assert.match(read("hosts/omarchy/ui/Header.qml"), /spacing: Style\.space\(12\)/);
+  for (const [host, gap] of [["dux-shell", "Theme\\.spacingM"], ["caelestia", "Tokens\\.spacing\\.medium"]]) {
+    const header = read(`hosts/${host}/ui/Header.qml`);
+    assert.match(header, new RegExp(`topMargin: ${gap} - root\\.spacing\\s+label: "Folders"`), host);
+    assert.match(header, new RegExp(`RowLayout {[^}]*?spacing: ${gap}\\s+(?:Item|SharedWidgetMonoIcon) {`), host);
+  }
+});

@@ -146,6 +146,8 @@ ColumnLayout {
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
+        // Omarchy sets the counts off from the lines above.
+        Layout.topMargin: Tokens.spacing.medium - root.spacing
         label: "Folders"
         value: root.service.online ? String(root.service.folderCount) : "—"
     }

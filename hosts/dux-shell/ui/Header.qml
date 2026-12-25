@@ -17,6 +17,7 @@ ColumnLayout {
     readonly property string statusError: Model.serviceError(service)
     RowLayout {
         Layout.fillWidth: true
+        spacing: Theme.spacingM
         SharedWidgetMonoIcon {
             size: 36
             variant: Model.statusVariant(root.service)
@@ -131,6 +132,8 @@ ColumnLayout {
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
+        // Omarchy sets the counts off from the lines above.
+        Layout.topMargin: Theme.spacingM - root.spacing
         label: "Folders"
         value: root.connected ? String(root.service.folderCount) : "—"
     }
