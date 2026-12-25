@@ -201,12 +201,12 @@ function sidePlacement(screenWidth, mainX, mainWidth, sideWidth, gap, clearance)
 
 // The side form is its own surface beside the popout, top-aligned with the
 // row that opened it as in Omarchy, and kept inside the usable screen area.
-function sideWindowPlacement(screenWidth, screenHeight, popout, formWidth, formHeight, rowY, gap, clearance, usableTop) {
+function sideWindowPlacement(screenWidth, screenHeight, popout, formWidth, formHeight, rowY, gap, clearance, usableTop, barBelow) {
     var side = sidePlacement(screenWidth, popout.x, popout.width, formWidth, gap, clearance);
     var x = side === "left" ? popout.x - gap - formWidth
         : side === "right" ? popout.x + popout.width + gap
         : Math.max(clearance, popout.x + (popout.width - formWidth) / 2);
-    var y = Math.max(usableTop, Math.min(screenHeight - clearance - formHeight, popout.y + rowY));
+    var y = Math.max(usableTop, Math.min(screenHeight - (barBelow || clearance) - formHeight, popout.y + rowY));
     return { side: side, x: x, y: y };
 }
 

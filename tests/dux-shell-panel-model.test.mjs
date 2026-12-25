@@ -118,6 +118,8 @@ test("side form windows sit beside the popout at the trigger row", () => {
     { side: "right", x: 428, y: 250 });
   const low = model.sideWindowPlacement(1536, 864, popout, 360, 700, 500, 12, 16, 50);
   assert.equal(low.y, 864 - 16 - 700);
+  // A bar at the bottom keeps its room.
+  assert.equal(model.sideWindowPlacement(1536, 864, popout, 360, 700, 500, 12, 16, 50, 48).y, 864 - 48 - 700);
   const high = model.sideWindowPlacement(1536, 864, { ...popout, y: 0 }, 360, 300, 0, 12, 16, 50);
   assert.equal(high.y, 50);
   const narrow = model.sideWindowPlacement(700, 864, { ...popout, x: 150 }, 360, 300, 100, 12, 16, 50);

@@ -25,12 +25,14 @@ FocusScope {
     readonly property real screenHeight: parentPopout && parentPopout.screen ? parentPopout.screen.height : 1080
     readonly property int barPosition: parentPopout ? parentPopout.effectiveBarPosition : 0
     readonly property real usableTop: Theme.spacingL + (barPosition === 0 && parentPopout ? parentPopout.storedBarThickness + parentPopout.storedBarSpacing * 2 : 0)
+    // With the bar at the bottom the form ends where the panel does.
+    readonly property real barBelow: barPosition === 1 && parentPopout ? screenHeight - parentPopout.alignedY - parentPopout.alignedHeight : 0
     readonly property real availableHeight: Math.max(140, screenHeight - (barPosition <= 1 && parentPopout ? parentPopout.storedBarThickness + parentPopout.storedBarSpacing * 2 : 0) - Theme.spacingL * 2)
     readonly property var sidePlacement: parentPopout ? Model.sideWindowPlacement(screenWidth, screenHeight, {
             x: parentPopout.alignedX,
             y: parentPopout.alignedY,
             width: parentPopout.alignedWidth
-        }, sideWidth, sideWindow.implicitHeight, PopoutMetrics.contentPadding + triggerRowY, 0, Theme.spacingL, usableTop) : ({
+        }, sideWidth, sideWindow.implicitHeight, PopoutMetrics.contentPadding + triggerRowY, 0, Theme.spacingL, usableTop, barBelow) : ({
             side: "left",
             x: 0,
             y: 0
