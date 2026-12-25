@@ -40,6 +40,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   Omarchy
 - grey out "Web UI" in the Omarchy and Noctalia panels while Syncthing is not
   connected, as in the other shells
+- align the numbers in the Illogical Impulse header to the right, as in the other
+  shells
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

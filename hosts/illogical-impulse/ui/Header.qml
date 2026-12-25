@@ -108,12 +108,14 @@ ColumnLayout {
     SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
+        valueAlignment: Text.AlignRight
         label: "Folders"
         value: root.service.online ? String(root.service.folderCount) : "—"
     }
     SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
+        valueAlignment: Text.AlignRight
         label: "Devices"
         value: root.service.online ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "—"
     }
@@ -121,6 +123,7 @@ ColumnLayout {
         style: root.style
         Layout.fillWidth: true
         objectName: "tracked-totals"
+        valueAlignment: Text.AlignRight
         label: "Tracked"
         value: root.service.online ? root.controller.tracked.files + " files · " + Model.bytes(root.controller.tracked.bytes) : "—"
     }

@@ -11,6 +11,7 @@ Item {
     property string size: "body"
     property bool strong: false
     property int elide: Text.ElideNone
+    property int horizontalAlignment: Text.AlignLeft
     Accessible.name: text
     readonly property alias item: content.item
     Loader {
@@ -34,6 +35,11 @@ Item {
         target: root.item
         property: "font.weight"
         value: root.strong ? Font.Bold : Font.Normal
+    }
+    Binding {
+        target: root.item
+        property: "horizontalAlignment"
+        value: root.horizontalAlignment
     }
     Binding {
         target: root.item

@@ -369,3 +369,13 @@ test("the panels rule off the header and the footer, and nothing inside More", (
       for (const mark of ["implicitHeight: 1\n", "implicitHeight: Theme.outlineWidth", "SectionRule"]) assert.equal(count(host, "BodyMore", mark), 0, host);
   }
 });
+
+test("the numbers in the header end at the right edge in every shell", () => {
+  for (const host of ["omarchy", "dux-shell", "caelestia"])
+    assert.match(read(`hosts/${host}/ui/SharedWidgetInfoPair.qml`), /horizontalAlignment: Text\.AlignRight/, host);
+  assert.match(read("hosts/noctalia/ui/SharedWidgetInfoPair.luau"), /text = tostring\(value\).*textAlign = "end"/);
+  // Illogical's forms use the same row for longer texts, on the left.
+  const header = read("hosts/illogical-impulse/ui/Header.qml");
+  for (const label of ["Folders", "Devices", "Tracked"])
+    assert.match(header, new RegExp(`valueAlignment: Text\\.AlignRight\\s+label: "${label}"`), label);
+});
