@@ -56,6 +56,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   installed
 - hang the Illogical Impulse panel as close to the bar as the shell's own popups;
   the bar was counted twice
+- close the gap above "More" in the Dux Shell, Caelestia and Illogical Impulse
+  panels when a tab has no card
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

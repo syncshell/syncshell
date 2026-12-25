@@ -85,6 +85,7 @@ ColumnLayout {
     // Spare tab height goes below everything, so both tabs keep one panel
     // height while the card stays as compact as Omarchy's.
     Item {
+        visible: !root.empty
         Layout.fillHeight: true
     }
 }

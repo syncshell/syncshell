@@ -258,12 +258,14 @@ FocusScope {
                 // One height for both tabs, as in Omarchy: the taller page
                 // sets it and the cards absorb the difference. The pages are
                 // overlaid rather than stacked, as a hidden page measures
-                // its children as empty.
+                // its children as empty. The one line of an empty folder tab
+                // takes no room for the other tab's card.
                 Item {
                     id: tabPages
                     readonly property bool folders: root.controller.view.tab === "folders"
+                    visible: !root.noFolders || root.controller.service.pendingFolderOffers().length > 0
                     Layout.fillWidth: true
-                    implicitHeight: Math.max(folderPage.implicitHeight, devicePage.implicitHeight)
+                    implicitHeight: root.noFolders ? folderPage.implicitHeight : Math.max(folderPage.implicitHeight, devicePage.implicitHeight)
                     ColumnLayout {
                         id: folderPage
                         anchors.fill: parent
@@ -281,11 +283,6 @@ FocusScope {
                             controller: root.controller
                             folders: true
                             onFormRequested: (kind, target, trigger) => root.form(kind, target, trigger)
-                        }
-                        // The card's part of the shared height, without a card.
-                        Item {
-                            visible: root.folderPlaceholder !== ""
-                            Layout.fillHeight: true
                         }
                     }
                     ColumnLayout {

@@ -272,9 +272,11 @@ FocusScope {
                     }
                 }
                 // A stack sizes to the taller tab, so switching tabs keeps the
-                // panel height like Omarchy's.
+                // panel height like Omarchy's. The one line of an empty folder
+                // tab takes no room for the other tab's card.
                 StackLayout {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: currentIndex === 0 && foldersTab.empty ? foldersTab.implicitHeight : -1
                     currentIndex: root.controller.tab === "folders" ? 0 : 1
                     BodyTabFolders {
                         id: foldersTab

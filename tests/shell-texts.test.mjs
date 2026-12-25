@@ -476,3 +476,15 @@ test("r, w and p are dimmed only while Syncthing is not installed", () => {
       assert.deepEqual(look(state), all("on"), host);
   }
 });
+
+test("without folders More follows the one line, without the card's empty space", () => {
+  // Dux and Caelestia give both tabs the taller one's height; the line needs none of it.
+  assert.match(read("hosts/dux-shell/ui/SyncshellPanelPopup.qml"),
+    /StackLayout {[^}]*?preferredHeight: currentIndex === 0 && foldersTab\.empty \? foldersTab\.implicitHeight : -1/);
+  assert.match(read("hosts/dux-shell/ui/BodyTabFolders.qml"), /Item {\s+visible: !root\.empty\s+Layout\.fillHeight: true/);
+  assert.match(read("hosts/caelestia/ui/SyncshellPanelPopup.qml"),
+    /visible: !root\.noFolders \|\| [^\n]*pendingFolderOffers\(\)\.length > 0\s+Layout\.fillWidth: true\s+implicitHeight: root\.noFolders \? folderPage\.implicitHeight : /);
+  // Illogical unloads its cards, but a hidden Loader alone gives up its space.
+  for (const tab of ["BodyTabFolders", "BodyTabDevices"])
+    assert.match(read(`hosts/illogical-impulse/ui/${tab}.qml`), /active: root\.controller\.\w+ !== null\s+\/\/[^\n]*\s+visible: active\n/, tab);
+});

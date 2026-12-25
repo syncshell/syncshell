@@ -56,6 +56,8 @@ ColumnLayout {
     Loader {
         Layout.fillWidth: true
         active: root.controller.folder !== null
+        // An emptied Loader keeps its last size.
+        visible: active
         sourceComponent: BodyTabFoldersCard { style: root.style; controller: root.controller; folder: root.controller.folder }
     }
     // Omarchy's pending requests under the card.
