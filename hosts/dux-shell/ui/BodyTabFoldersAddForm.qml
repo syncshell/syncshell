@@ -33,7 +33,7 @@ ColumnLayout {
         ].concat(offers.map(offer => ({
                     value: JSON.stringify([offer.folderId, offer.deviceId]),
                     label: offer.label,
-                    description: "by " + root.controller.service.deviceName(offer.deviceId)
+                    trailing: "(by " + root.controller.service.deviceName(offer.deviceId) + ")"
                 })))
         enabled: !root.controller.busy
         onSelected: value => root.controller.chooseFolderOffer(value)
@@ -59,7 +59,7 @@ ColumnLayout {
         }
         SharedWidgetIconButton {
             iconName: "folder_open"
-            help: "Browse for directory"
+            help: "Choose an existing local directory"
             enabled: !root.controller.busy
             onClicked: root.controller.directoryPickerRequested()
         }
@@ -88,7 +88,7 @@ ColumnLayout {
         }
         SharedWidgetIconButton {
             iconName: "refresh"
-            help: "Generate a new folder ID"
+            help: "Generate a new Syncthing folder ID"
             enabled: !root.controller.busy && !root.controller.draft.pendingDeviceId
             onClicked: root.controller.suggestFolderId()
         }

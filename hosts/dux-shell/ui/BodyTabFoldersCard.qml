@@ -24,7 +24,7 @@ SharedWidgetCard {
     actionIcon: paused ? "delete" : "refresh"
     actionText: paused ? "Forget" : "Rescan"
     actionBusyText: paused ? "Forgetting" : "Rescanning"
-    actionHelp: !controller.fresh ? "Refresh current status before changing this folder" : paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
+    actionHelp: paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
     actionBusy: controller.rescanning(folder) || controller.pendingAction === "folder.forget"
     actionEnabled: !!folder && controller.fresh && !controller.busy
     onActionClicked: {

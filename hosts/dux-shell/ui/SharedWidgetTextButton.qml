@@ -28,7 +28,8 @@ FocusScope {
     property string busyText: ""
     readonly property string caption: busy && busyText ? busyText : text
     readonly property string shownIcon: busy && !iconName ? "sync" : iconName
-    readonly property color foreground: !enabled || !canActivate ? Theme.onSurface_38 : primary || checked ? Theme.onPrimary : Theme.onSurface
+    // Busy reads as such, also while the button takes no input.
+    readonly property color foreground: busy ? Theme.warning : !enabled || !canActivate ? Theme.onSurface_38 : primary || checked ? Theme.onPrimary : Theme.onSurface
     signal clicked
 
     function activateKey(event) {
@@ -59,7 +60,7 @@ FocusScope {
         id: surface
         anchors.fill: parent
         radius: Theme.buttonRadius(width, height, root.controlHeight, stateLayer.pressed, !root.flat)
-        color: (!root.enabled || !root.canActivate) && !root.flat ? Theme.onSurface_12 : root.primary || root.checked ? Theme.primary : root.flat ? "transparent" : Theme.chipSurface
+        color: (!root.enabled || !root.canActivate) && !root.busy && !root.flat ? Theme.onSurface_12 : root.primary || root.checked ? Theme.primary : root.flat ? "transparent" : Theme.chipSurface
         FocusRing {
             visible: root.activeFocus
         }
@@ -115,7 +116,8 @@ FocusScope {
                 elide: Text.ElideRight
                 text: root.caption
                 textFormat: Text.PlainText
-                font.pixelSize: root.fontSize
+                // A longer busy text gets smaller instead of cut.
+                font.pixelSize: root.busy && busyMetrics.advanceWidth > surface.width - Theme.spacingS * 2 - root.iconRoom ? Theme.fontSizeSmall : root.fontSize
                 color: root.foreground
             }
         }

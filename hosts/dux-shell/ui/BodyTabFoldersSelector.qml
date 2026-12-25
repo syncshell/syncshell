@@ -5,7 +5,6 @@ import "../models/PanelModel.js" as Model
 SharedWidgetDropdown {
     id: root
     required property var controller
-    property bool filtersOpen: false
     searchOwner: controller
     searchKey: "folderSearch"
     totalCount: controller.service ? controller.service.folders.length : 0
@@ -16,20 +15,18 @@ SharedWidgetDropdown {
         opened = false
     placeholder: controller.folder ? Model.folderName(controller.folder) : "No matching folders"
     onSelected: value => controller.selectedFolderId = value
+    // The Material twin of Omarchy's sliders.
     accessory: Component {
-        Column {
-            width: parent.width
-            spacing: Theme.spacingS
-            SharedWidgetTextButton {
-                iconName: "filter_list"
-                text: root.filtersOpen ? "Hide filters" : "Filter and sort"
-                onClicked: root.filtersOpen = !root.filtersOpen
-            }
-            BodyTabFoldersViewOptions {
-                width: parent.width
-                controller: root.controller
-                visible: root.filtersOpen
-            }
+        SharedWidgetIconButton {
+            iconName: "tune"
+            help: "Filter and sort folders"
+            checked: root.detailsOpen || root.controller.groups.length < 5 || root.controller.sort !== "name"
+            onClicked: root.detailsOpen = !root.detailsOpen
+        }
+    }
+    details: Component {
+        BodyTabFoldersViewOptions {
+            controller: root.controller
         }
     }
 }

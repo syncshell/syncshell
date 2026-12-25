@@ -88,9 +88,7 @@ function folderOptions(folders, fresh, groups, sort, presentation) {
             group: folderGroup(folder, fresh),
             status: presentation ? presentation(folder) : folderStatus(folder, fresh),
             statusRole: folderStateRole(presentation ? presentation(folder) : folderStatus(folder, fresh)),
-            help: stateHelp(presentation ? presentation(folder) : folderStatus(folder, fresh)) + "\n" + String(status.error || (status.errors || []).map(function (error) {
-                return error.path + ": " + error.error;
-            }).join("\n"))
+            help: stateHelp(presentation ? presentation(folder) : folderStatus(folder, fresh))
         };
     }).filter(function (row) {
         return !groups || groups.indexOf(row.group) >= 0;

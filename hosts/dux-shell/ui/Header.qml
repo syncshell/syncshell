@@ -62,7 +62,7 @@ ColumnLayout {
             onToggled: root.controller.requestServiceToggle(this)
             SharedWidgetToolTip {
                 anchors.fill: parent
-                text: root.service && root.service.canControlService ? "Start or stop Syncthing without changing autostart" : "Externally managed. Authorize the matching user service in Syncshell settings to control it here."
+                text: root.service && root.service.lifecycle.active ? "Stop syncing" : "Start syncing"
             }
         }
     }

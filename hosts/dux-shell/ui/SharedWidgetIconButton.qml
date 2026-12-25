@@ -13,6 +13,7 @@ FocusScope {
     property bool danger: false
     // Accept actions, green like Omarchy's.
     property bool success: false
+    property bool checked: false
     property real size: UiConstants.CONTROL_HEIGHT
     property string tooltipSide: "bottom"
     signal clicked
@@ -50,7 +51,7 @@ FocusScope {
     StyledRect {
         anchors.fill: parent
         radius: stateLayer.pressed ? Theme.buttonRadius(width, height, root.size, true, false) : Theme.fullRadius(width, height)
-        color: root.enabled ? Theme.chipSurface : Theme.onSurface_12
+        color: !root.enabled ? Theme.onSurface_12 : root.checked ? Theme.primary : Theme.chipSurface
         FocusRing {
             visible: root.activeFocus
         }
@@ -58,8 +59,9 @@ FocusScope {
             id: icon
             anchors.centerIn: parent
             name: root.busy ? "sync" : root.iconName
-            size: Math.round(root.size * 0.6)
-            color: !root.enabled ? Theme.onSurface_38 : root.danger ? Theme.error : root.success ? Theme.success : Theme.onSurfaceVariant
+            // Even like the button, so it can sit exactly in the middle.
+            size: 2 * Math.round(root.size * 0.32)
+            color: !root.enabled ? Theme.onSurface_38 : root.danger ? Theme.error : root.success ? Theme.success : root.checked ? Theme.onPrimary : Theme.onSurfaceVariant
             RotationAnimator on rotation {
                 from: 0
                 to: 360

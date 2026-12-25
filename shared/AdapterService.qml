@@ -82,7 +82,7 @@ QtObject {
     readonly property bool refreshShown: _shownAction === "refresh" && (_shownTimer.running || refreshing || _actionName === "folder.recheck-errors")
     readonly property bool rescanAllShown: _actionName === "folder.rescan-all" || _shownAction === "folder.rescan-all" && _shownTimer.running
     property string _shownAction: ""
-    readonly property string _offlineError: "Syncthing must be online"
+    property string _heldNotice: ""
 
     signal actionFinished(string action, bool ok, var data, var error)
 
@@ -249,9 +249,11 @@ QtObject {
 
     function runAction(name, args, notice, targetId) {
         var lifecycleAction = name.indexOf("lifecycle.") === 0;
-        var available = core.protocolReady && (online || lifecycleAction && canStartService);
+        // The switch works without a connection: a service that is still
+        // starting can be stopped again.
+        var available = core.protocolReady && (online || lifecycleAction);
         if (!available || busy || refreshing) {
-            actionError = available ? "Another operation is already running" : _offlineError;
+            actionError = available ? "Another operation is already running" : "Syncthing must be online";
             return false;
         }
         if (lifecycleAction && !canControlService) {
@@ -261,6 +263,7 @@ QtObject {
         actionError = "";
         actionNotice = "";
         _startedNotice = "";
+        _heldNotice = "";
         _actionName = name;
         _actionTargetId = String(targetId || "");
         rescanTracker.reset();
@@ -355,7 +358,11 @@ QtObject {
     function completeRescan() {
         if (!busy || (_actionName !== "folder.rescan" && _actionName !== "folder.rescan-all"))
             return;
-        actionNotice = _actionName === "folder.rescan-all" ? "Rescan complete for all folders" : "Rescan complete for " + folderLabel(_actionTargetId);
+        // Not while the button still says that it runs.
+        if (_actionName === "folder.rescan-all" && _shownTimer.running)
+            _heldNotice = "Rescan complete for all folders";
+        else
+            actionNotice = _actionName === "folder.rescan-all" ? "Rescan complete for all folders" : "Rescan complete for " + folderLabel(_actionTargetId);
         finishAction(true, null, null);
     }
 
@@ -547,7 +554,7 @@ QtObject {
             actionNotice = _startedNotice;
         _startedNotice = "";
         // It is online again, so this no longer holds.
-        if (online && actionError === _offlineError)
+        if (online && actionError === "Syncthing must be online")
             actionError = "";
         if (!online && busy && (_actionName === "folder.rescan" || _actionName === "folder.rescan-all") && rescanTracker.runningFolderIds.length > 0) {
             finishAction(false, null, {
@@ -559,7 +566,12 @@ QtObject {
 
     property Timer _shownTimer: Timer {
         interval: root.feedbackMinimum
-        onTriggered: root.finishShownRefresh()
+        onTriggered: {
+            if (root._heldNotice)
+                root.actionNotice = root._heldNotice;
+            root._heldNotice = "";
+            root.finishShownRefresh();
+        }
     }
 
     property RescanTracker rescanTracker: RescanTracker {
