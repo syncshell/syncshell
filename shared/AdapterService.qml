@@ -33,7 +33,9 @@ QtObject {
     readonly property var installation: state.installation || ({})
     readonly property bool lifecycleAuthorized: lifecyclePolicy.authorized === true
         && lifecyclePolicy.kind === "systemd-user" && !!lifecyclePolicy.unit
-    readonly property bool canControlService: lifecycleAuthorized
+    // Its service file can outlive the program: then there is nothing to switch.
+    readonly property bool syncthingMissing: !online && installation.available === false
+    readonly property bool canControlService: !syncthingMissing && lifecycleAuthorized
         && lifecycle.authorized === true && lifecycle.canControl === true
     readonly property bool canStartService: canControlService && lifecycle.canStart === true
     readonly property var folders: state.folders || []

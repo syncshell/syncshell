@@ -293,6 +293,7 @@ end
 function Controller:toggleService()
     local lifecycle, pending = self.snapshot.lifecycle or {}, self.view.pending
     if not (lifecycle.canControl or lifecycle.canStart) then return end
+    if not (self.snapshot.connection or {}).online and Model.syncthingMissing(self.status, self.snapshot) then return end
     if pending and string.sub(pending.action or "", 1, 10) == "lifecycle." then return end
     local action = lifecycle.active and "lifecycle.stop" or "lifecycle.start"
     if pending then

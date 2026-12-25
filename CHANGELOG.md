@@ -29,6 +29,10 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - keep this device's name and its ID button in the Dux Shell, Caelestia and
   Illogical Impulse panels while Syncthing is stopped, and show "This device"
   without a button until the ID is known
+- without Syncthing, show the exclamation mark in the bar and the panel, hide the
+  service switch and ignore `p` in every shell, even when its service file is
+  still there; Illogical Impulse shows the pause icon while Syncthing is stopped
+- notice a new Syncthing installation within 15 seconds instead of up to 60
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

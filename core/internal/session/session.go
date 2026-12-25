@@ -471,8 +471,11 @@ func (s *Session) refreshLifecycle(ctx context.Context) PublishedSnapshot {
 		return current
 	}
 	state := s.probeLifecycle(ctx, true)
+	found := current.State.Installation
 	if !current.State.Connection.Online {
 		state = s.failureLifecycle(ctx)
+		// Installed meanwhile: do not wait for the next full refresh.
+		found = installation(syncthing.FindExecutable(s.syncthingBinary))
 	}
 
 	s.stateMu.Lock()
@@ -480,9 +483,11 @@ func (s *Session) refreshLifecycle(ctx context.Context) PublishedSnapshot {
 	if desired := s.current.State.Lifecycle.DesiredState; desired != "" {
 		state.DesiredState = desired
 	}
+	installed := found != s.current.State.Installation
+	s.current.State.Installation = found
 	// Started outside the panel, after the last refresh had failed.
 	started := s.markStarting(&s.current.State.Connection, state)
-	if started || !reflect.DeepEqual(s.current.State.Lifecycle, state) {
+	if installed || started || !reflect.DeepEqual(s.current.State.Lifecycle, state) {
 		s.current.State.Lifecycle = state
 		s.current.Revision++
 	}

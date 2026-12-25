@@ -56,10 +56,12 @@ QtObject {
     readonly property bool canInstall: !online && packageController.canInstall
     readonly property string packageStatus: packageController.packageStatus
     readonly property string packageError: packageController.packageError
-    readonly property bool serviceAvailable: lifecyclePresentation.available
+    // Its service file can outlive the program: then there is nothing to switch.
+    readonly property bool syncthingMissing: installationState === "missing"
+    readonly property bool serviceAvailable: !syncthingMissing && lifecyclePresentation.available
     readonly property bool serviceActive: lifecycle.active === true
     property bool serviceActionRunning: false
-    readonly property bool canControlService: core.protocolReady && lifecyclePresentation.controllable
+    readonly property bool canControlService: !syncthingMissing && core.protocolReady && lifecyclePresentation.controllable
     property string controlError: ""
     readonly property string configuredServiceState: settings.serviceState
     readonly property int probeIntervalSeconds: settings.probeIntervalSeconds

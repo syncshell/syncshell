@@ -39,7 +39,9 @@ function Header.render(controller, compact)
     local connection = s.connection or {}
     local total = Model.totals(s)
     local variant = Model.indicator(s, controller.status)
-    local canToggle = Model.lifecycleAvailable(lifecycle)
+    local missing = not connection.online and Model.syncthingMissing(controller.status, s)
+    -- Its service file can outlive the program: then there is nothing to switch.
+    local canToggle = not missing and Model.lifecycleAvailable(lifecycle)
     local managedStop = canToggle and lifecycle.active ~= true
     local title = {
         ui.image({ path = Palette.statusIcon(controller.host, variant), width = Ui.heroIcon, height = Ui.heroIcon,
@@ -79,7 +81,6 @@ function Header.render(controller, compact)
     -- Omarchy keeps warnings, errors and notices directly under the name, above
     -- the counts; folder error details live in More.
     -- A deliberate stop reports no connection problem.
-    local missing = not connection.online and Model.syncthingMissing(controller.status, s)
     local warning
     if missing then warning = "Syncthing is not installed. Open More for installation help."
     elseif not controller.status.ready and not controller.status.error then warning = "Starting native core"
@@ -92,8 +93,7 @@ function Header.render(controller, compact)
     end
     if warning then
         -- Omarchy dims the expected states and keeps warning color for real ones.
-        -- A service file can outlive the program: missing is not a quiet stop.
-        local quiet = not missing and (managedStop or connection.phase == "starting" or warning == "Starting native core")
+        local quiet = managedStop or connection.phase == "starting" or warning == "Starting native core"
         table.insert(children, ui.label({ text = warning, color = quiet and "on_surface_variant" or Palette.roles.warning, fontSize = Ui.bodySmall, maxLines = 0 }))
     end
     local actionRunning = string.sub(controller.status.busyAction or "", 1, 10) == "lifecycle."

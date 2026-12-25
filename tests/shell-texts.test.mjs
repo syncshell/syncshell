@@ -14,9 +14,20 @@ const one = (source, pattern) => {
 const run = (code, values) => vm.runInContext(code, vm.createContext(values));
 
 // What the core reports, as far as these texts depend on it.
-const service = { targetMatch: true, canControl: true, canStart: false, active: true };
+const service = { authorized: true, targetMatch: true, canControl: true, canStart: false, active: true };
 const starting = { connection: { phase: "starting", online: false },
   installation: { available: true }, lifecycle: service };
+
+const lua = text => text.replace(/\bnot /g, "!").replace(/\band\b/g, "&&").replace(/\bor\b/g, "||")
+  .replace(/\.\./g, "+").replace(/~=/g, "!=").replace(/([^!=])==([^=])/g, "$1===$2");
+
+// Whether the panel may switch the service, by the shared service's own rule.
+function mayControl(state) {
+  const source = read("shared/AdapterService.qml");
+  const values = { ...state, online: state.connection.online, lifecycleAuthorized: true };
+  values.syncthingMissing = run(source.match(/property bool syncthingMissing: (.+)/)?.[1] ?? "false", values);
+  return run(one(source, /property bool canControlService: ([^]+?)\n    readonly/), values);
+}
 
 // Dux, Caelestia and Illogical share the service; their models pick the line.
 function sharedShell(host) {
@@ -25,7 +36,7 @@ function sharedShell(host) {
   vm.runInContext(read(`hosts/${host}/models/PanelModel.js`).replace(/^\.pragma library\n/, ""), model);
   return state => {
     const values = { ...state, online: state.connection.online, phase: state.connection.phase,
-      core: { protocolReady: true, lastError: "" }, canControlService: true, actionError: "",
+      core: { protocolReady: true, lastError: "" }, canControlService: mayControl(state), actionError: "",
       folderCount: 0, folderProblemCount: 0, syncingFolderCount: 0 };
     values.lastError = run(one(source, /property string lastError: (.+)/), values);
     values.summaryText = run(one(source, /^    function summary\(\) {[^]*?^    }/m) + "; summary()", values);
@@ -38,11 +49,20 @@ function sharedShell(host) {
   };
 }
 
+function omarchyService(state) {
+  const source = read("hosts/omarchy/OmarchyService.qml"), controllable = state.lifecycle.canControl || state.lifecycle.canStart;
+  const values = { installationState: state.installation.available ? "existing" : "missing", core: { protocolReady: true },
+    lifecyclePresentation: { available: state.lifecycle.targetMatch && controllable, controllable } };
+  values.syncthingMissing = run(source.match(/property bool syncthingMissing: (.+)/)?.[1] ?? "false", values);
+  for (const name of ["serviceAvailable", "canControlService"])
+    values[name] = run(one(source, new RegExp(`property bool ${name}: (.+)`)), values);
+  return { ...values, serviceActive: state.lifecycle.active, phase: state.connection.phase, online: state.connection.online,
+    canUseRuntime: state.installation.available || state.connection.online };
+}
+
 function omarchy(state) {
   const panel = read("hosts/omarchy/OmarchyPanel.qml");
-  const values = { ...state, phase: state.connection.phase, online: state.connection.online,
-    installationState: state.installation.available ? "existing" : "missing",
-    serviceAvailable: state.lifecycle.targetMatch, serviceActive: state.lifecycle.active,
+  const values = { ...state, ...omarchyService(state),
     folderProblemCount: 0, syncingFolderCount: 0, recoveryWarning: "", serviceStateWarning: "",
     lastError: state.connection.error?.message || "" };
   values.summaryText = run(one(read("hosts/omarchy/OmarchyService.qml"),
@@ -52,27 +72,31 @@ function omarchy(state) {
   const block = name => run(`(function () ${one(panel, new RegExp(`property string ${name}: ({[^]*?^    })`, "m"))})()`,
     controller);
   const error = block("visibleError"), text = block("visibleWarning");
-  const header = read("hosts/omarchy/ui/Header.qml"), root = { controller, syncthing: values };
-  const quiet = run(one(header, /color: (.*managedStop.+?) \? /),
-    { root, missing: run(one(header, /property bool missing: (.+)/), { root }) });
+  const quiet = run(one(read("hosts/omarchy/ui/Header.qml"), /color: (.*managedStop.+?) \? /),
+    { root: { controller, syncthing: values } });
   return { text: error || text, role: error ? "error" : quiet ? "muted" : "warning" };
 }
 
 // Luau does not run here, but the header's conditions are simple enough to read
 // as JavaScript.
+function noctaliaSwitch(state) {
+  const header = read("hosts/noctalia/ui/Header.luau"), { lifecycle } = state;
+  const values = { lifecycle, missing: !state.connection.online && !state.installation.available,
+    Model: { lifecycleAvailable: of => of.targetMatch && (of.canControl || of.canStart) } };
+  values.canToggle = run(lua(one(header, /local canToggle = (.+)/)), values);
+  values.managedStop = run(lua(one(header, /local managedStop = (.+)/)), values);
+  return values;
+}
 function noctalia(state) {
   const header = read("hosts/noctalia/ui/Header.luau");
-  const js = lua => lua.replace(/\bnot /g, "!").replace(/\band\b/g, "&&").replace(/\bor\b/g, "||")
-    .replace(/~=/g, "!==").replace(/==/g, "===").replace(/!===/g, "!==");
-  const values = { connection: state.connection, missing: !state.installation.available,
-    managedStop: state.lifecycle.targetMatch && !state.lifecycle.active, actionRunning: false,
+  const values = { ...noctaliaSwitch(state), connection: state.connection, actionRunning: false,
     controller: { status: { ready: true } } };
   const [first, ...rest] = [...header.matchAll(/^    (?:else)?if (.+) then warning = "([^"]+)"$/gm)];
-  values.warning = [first, ...rest].find(([, condition]) => run(js(condition.replace(/truncated\(.+?\)/, "false")), values))?.[2];
-  const failure = run(js(one(header, /local connectionFailure = (.+)/)), values);
+  values.warning = [first, ...rest].find(([, condition]) => run(lua(condition.replace(/truncated\(.+?\)/, "false")), values))?.[2];
+  const failure = run(lua(one(header, /local connectionFailure = (.+)/)), values);
   assert.match(header, /color = quiet and "on_surface_variant" or Palette\.roles\.warning/);
   return { text: failure || values.warning,
-    role: failure ? "error" : run(js(one(header, /local quiet = (.+)/)), values) ? "muted" : "warning" };
+    role: failure ? "error" : run(lua(one(header, /local quiet = (.+)/)), values) ? "muted" : "warning" };
 }
 
 const shells = { omarchy, "dux-shell": sharedShell("dux-shell"), caelestia: sharedShell("caelestia"),
@@ -184,11 +208,10 @@ function rows(host, state) {
   const count = String, bytes = value => `${value} B`;
   if (host === "noctalia") {
     const header = read("hosts/noctalia/ui/Header.luau");
-    const js = lua => lua.replace(/\band\b/g, "&&").replace(/\bor\b/g, "||").replace(/\.\./g, "+").replace(/==/g, "===");
     const values = { connection: { online: state.online }, counts: {}, total: tracked, tostring: String, Model: { count, bytes } };
-    values.known = run(js(one(header, /local known = (.+)/)), values);
+    values.known = run(lua(one(header, /local known = (.+)/)), values);
     return ["Folders", "Devices", "Tracked"].map(label =>
-      String(run(js(one(header, new RegExp(`InfoPair\\.render\\("${label}", ([^]+?)\\)\\)\\n`))), values)));
+      String(run(lua(one(header, new RegExp(`InfoPair\\.render\\("${label}", ([^]+?)\\)\\)\\n`))), values)));
   }
   const header = read(`hosts/${host}/ui/Header.qml`);
   const root = { service, syncthing: service, totals: tracked, controller: { tracked, trackedFiles: 0, trackedBytes: 0, formatCount: count, formatBytes: bytes } };
@@ -233,4 +256,65 @@ test("the device has its name and ID button once they are known, connected or no
   // The two that did this before.
   assert.match(read("hosts/omarchy/ui/Header.qml"), /visible: root\.syncthing && root\.syncthing\.displayDeviceId !== ""/);
   assert.match(read("hosts/noctalia/ui/Header.luau"), /v\.knownDeviceName or "This device"[^]*visible = deviceId ~= nil/);
+});
+
+const stoppedService = { ...starting, connection: { phase: "error", online: false,
+  error: { message: "could not connect to Syncthing" } },
+  lifecycle: { ...service, active: false, canStart: true } };
+const leftoverService = { ...stoppedService, installation: { available: false } };
+
+// [icon in the bar and the panel, switch shown, what `p` would start]
+const controls = {
+  omarchy(state) {
+    const syncthing = { ...omarchyService(state), serviceActionRunning: false, toggled: 0, toggleService() { this.toggled++; } };
+    const panel = read("hosts/omarchy/OmarchyPanel.qml"), header = read("hosts/omarchy/ui/Header.qml");
+    const icon = run(`(function () ${one(panel, /property string iconVariant: ({[^]*?^    })/m)})()`, { syncthing, hasProblems: false, busy: false });
+    run(one(panel, /^    function toggleSyncing\([^]*?^    }/m) + "toggleSyncing()", { syncthing });
+    const shown = { serviceAvailable: run(one(header, /property bool serviceAvailable: (.+)/), { root: { syncthing } }) };
+    return [icon, run(one(header, /visible: (header\.serviceAvailable)/), { header: shown }), syncthing.toggled];
+  },
+  noctalia(state) {
+    const model = read("hosts/noctalia/models/PanelModel.luau"), header = read("hosts/noctalia/ui/Header.luau");
+    const { canToggle, missing } = noctaliaSwitch(state);
+    // The bar entry and the header both take the model's icon.
+    for (const file of ["NoctaliaBarEntry.luau", "ui/Header.luau"])
+      assert.match(read(`hosts/noctalia/${file}`), /local variant.* = Model\.indicator\(/);
+    const chain = model.slice(model.indexOf('local variant = "default"'), model.indexOf('if variant == "sync" and syncInProgress'));
+    const values = { status: { ready: true }, installation: state.installation, connection: state.connection, phase: state.connection.phase,
+      serviceOff: !state.lifecycle.active, problems: 0, syncInProgress: false };
+    const icon = [...chain.matchAll(/if (.+?) then (?:variant = |return )"(\w+)"/g)].find(([, condition]) => run(lua(condition), values))?.[2];
+    assert.match(header, /\n    if canToggle then\n/);
+    const key = read("hosts/noctalia/controllers/PanelController.luau").match(/^function Controller:toggleService\(\)[^]*?^end/m)[0];
+    const guarded = /not \(self\.snapshot\.connection or {}\)\.online and Model\.syncthingMissing\(self\.status, self\.snapshot\) then return end/.test(key);
+    return [icon, canToggle, missing && guarded ? 0 : 1];
+  },
+};
+for (const host of ["dux-shell", "caelestia", "illogical-impulse"]) controls[host] = state => {
+  const model = vm.createContext({});
+  vm.runInContext(read(`hosts/${host}/models/PanelModel.js`).replace(/^\.pragma library\n/, ""), model);
+  const started = [], own = { ...state, phase: state.connection.phase, online: state.connection.online, canControlService: mayControl(state),
+    folderProblemCount: 0, syncingFolderCount: 0, busy: false, lifecycleRunning: () => false,
+    runAction: name => started.push(name), send: name => started.push(name) };
+  const header = read(`hosts/${host}/ui/Header.qml`);
+  const shown = run(one(header, /visible: (root\.canControl|.*root\.service\.canControlService)\n/),
+    { root: { service: own, canControl: own.canControlService } });
+  if (host === "illogical-impulse")
+    run(one(read(`hosts/${host}/ui/SyncshellPanelPopup.qml`), /if (\(event\.key === Qt\.Key_P [^]*?\n        })/).replace(/^/, "if "),
+      { event: { key: 1 }, Qt: { Key_P: 1 }, host: { service: own } });
+  else {
+    const controller = read(`hosts/${host}/controllers/PanelController.qml`);
+    const lift = name => one(controller, new RegExp(`^    function ${name}\\([^]*?^    }`, "m"));
+    run(lift("requestServiceToggle") + lift("requestServiceKey") + "requestServiceKey()", { service: own, busy: false, form: "", confirmation: null,
+      submittedAction: "", view: {}, send: own.send });
+  }
+  return [(model.statusVariant ?? model.iconVariant)(own), shown, started.length];
+};
+
+test("no Syncthing: exclamation mark, no switch and a dead p in every shell", () => {
+  assert.deepEqual(Object.keys(controls).sort(), Object.keys(shells).sort());
+  for (const [host, look] of Object.entries(controls)) {
+    for (const state of [missing, leftoverService]) assert.deepEqual(look(state), ["notify", false, 0], host);
+    // It comes back with the program, without a restart of anything.
+    assert.deepEqual(look(stoppedService), ["pause", true, 1], host);
+  }
 });
