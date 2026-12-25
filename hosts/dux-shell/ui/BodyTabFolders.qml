@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Common
 import qs.DCommon.Widgets
+import "../models/PanelModel.js" as Model
 
 ColumnLayout {
     id: root
@@ -9,16 +10,29 @@ ColumnLayout {
     property var parentPopout: null
     spacing: Theme.spacingS
     readonly property var offers: controller.service ? controller.service.pendingFolderOffers() : []
+    readonly property string placeholder: Model.folderPlaceholder(controller.service)
+    readonly property bool empty: placeholder !== ""
     function focusSelector() {
+        if (empty)
+            return false;
         selector.focusTrigger();
+        return true;
     }
     SharedWidgetToolbar {
-        selector: BodyTabFoldersSelector {
-            id: selector
-            Layout.fillWidth: true
-            controller: root.controller
-            parentPopout: root.parentPopout
-        }
+        selector: [
+            BodyTabFoldersSelector {
+                id: selector
+                visible: !root.empty
+                Layout.fillWidth: true
+                controller: root.controller
+                parentPopout: root.parentPopout
+            },
+            SharedWidgetCaption {
+                visible: root.empty
+                Layout.fillWidth: true
+                text: root.placeholder
+            }
+        ]
         SharedWidgetIconButton {
             iconName: "add"
             help: "Add folder (locally)"
@@ -26,12 +40,14 @@ ColumnLayout {
             onClicked: root.controller.begin("add-folder", {}, this)
         }
         SharedWidgetIconButton {
+            visible: !root.empty
             iconName: "share"
             help: "Share folder\n(other device)"
             enabled: !!root.controller.folder && root.controller.fresh && !root.controller.busy
             onClicked: root.controller.begin("share-folder", root.controller.folder, this)
         }
         SharedWidgetIconButton {
+            visible: !root.empty
             readonly property bool paused: !!root.controller.folder && root.controller.folder.paused
             iconName: paused ? "link" : "close"
             help: root.controller.folder ? (paused ? "Link folder" : "Unlink folder (locally)") : "Select a folder"
@@ -43,6 +59,7 @@ ColumnLayout {
         }
     }
     BodyTabFoldersCard {
+        visible: !root.empty
         Layout.fillWidth: true
         controller: root.controller
     }
@@ -68,6 +85,7 @@ ColumnLayout {
     // Spare tab height goes below everything, so both tabs keep one panel
     // height while the card stays as compact as Omarchy's.
     Item {
+        visible: !root.empty
         Layout.fillHeight: true
     }
 }

@@ -11,6 +11,9 @@ SharedWidgetDropdown {
     totalCount: controller.service ? controller.service.folders.length : 0
     options: controller.folderOptions
     value: controller.selectedFolderId
+    // An open list does not outlive the last folder.
+    onTotalCountChanged: if (totalCount === 0)
+        opened = false
     placeholder: controller.folder ? Model.folderName(controller.folder) : "No matching folders"
     onSelected: value => controller.selectedFolderId = value
     accessory: Component {

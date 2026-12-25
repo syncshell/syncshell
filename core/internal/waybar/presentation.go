@@ -103,6 +103,8 @@ func summarize(s session.Snapshot) ([]condition, string) {
 			return []condition{{"starting", "Finding Syncthing"}}, ""
 		case "loading":
 			return []condition{{"starting", "Reading status"}}, ""
+		case "starting":
+			return []condition{{"starting", "Syncthing is starting"}}, ""
 		default:
 			return []condition{{"offline", "Syncthing unreachable"}}, ""
 		}

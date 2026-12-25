@@ -11,6 +11,8 @@ QtObject {
     readonly property color accent: Appearance.colors.colPrimary
     readonly property color danger: Appearance.colors.colError
     readonly property int margin: 16
+    // Between the bar and a card, as in the shell's own popups.
+    readonly property int barGap: Appearance.sizes.elevationMargin
     readonly property int spacing: 10
     readonly property int panelWidth: 440
     readonly property int formWidth: 360
@@ -62,6 +64,7 @@ QtObject {
     }
     property Component choice: NativeChoice {}
     property Component button: NativeButton {}
+    property Component symbol: NativeSymbol {}
     property Component field: MaterialTextField {
         selectByMouse: true
     }

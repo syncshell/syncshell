@@ -9,6 +9,9 @@ import "../models/PanelModel.js" as Model
 Item {
     id: root
 
+    required property var service
+    // Only s works before Syncthing is installed.
+    readonly property bool syncthingMissing: Model.syncthingMissing(service)
     readonly property var shortcuts: [["r", "escan"], ["w", "ebUI"], ["p", "ause/continue"], ["s", "ettings"]]
 
     Layout.alignment: Qt.AlignHCenter
@@ -35,7 +38,7 @@ Item {
                     textFormat: Text.PlainText
                     // Omarchy's footer spacing.
                     font: Tokens.font.label.builders.small.letterSpacing(0.8).build()
-                    color: Model.WARNING
+                    color: root.syncthingMissing && shortcut.modelData[0] !== "s" ? Colours.palette.m3onSurfaceVariant : Model.WARNING
                 }
 
                 StyledText {

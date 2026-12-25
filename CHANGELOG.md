@@ -13,6 +13,53 @@ Notable changes to Syncshell and its shell adapters are documented here.
   whose folder was paused or unshared are still asked again when they return,
   and stale lookup answers from before an event, disconnect, or reset are
   dropped
+- say "Syncthing is starting" for up to 30 seconds after the service was
+  started, instead of a red "could not connect to Syncthing"; a crash, a wrong
+  API key and another device still show as errors at once
+- turn off "Refresh Sync.status" in the Dux Shell, Caelestia and Illogical
+  Impulse panels while Syncthing is not connected, as in Omarchy and Noctalia;
+  the three now look for a missing Syncthing again by themselves
+- say at the top of the Dux Shell, Caelestia and Illogical Impulse panels that
+  Syncthing is not installed, in the warning color, instead of a red connection
+  error
+- replace the empty list and card in the Dux Shell and Caelestia panels with one
+  line while there are no folders, as in the other shells
+- show a dash instead of zeros or old numbers for folders, devices and tracked
+  files in every panel while Syncthing is not connected
+- keep this device's name and its ID button in the Dux Shell, Caelestia and
+  Illogical Impulse panels while Syncthing is stopped, and show "This device"
+  without a button until the ID is known
+- without Syncthing, show the exclamation mark in the bar and the panel, hide the
+  service switch and ignore `p` in every shell, even when its service file is
+  still there; Illogical Impulse shows the pause icon while Syncthing is stopped
+- notice a new Syncthing installation within 15 seconds instead of up to 60
+- say "Syncthing started" in the Dux Shell, Caelestia and Illogical Impulse
+  panels only once Syncthing is connected, no longer beside "is starting"
+- rule off the header and the footer in the Caelestia panel, and drop the line
+  inside "More" in the Dux Shell, Caelestia and Illogical Impulse panels, as in
+  Omarchy
+- grey out "Web UI" in the Omarchy and Noctalia panels while Syncthing is not
+  connected, as in the other shells
+- align the numbers in the Illogical Impulse header to the right, as in the other
+  shells
+- show a sign and a dash in the Illogical Impulse installation row instead of a
+  second "not found"
+- show the installation hint under "More" in the Dux Shell, Caelestia and
+  Illogical Impulse panels in the muted color; the warning is at the top
+- give "More" in the Illogical Impulse panel its arrow
+- shorten the line for a missing Syncthing to "Open More for help." in every shell
+  but Omarchy, so that it fits on one line
+- set the counts in the Dux Shell and Caelestia headers off from the line above,
+  and the title in the Dux Shell from its icon
+- mute the line for an empty folder tab in the Illogical Impulse panel
+- dim the keys r, w and p in the last line of every panel while Syncthing is not
+  installed
+- hang the Illogical Impulse panel as close to the bar as the shell's own popups;
+  the bar was counted twice
+- close the gap above "More" in the Dux Shell, Caelestia and Illogical Impulse
+  panels when a tab has no card
+- give the same installation hint in every shell but Omarchy, without the
+  advice to refresh, which is no longer needed
 
 ## 0.2.5 - 2026-12-06
 

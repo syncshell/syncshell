@@ -78,11 +78,6 @@ ColumnLayout {
                 }
             }
         }
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: Theme.outlineWidth
-            color: Theme.outlineVariant
-        }
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingS
@@ -120,8 +115,7 @@ ColumnLayout {
         SharedWidgetCaption {
             Layout.fillWidth: true
             visible: !!root.service && !root.installation.available
-            text: "Install Syncthing with your distribution's package manager, then refresh."
-            color: Theme.warning
+            text: "Install Syncthing with your package manager."
         }
         StyledText {
             Layout.fillWidth: true

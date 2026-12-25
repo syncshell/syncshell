@@ -23,9 +23,15 @@ FocusScope {
     property real mainWidth: Math.min(availableWidth - 32, Tokens.font.body.small.pointSize * 40)
     readonly property real gap: Tokens.spacing.large
     readonly property bool hasForm: !!controller.view.form
+    readonly property string folderPlaceholder: Model.folderPlaceholder(controller.service)
+    readonly property bool noFolders: controller.view.tab === "folders" && folderPlaceholder !== ""
+    // The list and the card go with the last folder, and the focus with them.
+    // Not through noFolders, which may still hold its old value here.
+    onFolderPlaceholderChanged: if (folderPlaceholder !== "" && controller.view.tab === "folders" && !hasForm)
+        restore("main")
     // Tooltips stay hidden while a confirmation covers the panel.
     readonly property bool modalOpen: !!controller.view.confirmation
-    readonly property real mainNaturalHeight: header.implicitHeight + bodyContent.implicitHeight + footer.implicitHeight + gap * 2
+    readonly property real mainNaturalHeight: header.implicitHeight + bodyContent.implicitHeight + footer.implicitHeight + headerRule.implicitHeight + footerRule.implicitHeight + gap * 4
     readonly property var geometry: Model.geometry(mainWidth, hasForm ? sideContent.implicitHeight : mainNaturalHeight, availableWidth, availableHeight, anchorCenter, gap)
     signal dismissed
     implicitWidth: Math.max(1, geometry.width)
@@ -70,11 +76,23 @@ FocusScope {
                     focusFirst(sideContent);
             } else if (name === "formTrigger" && root.formTrigger?.enabled && root.formTrigger.visible)
                 root.formTrigger.forceActiveFocus();
-            else
+            else if (!root.noFolders)
                 // As in Omarchy, the current tab's selector takes focus; an
                 // accepted request's button has gone by now.
                 mainSelector.focusTrigger();
+            else
+                // The panel itself takes the shortcuts. Its scope would hand
+                // the focus on to whatever had it last, hidden by now.
+                keySink.forceActiveFocus();
         });
+    }
+    Item {
+        id: keySink
+    }
+    component SectionRule: StyledRect {
+        Layout.fillWidth: true
+        implicitHeight: 1
+        color: Colours.palette.m3outlineVariant
     }
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
@@ -139,6 +157,10 @@ FocusScope {
             controller: root.controller
             brandedIcon: root.owner.settings?.icon === "branded"
         }
+        // Header, body and footer are ruled off, as in Omarchy's panel.
+        SectionRule {
+            id: headerRule
+        }
         StyledFlickable {
             id: bodyScroll
             Layout.fillWidth: true
@@ -177,8 +199,14 @@ FocusScope {
                     }
                 }
                 SharedWidgetToolbar {
+                    SharedWidgetCaption {
+                        visible: root.noFolders
+                        Layout.fillWidth: true
+                        text: root.folderPlaceholder
+                    }
                     SharedWidgetDropdown {
                         id: mainSelector
+                        visible: !root.noFolders
                         Layout.fillWidth: true
                         searchOwner: root.controller
                         filterController: root.controller.view.tab === "folders" ? root.controller : null
@@ -201,12 +229,14 @@ FocusScope {
                     }
                     SharedWidgetIconButton {
                         id: share
+                        visible: !root.noFolders
                         icon: root.controller.view.tab === "folders" ? "share" : "folder_shared"
                         help: root.controller.view.tab === "folders" ? "Share folder\n(other device)" : "View folder shared\nwith selected device"
                         disabled: !root.controller.fresh || root.controller.busy || !(root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device)
                         onClicked: root.form(root.controller.view.tab === "folders" ? "share-folder" : "device-folders", root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device, share)
                     }
                     SharedWidgetIconButton {
+                        visible: !root.noFolders
                         readonly property bool folders: root.controller.view.tab === "folders"
                         readonly property bool paused: folders && !!root.controller.folder?.paused
                         icon: paused ? "link" : "close"
@@ -228,12 +258,14 @@ FocusScope {
                 // One height for both tabs, as in Omarchy: the taller page
                 // sets it and the cards absorb the difference. The pages are
                 // overlaid rather than stacked, as a hidden page measures
-                // its children as empty.
+                // its children as empty. The one line of an empty folder tab
+                // takes no room for the other tab's card.
                 Item {
                     id: tabPages
                     readonly property bool folders: root.controller.view.tab === "folders"
+                    visible: !root.noFolders || root.controller.service.pendingFolderOffers().length > 0
                     Layout.fillWidth: true
-                    implicitHeight: Math.max(folderPage.implicitHeight, devicePage.implicitHeight)
+                    implicitHeight: root.noFolders ? folderPage.implicitHeight : Math.max(folderPage.implicitHeight, devicePage.implicitHeight)
                     ColumnLayout {
                         id: folderPage
                         anchors.fill: parent
@@ -241,6 +273,7 @@ FocusScope {
                         enabled: tabPages.folders
                         spacing: root.gap
                         BodyTabFoldersCard {
+                            visible: root.folderPlaceholder === ""
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             controller: root.controller
@@ -308,6 +341,9 @@ FocusScope {
                 }
             }
         }
+        SectionRule {
+            id: footerRule
+        }
         ColumnLayout {
             id: footer
             Layout.fillWidth: true
@@ -326,7 +362,9 @@ FocusScope {
                 controller: root.controller
                 onSettingsRequested: trigger => root.form("settings", null, trigger)
             }
-            FooterShortcutHint {}
+            FooterShortcutHint {
+                service: root.controller.service
+            }
         }
     }
     // A form replaces the main page, as Caelestia's Wi-Fi password does.

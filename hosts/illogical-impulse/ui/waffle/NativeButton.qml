@@ -10,6 +10,7 @@ WButton {
     property bool destructive: false
     property string selectionState: ""
     property string label: ""
+    property string trailingSymbol: ""
     property bool busy: false
     property real pixelSize: Looks.font.pixelSize.normal
     property bool leftAlign: false
@@ -41,13 +42,23 @@ WButton {
             visible: root.selectionState !== ""
         }
         WText {
-            Layout.fillWidth: true
+            Layout.fillWidth: root.trailingSymbol === ""
             color: root.contentColor
             text: root.label
             textFormat: Text.PlainText
             horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter
             elide: Text.ElideRight
             font: root.font
+        }
+        NativeSymbol {
+            visible: root.trailingSymbol !== ""
+            name: root.trailingSymbol
+            size: root.pixelSize
+            color: root.contentColor
+        }
+        Item {
+            visible: root.trailingSymbol !== ""
+            Layout.fillWidth: true
         }
     }
     Rectangle {

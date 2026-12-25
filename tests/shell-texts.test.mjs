@@ -1,0 +1,490 @@
+// The same situation reads and behaves the same in every shell. A shell that
+// differs needs its reason beside its text here.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const one = (source, pattern) => {
+  const found = source.match(pattern);
+  assert.ok(found, `not found: ${pattern}`);
+  return found[1] ?? found[0];
+};
+const run = (code, values) => vm.runInContext(code, vm.createContext(values));
+
+// What the core reports, as far as these texts depend on it.
+const service = { authorized: true, targetMatch: true, canControl: true, canStart: false, active: true };
+const starting = { connection: { phase: "starting", online: false },
+  installation: { available: true }, lifecycle: service };
+
+const lua = text => text.replace(/\bnot /g, "!").replace(/\band\b/g, "&&").replace(/\bor\b/g, "||")
+  .replace(/\.\./g, "+").replace(/~=/g, "!=").replace(/([^!=])==([^=])/g, "$1===$2");
+
+// Whether the panel may switch the service, by the shared service's own rule.
+function mayControl(state) {
+  const source = read("shared/AdapterService.qml");
+  const values = { ...state, online: state.connection.online, lifecycleAuthorized: true };
+  values.syncthingMissing = run(source.match(/property bool syncthingMissing: (.+)/)?.[1] ?? "false", values);
+  return run(one(source, /property bool canControlService: ([^]+?)\n    readonly/), values);
+}
+
+// Dux, Caelestia and Illogical share the service; their models pick the line.
+function sharedShell(host) {
+  const source = read("shared/AdapterService.qml");
+  const model = vm.createContext({});
+  vm.runInContext(read(`hosts/${host}/models/PanelModel.js`).replace(/^\.pragma library\n/, ""), model);
+  return state => {
+    const values = { ...state, online: state.connection.online, phase: state.connection.phase,
+      core: { protocolReady: true, lastError: "" }, canControlService: mayControl(state), actionError: "",
+      folderCount: 0, folderProblemCount: 0, syncingFolderCount: 0 };
+    values.lastError = run(one(source, /property string lastError: (.+)/), values);
+    values.summaryText = run(one(source, /^    function summary\(\) {[^]*?^    }/m) + "; summary()", values);
+    // The header takes its color from the role, by the shell's own name for it.
+    const color = one(read(`hosts/${host}/ui/Header.qml`), /\b(?:color|tone): (.*Model\.connectionRole\(root\.service\).*)/);
+    assert.doesNotMatch(color, /#|\?/, "a fixed color or a second rule");
+    const role = model.connectionRole(values);
+    return { text: model.serviceError(values) || model.connectionMessage(values),
+      role: { onSurfaceVariant: "muted", danger: "error" }[role] ?? role };
+  };
+}
+
+function omarchyService(state) {
+  const source = read("hosts/omarchy/OmarchyService.qml"), controllable = state.lifecycle.canControl || state.lifecycle.canStart;
+  const values = { installationState: state.connection.online || state.installation.available ? "existing" : "missing", core: { protocolReady: true },
+    lifecyclePresentation: { available: state.lifecycle.targetMatch && controllable, controllable } };
+  values.syncthingMissing = run(source.match(/property bool syncthingMissing: (.+)/)?.[1] ?? "false", values);
+  for (const name of ["serviceAvailable", "canControlService"])
+    values[name] = run(one(source, new RegExp(`property bool ${name}: (.+)`)), values);
+  return { ...values, serviceActive: state.lifecycle.active, phase: state.connection.phase, online: state.connection.online,
+    canUseRuntime: state.installation.available || state.connection.online };
+}
+
+function omarchy(state) {
+  const panel = read("hosts/omarchy/OmarchyPanel.qml");
+  const values = { ...state, ...omarchyService(state),
+    folderProblemCount: 0, syncingFolderCount: 0, recoveryWarning: "", serviceStateWarning: "",
+    lastError: state.connection.error?.message || "" };
+  values.summaryText = run(one(read("hosts/omarchy/OmarchyService.qml"),
+    /^    function summary\(\) {[^]*?^    }/m) + "; summary()", values);
+  const controller = { syncthing: values, folderPickerError: "",
+    managedStop: values.serviceAvailable && !values.serviceActive };
+  const block = name => run(`(function () ${one(panel, new RegExp(`property string ${name}: ({[^]*?^    })`, "m"))})()`,
+    controller);
+  const error = block("visibleError"), text = block("visibleWarning");
+  const quiet = run(one(read("hosts/omarchy/ui/Header.qml"), /color: (.*managedStop.+?) \? /),
+    { root: { controller, syncthing: values } });
+  return { text: error || text, role: error ? "error" : quiet ? "muted" : "warning" };
+}
+
+// Luau does not run here, but the header's conditions are simple enough to read
+// as JavaScript.
+function noctaliaSwitch(state) {
+  const header = read("hosts/noctalia/ui/Header.luau"), { lifecycle } = state;
+  const values = { lifecycle, missing: !state.connection.online && !state.installation.available,
+    Model: { lifecycleAvailable: of => of.targetMatch && (of.canControl || of.canStart) } };
+  values.canToggle = run(lua(one(header, /local canToggle = (.+)/)), values);
+  values.managedStop = run(lua(one(header, /local managedStop = (.+)/)), values);
+  return values;
+}
+function noctalia(state) {
+  const header = read("hosts/noctalia/ui/Header.luau");
+  const values = { ...noctaliaSwitch(state), connection: state.connection, actionRunning: false,
+    controller: { status: { ready: true } } };
+  const [first, ...rest] = [...header.matchAll(/^    (?:else)?if (.+) then warning = "([^"]+)"$/gm)];
+  values.warning = [first, ...rest].find(([, condition]) => run(lua(condition.replace(/truncated\(.+?\)/, "false")), values))?.[2];
+  const failure = run(lua(one(header, /local connectionFailure = (.+)/)), values);
+  assert.match(header, /color = quiet and "on_surface_variant" or Palette\.roles\.warning/);
+  return { text: failure || values.warning,
+    role: failure ? "error" : run(lua(one(header, /local quiet = (.+)/)), values) ? "muted" : "warning" };
+}
+
+const shells = { omarchy, "dux-shell": sharedShell("dux-shell"), caelestia: sharedShell("caelestia"),
+  "illogical-impulse": sharedShell("illogical-impulse"), noctalia };
+
+for (const [name, say] of Object.entries(shells))
+  test(`${name}: a service that was just started is no error`, () =>
+    assert.deepEqual(say(starting), { text: "Syncthing is starting", role: "muted" }));
+
+const missing = { connection: { phase: "error", online: false,
+  error: { message: "could not connect to Syncthing" } }, installation: { available: false },
+  lifecycle: { targetMatch: false, canControl: false, canStart: false, active: false } };
+const openMore = "Syncthing is not installed. Open More for help.";
+test("a missing Syncthing is named at the top of every panel", () => {
+  // Its service file can outlive the program; that is not a stop on purpose.
+  const leftover = { ...missing, lifecycle: { ...service, active: false, canStart: true } };
+  for (const state of [missing, leftover])
+    for (const [host, say] of Object.entries(shells))
+      // Omarchy can install it from there.
+      assert.deepEqual(say(state), { role: "warning", text: host === "omarchy"
+        ? "Syncthing is not installed. Open More to install it." : openMore }, host);
+});
+
+test("a start that failed is still an error everywhere", () => {
+  const failed = { ...starting, connection: { phase: "error", online: false,
+    error: { message: "could not connect to Syncthing" } } };
+  for (const say of Object.values(shells))
+    assert.deepEqual(say(failed), { text: "could not connect to Syncthing", role: "error" });
+});
+
+test("a service that was stopped on purpose is quiet everywhere", () => {
+  const stopped = { ...starting, connection: { phase: "error", online: false,
+    error: { message: "could not connect to Syncthing" } },
+    lifecycle: { ...service, active: false, canStart: true } };
+  for (const say of Object.values(shells))
+    assert.deepEqual(say(stopped), { text: "Syncing stopped", role: "muted" });
+});
+
+// Native Omarchy buttons ignore clicks without looking off; the shared one greys.
+const footer = { "Web UI": {
+    omarchy: /SharedWidgetTextButton {\s+id: webUiButton\s+text: "Web UI"[^]*?canActivate: (.+)/,
+    "dux-shell": /text: "Web UI"[^]*?enabled: (.+)/,
+    caelestia: /caption: "Web UI"[^]*?disabled: (.+)/,
+    "illogical-impulse": /text: "Web UI"[^]*?enabled: (.+)/,
+  }, "Refresh Sync.status": {
+    omarchy: /text: "Refresh Sync\.status"[^]*?canActivate: (.+)/,
+    "dux-shell": /text: "Refresh Sync\.status"[^]*?enabled: (.+)/,
+    caelestia: /caption: "Refresh Sync\.status"[^]*?disabled: (.+)/,
+    "illogical-impulse": /text: "Refresh Sync\.status"[^]*?enabled: (.+)/,
+  } };
+
+for (const [button, usable] of Object.entries(footer)) test(`"${button}" is off in every shell until Syncthing is connected`, () => {
+  for (const [host, pattern] of Object.entries(usable)) {
+    const expression = one(read(`hosts/${host}/ui/FooterActions.qml`), pattern);
+    const on = online => {
+      const service = { online, busy: false, canRefresh: true };
+      const value = !!run(expression, { root: { service, refreshFeedbackTimer: { running: false },
+        controller: { service, syncthing: service, busy: false, blocked: false } } });
+      return host === "caelestia" ? !value : value;
+    };
+    assert.deepEqual([on(false), on(true)], [false, true], host);
+  }
+  if (button === "Web UI")
+    assert.match(read("hosts/noctalia/ui/FooterActions.luau"),
+      /"webui\.open", "Web UI"\)[^\n]*\n\s+\(controller\.snapshot\.connection or {}\)\.online == true,/);
+  else
+    assert.match(read("hosts/noctalia/controllers/PanelController.luau"),
+      /function Controller:canRefresh\(\)[^]*?return \(self\.snapshot\.connection or {}\)\.online == true/);
+});
+
+test("w opens nothing in any shell until Syncthing is connected", () => {
+  const press = (file, online) => {
+    const opened = [], open = url => opened.push(url), body = one(read(file), /^    function openWebUi\([^]*?^    }/m);
+    run(body + "openWebUi()", { online, baseUrl: "http://127.0.0.1:8384", desktopAuthorized: false, webUi: {},
+      syncthing: { online, openWebUi: open }, Qt: { openUrlExternally: open } });
+    return opened.length;
+  };
+  for (const file of ["shared/AdapterService.qml", "hosts/omarchy/OmarchyPanel.qml", "hosts/omarchy/OmarchyService.qml"])
+    assert.deepEqual([press(file, false), press(file, true)], [0, 1], file);
+  // Each shell's key goes through that function.
+  for (const [host, key] of Object.entries({
+    omarchy: /key === "w"\)\s+root\.controller\.openWebUi\(\)/,
+    "dux-shell": /case Qt\.Key_W:[^]{0,80}?service\.openWebUi\(\)/,
+    caelestia: /Qt\.Key_W\)\s+controller\.service\.openWebUi\(\)/,
+    "illogical-impulse": /Qt\.Key_W\) host\.service\.openWebUi\(\)/,
+  })) assert.match(read(`hosts/${host}/ui/SyncshellPanelPopup.qml`), key, host);
+  assert.match(read("hosts/noctalia/NoctaliaPanel.luau"), /chord == "w" then controller:openWebUi\(\)/);
+  assert.match(read("hosts/noctalia/controllers/PanelController.luau"),
+    /function Controller:openWebUi\(\)\n[^\n]*\n    if not connection\.online then return end/);
+});
+
+test("the installation hint under More is the same", () => {
+  const hint = "Install Syncthing with your package manager.";
+  const texts = {
+    // Omarchy installs Syncthing itself, but does not remove it.
+    omarchy: "Installs through Omarchy. Removal is manual.",
+    "dux-shell": hint, caelestia: hint, "illogical-impulse": hint, noctalia: hint,
+  };
+  for (const [host, text] of Object.entries(texts))
+    assert.equal(one(read(`hosts/${host}/ui/BodyMore.${host === "noctalia" ? "luau" : "qml"}`),
+      /"(Installs? [^"]*(?:package manager|Omarchy)[^"]*)"/), text, host);
+});
+
+test("an empty folder list is one line in every shell", () => {
+  const none = "No folders configured.", unknown = "Folder status is unavailable.";
+  for (const host of ["dux-shell", "caelestia"]) {
+    const model = vm.createContext({});
+    vm.runInContext(read(`hosts/${host}/models/PanelModel.js`).replace(/^\.pragma library\n/, ""), model);
+    const line = (online, folders) => model.folderPlaceholder({ online, folders });
+    assert.deepEqual([line(true, []), line(false, []), model.folderPlaceholder(null)], [none, unknown, unknown], host);
+    // Filters and search never reach this: the list stays while there are folders.
+    assert.deepEqual([line(true, [{ id: "a" }]), line(false, [{ id: "a" }])], ["", ""], host);
+  }
+  for (const file of ["omarchy/ui/BodyTabFolders.qml", "illogical-impulse/ui/BodyTabFolders.qml"])
+    assert.match(read(`hosts/${file}`), new RegExp(`online \\? "${none}" : "${unknown}"`));
+  assert.match(read("hosts/noctalia/ui/BodyTabFolders.luau"), new RegExp(`"${none}"\\s+or "${unknown}"`));
+});
+
+test("without folders the keyboard stays on something visible", () => {
+  const lift = (source, name) => one(source, new RegExp(`^    function ${name}\\([^]*?^    }`, "m"));
+  for (const empty of [true, false]) {
+    const seen = [];
+    const focus = name => ({ visible: true, enabled: true, forceActiveFocus: () => seen.push(name), focusTrigger: () => seen.push(name) });
+    const tab = vm.createContext({ empty, selector: focus("list") });
+    vm.runInContext(lift(read("hosts/dux-shell/ui/BodyTabFolders.qml"), "focusSelector"), tab);
+    const dux = vm.createContext({ controller: { tab: "folders" }, foldersTab: { visible: true, focusSelector: () => tab.focusSelector() },
+      devicesTab: {}, keySink: focus("panel") });
+    const popup = read("hosts/dux-shell/ui/SyncshellPanelPopup.qml");
+    vm.runInContext(lift(popup, "focusSelector") + lift(popup, "focusPanel") + "focusSelector()", dux);
+    const caelestia = vm.createContext({ controller: { view: {} }, mainSelector: focus("list"), keySink: focus("panel"),
+      root: { visible: true, hasForm: false, noFolders: empty }, Qt: { callLater: call => call() } });
+    vm.runInContext(lift(read("hosts/caelestia/ui/SyncshellPanelPopup.qml"), "restore") + "restore('main')", caelestia);
+    assert.deepEqual(seen, empty ? ["panel", "panel"] : ["list", "list"]);
+  }
+});
+
+// The three rows under the title, as each shell writes them.
+function rows(host, state) {
+  const counts = { folderCount: 0, connectedDeviceCount: 0, deviceCount: 0 };
+  const service = { ...counts, ...state }, tracked = { files: 0, bytes: 0 };
+  const count = String, bytes = value => `${value} B`;
+  if (host === "noctalia") {
+    const header = read("hosts/noctalia/ui/Header.luau");
+    const values = { connection: { online: state.online }, counts: {}, total: tracked, tostring: String, Model: { count, bytes } };
+    values.known = run(lua(one(header, /local known = (.+)/)), values);
+    return ["Folders", "Devices", "Tracked"].map(label =>
+      String(run(lua(one(header, new RegExp(`InfoPair\\.render\\("${label}", ([^]+?)\\)\\)\\n`))), values)));
+  }
+  const header = read(`hosts/${host}/ui/Header.qml`);
+  const root = { service, syncthing: service, totals: tracked, controller: { tracked, trackedFiles: 0, trackedBytes: 0, formatCount: count, formatBytes: bytes } };
+  root.connected = run(header.match(/property bool connected: (.+)/)?.[1] ?? "undefined", { service, syncthing: service });
+  return ["Folders", "Devices", "Tracked"].map(label => run(
+    one(header, new RegExp(`label: "${label}"\\n\\s+value: (.+)`)), { root, Model: { formatCount: count, bytes } }));
+}
+
+test("without a connection the header claims no numbers", () => {
+  for (const host of Object.keys(shells)) {
+    assert.deepEqual(rows(host, { online: false }), ["—", "—", "—"], host);
+    // Connected with nothing set up, and one failed request in between.
+    for (const fresh of [true, false])
+      assert.deepEqual(rows(host, { online: true, connection: { fresh } }),
+        ["0", "0 of 0 connected", "0 files · 0 B"], host);
+  }
+});
+
+test("the device has its name and ID button once they are known, connected or not", () => {
+  const lift = read("shared/AdapterService.qml").match(/^    function rememberIdentity\([^]*?^    }/m)[0];
+  const service = vm.createContext({ knownDeviceId: "", knownDeviceName: "" });
+  vm.runInContext(lift, service);
+  const header = host => {
+    const source = read(`hosts/${host}/ui/Header.qml`), chip = source.slice(source.indexOf("SharedWidgetIdCopyButton {"));
+    const value = run(one(chip, /\bvalue: (.+)/), { root: { service } });
+    const button = run(one(chip, /\bvisible: (.+)/), { value });
+    // Illogical's caption beside the glyph goes with it.
+    if (host === "illogical-impulse")
+      assert.match(chip, /visible: ownId\.visible\s+style: root\.style\s+text: "device ID"/);
+    return [run(one(source, /text: (.+"This device")/), { root: { service } }), button, value];
+  };
+  const hosts = ["dux-shell", "caelestia", "illogical-impulse"];
+  for (const host of hosts) assert.deepEqual(header(host), ["This device", false, ""], host);
+  service.rememberIdentity({ identity: { deviceId: "ME" }, devices: [{ id: "OTHER", name: "phone" }, { id: "ME", name: "desk" }] });
+  // Stopped, restarted or crashed: the core knows nothing for a while.
+  service.rememberIdentity({ identity: {}, devices: [] });
+  service.rememberIdentity({});
+  for (const host of hosts) assert.deepEqual(header(host), ["desk", true, "ME"], host);
+  // Another instance does not inherit the name.
+  service.rememberIdentity({ identity: { deviceId: "NEW" }, devices: [] });
+  for (const host of hosts) assert.deepEqual(header(host), ["This device", true, "NEW"], host);
+  // The two that did this before.
+  assert.match(read("hosts/omarchy/ui/Header.qml"), /visible: root\.syncthing && root\.syncthing\.displayDeviceId !== ""/);
+  assert.match(read("hosts/noctalia/ui/Header.luau"), /v\.knownDeviceName or "This device"[^]*visible = deviceId ~= nil/);
+});
+
+const stoppedService = { ...starting, connection: { phase: "error", online: false,
+  error: { message: "could not connect to Syncthing" } },
+  lifecycle: { ...service, active: false, canStart: true } };
+const leftoverService = { ...stoppedService, installation: { available: false } };
+
+// [icon in the bar and the panel, switch shown, what `p` would start]
+const controls = {
+  omarchy(state) {
+    const syncthing = { ...omarchyService(state), serviceActionRunning: false, toggled: 0, toggleService() { this.toggled++; } };
+    const panel = read("hosts/omarchy/OmarchyPanel.qml"), header = read("hosts/omarchy/ui/Header.qml");
+    const icon = run(`(function () ${one(panel, /property string iconVariant: ({[^]*?^    })/m)})()`, { syncthing, hasProblems: false, busy: false });
+    run(one(panel, /^    function toggleSyncing\([^]*?^    }/m) + "toggleSyncing()", { syncthing });
+    const shown = { serviceAvailable: run(one(header, /property bool serviceAvailable: (.+)/), { root: { syncthing } }) };
+    return [icon, run(one(header, /visible: (header\.serviceAvailable)/), { header: shown }), syncthing.toggled];
+  },
+  noctalia(state) {
+    const model = read("hosts/noctalia/models/PanelModel.luau"), header = read("hosts/noctalia/ui/Header.luau");
+    const { canToggle, missing } = noctaliaSwitch(state);
+    // The bar entry and the header both take the model's icon.
+    for (const file of ["NoctaliaBarEntry.luau", "ui/Header.luau"])
+      assert.match(read(`hosts/noctalia/${file}`), /local variant.* = Model\.indicator\(/);
+    const chain = model.slice(model.indexOf('local variant = "default"'), model.indexOf('if variant == "sync" and syncInProgress'));
+    const values = { status: { ready: true }, installation: state.installation, connection: state.connection, phase: state.connection.phase,
+      serviceOff: !state.lifecycle.active, problems: 0, syncInProgress: false };
+    const icon = [...chain.matchAll(/if (.+?) then (?:variant = |return )"(\w+)"/g)].find(([, condition]) => run(lua(condition), values))?.[2];
+    assert.match(header, /\n    if canToggle then\n/);
+    const key = read("hosts/noctalia/controllers/PanelController.luau").match(/^function Controller:toggleService\(\)[^]*?^end/m)[0];
+    const guarded = /not \(self\.snapshot\.connection or {}\)\.online and Model\.syncthingMissing\(self\.status, self\.snapshot\) then return end/.test(key);
+    return [icon, canToggle, missing && guarded ? 0 : 1];
+  },
+};
+for (const host of ["dux-shell", "caelestia", "illogical-impulse"]) controls[host] = state => {
+  const model = vm.createContext({});
+  vm.runInContext(read(`hosts/${host}/models/PanelModel.js`).replace(/^\.pragma library\n/, ""), model);
+  const started = [], own = { ...state, phase: state.connection.phase, online: state.connection.online, canControlService: mayControl(state),
+    folderProblemCount: 0, syncingFolderCount: 0, busy: false, lifecycleRunning: () => false,
+    runAction: name => started.push(name), send: name => started.push(name) };
+  const header = read(`hosts/${host}/ui/Header.qml`);
+  const shown = run(one(header, /visible: (root\.canControl|.*root\.service\.canControlService)\n/),
+    { root: { service: own, canControl: own.canControlService } });
+  if (host === "illogical-impulse")
+    run(one(read(`hosts/${host}/ui/SyncshellPanelPopup.qml`), /if (\(event\.key === Qt\.Key_P [^]*?\n        })/).replace(/^/, "if "),
+      { event: { key: 1 }, Qt: { Key_P: 1 }, host: { service: own } });
+  else {
+    const controller = read(`hosts/${host}/controllers/PanelController.qml`);
+    const lift = name => one(controller, new RegExp(`^    function ${name}\\([^]*?^    }`, "m"));
+    run(lift("requestServiceToggle") + lift("requestServiceKey") + "requestServiceKey()", { service: own, busy: false, form: "", confirmation: null,
+      submittedAction: "", view: {}, send: own.send });
+  }
+  return [(model.statusVariant ?? model.iconVariant)(own), shown, started.length];
+};
+
+test("no Syncthing: exclamation mark, no switch and a dead p in every shell", () => {
+  assert.deepEqual(Object.keys(controls).sort(), Object.keys(shells).sort());
+  for (const [host, look] of Object.entries(controls)) {
+    for (const state of [missing, leftoverService]) assert.deepEqual(look(state), ["notify", false, 0], host);
+    // It comes back with the program, without a restart of anything.
+    assert.deepEqual(look(stoppedService), ["pause", true, 1], host);
+  }
+});
+
+// A rule means "new section": one under the header, one above the footer.
+const rules = {
+  omarchy: { main: "PanelSeparator {", footer: "PanelSeparator {" },
+  "dux-shell": { main: "implicitHeight: Theme.outlineWidth", footer: "implicitHeight: Theme.outlineWidth" },
+  "illogical-impulse": { footer: "implicitHeight: 1\n" },
+  caelestia: { main: "        SectionRule {" },
+};
+
+test("the panels rule off the header and the footer, and nothing inside More", () => {
+  const count = (host, file, mark) => read(`hosts/${host}/ui/${file}.qml`).split(mark).length - 1;
+  for (const [host, { main, footer }] of Object.entries(rules)) {
+    if (main) assert.equal(count(host, "SyncshellPanelPopup", main), footer ? 1 : 2, host);
+    if (footer) assert.equal(count(host, "FooterActions", footer), 1, host);
+    // Omarchy's one rule in More parts several broken folders.
+    if (host !== "omarchy")
+      for (const mark of ["implicitHeight: 1\n", "implicitHeight: Theme.outlineWidth", "SectionRule"]) assert.equal(count(host, "BodyMore", mark), 0, host);
+  }
+});
+
+test("the numbers in the header end at the right edge in every shell", () => {
+  for (const host of ["omarchy", "dux-shell", "caelestia"])
+    assert.match(read(`hosts/${host}/ui/SharedWidgetInfoPair.qml`), /horizontalAlignment: Text\.AlignRight/, host);
+  assert.match(read("hosts/noctalia/ui/SharedWidgetInfoPair.luau"), /text = tostring\(value\).*textAlign = "end"/);
+  // Illogical's forms use the same row for longer texts, on the left.
+  const header = read("hosts/illogical-impulse/ui/Header.qml");
+  for (const label of ["Folders", "Devices", "Tracked"])
+    assert.match(header, new RegExp(`valueAlignment: Text\\.AlignRight\\s+label: "${label}"`), label);
+});
+
+test("without Syncthing the installation row shows a sign and a dash in every shell", () => {
+  const rows = {
+    omarchy: /installationStatusColor\(\)[^]*?text: root\.executablePath \|\| "—"/,
+    "dux-shell": /name: "info"[^]*?Theme\.success : Theme\.warning[^]*?text: root\.installation\.executablePath \|\| "—"/,
+    caelestia: /text: "info"[^]*?"success" : "warning"[^]*?text: root\.installation\.executablePath \|\| "—"/,
+    "illogical-impulse": /name: "info"[^]*?"success" : "warning"[^]*?text: root\.installation\.executablePath \|\| "—"/,
+    noctalia: /name = "info-circle"[^]*?roles\.success or Palette\.roles\.warning[^]*?installation\.executablePath or "—"/,
+  };
+  for (const [host, row] of Object.entries(rows))
+    assert.match(read(`hosts/${host}/ui/BodyMore.${host === "noctalia" ? "luau" : "qml"}`), row, host);
+  // Both of Illogical's families bring the sign.
+  for (const family of ["ii", "waffle"]) {
+    assert.match(read(`hosts/illogical-impulse/ui/${family}/NativeStyle.qml`), /Component symbol: NativeSymbol {}/);
+    assert.match(read(`hosts/illogical-impulse/ui/${family}/NativeSymbol.qml`), /info/);
+  }
+});
+
+test("the installation hint under More is quiet: the warning is at the top", () => {
+  // A caption is muted by itself unless it is given a color.
+  for (const host of ["dux-shell", "caelestia", "illogical-impulse"]) {
+    const hint = read(`hosts/${host}/ui/BodyMore.qml`).split("SharedWidgetCaption {")
+      .find(block => block.includes("package manager.")).split("}")[0];
+    assert.doesNotMatch(hint, /color:|tone:|muted:/, host);
+  }
+  assert.match(read("hosts/noctalia/ui/BodyMore.luau"), /Caption\.hint\("Install Syncthing[^"]+"\)/);
+  assert.match(read("hosts/omarchy/ui/BodyMore.qml"), /Installs through Omarchy[^]*?color: root\.dim/);
+});
+
+test("More has an arrow in every shell", () => {
+  const arrows = {
+    "dux-shell/ui/BodyMore.qml": /iconAfter: true[^]*?moreOpen \? "expand_less" : "expand_more"/,
+    "caelestia/ui/SyncshellPanelPopup.qml": /id: moreToggle[^]*?view\.more \? "expand_less" : "expand_more"/,
+    "illogical-impulse/ui/BodyMore.qml": /trailingSymbol: root\.controller\.more \? "chevron-up" : "chevron-down"/,
+    "noctalia/ui/BodyMore.luau": /v\.more and "chevron-up" or "chevron-down"/,
+  };
+  for (const [file, arrow] of Object.entries(arrows)) assert.match(read(`hosts/${file}`), arrow, file);
+});
+
+test("the counts are set off from the message above, and the icon from the title", () => {
+  assert.match(read("hosts/omarchy/ui/Header.qml"), /spacing: Style\.space\(12\)/);
+  for (const [host, gap] of [["dux-shell", "Theme\\.spacingM"], ["caelestia", "Tokens\\.spacing\\.medium"]]) {
+    const header = read(`hosts/${host}/ui/Header.qml`);
+    assert.match(header, new RegExp(`topMargin: ${gap} - root\\.spacing\\s+label: "Folders"`), host);
+    assert.match(header, new RegExp(`RowLayout {[^}]*?spacing: ${gap}\\s+(?:Item|SharedWidgetMonoIcon) {`), host);
+  }
+});
+
+test("the line for an empty folder tab is quiet in every shell", () => {
+  const quiet = {
+    "omarchy/ui/BodyTabFolders.qml": /"Folder status is unavailable\."[^}]*?color: root\.dim/,
+    // A caption is muted by itself.
+    "dux-shell/ui/BodyTabFolders.qml": /SharedWidgetCaption {\s+visible: root\.empty\s+Layout\.fillWidth: true\s+text: root\.placeholder\s+}/,
+    "caelestia/ui/SyncshellPanelPopup.qml": /SharedWidgetCaption {\s+visible: root\.noFolders\s+Layout\.fillWidth: true\s+text: root\.folderPlaceholder\s+}/,
+    "illogical-impulse/ui/BodyTabFolders.qml": /muted: true\s+text: [^\n]*"Folder status is unavailable\."/,
+    "noctalia/ui/BodyTabFolders.luau": /"Folder status is unavailable\.", color = "on_surface_variant"/,
+  };
+  for (const [file, pattern] of Object.entries(quiet)) assert.match(read(`hosts/${file}`), pattern, file);
+});
+
+test("r, w and p are dimmed only while Syncthing is not installed", () => {
+  const colors = {
+    omarchy: { dim: "off", warning: "on" }, "dux-shell": { onSurfaceVariant: "off", warning: "on" },
+    caelestia: { m3onSurfaceVariant: "off" }, "illogical-impulse": {},
+  };
+  const keys = {
+    noctalia(state) {
+      const hint = read("hosts/noctalia/ui/FooterShortcutHint.luau"), values = { missing: noctaliaSwitch(state).missing, s: state,
+        controller: { status: {} }, Model: { syncthingMissing: (status, of) => !of.installation.available } };
+      const off = run(lua(one(hint, /local missing = (.+)/).replace("{}", "null")), values);
+      const color = run(one(hint, /text\("\[" .. key .. "\]", (.+?)\)/).replace(" and ", " && ").replace(" or ", " || "),
+        { off, Palette: { roles: { warning: "on" } } }) === "on" ? "on" : "off";
+      return Object.fromEntries([...hint.matchAll(/shortcut\("(\w)", "[^"]+"(, missing)?\)/g)].map(([, key, dims]) => [key, dims ? color : "on"]));
+    },
+  };
+  for (const [host, palette] of Object.entries(colors)) keys[host] = state => {
+    const hint = read(`hosts/${host}/ui/FooterShortcutHint.qml`), root = {
+      service: { online: state.connection.online, installation: state.installation }, controller: { ...palette, syncthing: omarchyService(state) } };
+    const Model = vm.createContext({});
+    if (host !== "omarchy") vm.runInContext(read(`hosts/${host}/models/PanelModel.js`).replace(/^\.pragma library\n/, ""), Model);
+    root.syncthingMissing = run(one(hint, /property bool syncthingMissing: (.+)/), { root, Model, service: root.service });
+    return Object.fromEntries(["r", "w", "p", "s"].map(key => {
+      const color = run(one(hint, /(?:color|tone): (root\.syncthingMissing.+)/), { root, shortcut: { modelData: [key] }, Theme: palette,
+        Colours: { palette }, Model: { WARNING: "on" } });
+      return [key, { muted: "off", warning: "on" }[color] ?? color];
+    }));
+  };
+  assert.deepEqual(Object.keys(keys).sort(), Object.keys(shells).sort());
+  const all = value => ({ r: value, w: value, p: value, s: "on" });
+  const online = { ...starting, connection: { phase: "online", online: true } };
+  for (const [host, look] of Object.entries(keys)) {
+    for (const state of [missing, leftoverService]) assert.deepEqual(look(state), all("off"), host);
+    // A remote Syncthing needs no program here.
+    for (const state of [stoppedService, starting, online, { ...online, installation: { available: false } }])
+      assert.deepEqual(look(state), all("on"), host);
+  }
+});
+
+test("without folders More follows the one line, without the card's empty space", () => {
+  // Dux and Caelestia give both tabs the taller one's height; the line needs none of it.
+  assert.match(read("hosts/dux-shell/ui/SyncshellPanelPopup.qml"),
+    /StackLayout {[^}]*?preferredHeight: currentIndex === 0 && foldersTab\.empty \? foldersTab\.implicitHeight : -1/);
+  assert.match(read("hosts/dux-shell/ui/BodyTabFolders.qml"), /Item {\s+visible: !root\.empty\s+Layout\.fillHeight: true/);
+  assert.match(read("hosts/caelestia/ui/SyncshellPanelPopup.qml"),
+    /visible: !root\.noFolders \|\| [^\n]*pendingFolderOffers\(\)\.length > 0\s+Layout\.fillWidth: true\s+implicitHeight: root\.noFolders \? folderPage\.implicitHeight : /);
+  // Illogical unloads its cards, but a hidden Loader alone gives up its space.
+  for (const tab of ["BodyTabFolders", "BodyTabDevices"])
+    assert.match(read(`hosts/illogical-impulse/ui/${tab}.qml`), /active: root\.controller\.\w+ !== null\s+\/\/[^\n]*\s+visible: active\n/, tab);
+});

@@ -73,6 +73,8 @@ ColumnLayout {
     Loader {
         Layout.fillWidth: true
         active: root.controller.device !== null
+        // An emptied Loader keeps its last size.
+        visible: active
         sourceComponent: BodyTabDevicesCard {
             style: root.style
             controller: root.controller

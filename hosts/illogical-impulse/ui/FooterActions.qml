@@ -66,7 +66,7 @@ ColumnLayout {
             text: "Refresh Sync.status"
             busyText: "Rechecking Syncthing"
             busy: root.service.refreshing || root.service.busy && root.service._actionName === "folder.recheck-errors"
-            enabled: !root.controller.blocked
+            enabled: root.service.online && !root.controller.blocked
             help: "Request latest Syncthing state.\nActive folders with current errors\nrescanned and errors rechecked."
             onClicked: root.service.refreshStatus()
         }

@@ -33,7 +33,9 @@ QtObject {
     readonly property var installation: state.installation || ({})
     readonly property bool lifecycleAuthorized: lifecyclePolicy.authorized === true
         && lifecyclePolicy.kind === "systemd-user" && !!lifecyclePolicy.unit
-    readonly property bool canControlService: lifecycleAuthorized
+    // Its service file can outlive the program: then there is nothing to switch.
+    readonly property bool syncthingMissing: !online && installation.available === false
+    readonly property bool canControlService: !syncthingMissing && lifecycleAuthorized
         && lifecycle.authorized === true && lifecycle.canControl === true
     readonly property bool canStartService: canControlService && lifecycle.canStart === true
     readonly property var folders: state.folders || []
@@ -57,6 +59,11 @@ QtObject {
     readonly property string summaryText: summary()
     readonly property string baseUrl: String(webUi.url || "")
 
+    // As in Omarchy: who this device is stays known when Syncthing or the core
+    // stops. Empty until it answered once.
+    property string knownDeviceId: ""
+    property string knownDeviceName: ""
+
     property string actionError: ""
     property string actionNotice: ""
     property string folderIdSuggestion: ""
@@ -66,6 +73,8 @@ QtObject {
     property bool _serviceToggleQueued: false
     property string _actionName: ""
     property string _actionTargetId: ""
+    // systemd reports the start before Syncthing answers: said once connected.
+    property string _startedNotice: ""
 
     signal actionFinished(string action, bool ok, var data, var error)
 
@@ -76,6 +85,8 @@ QtObject {
             return "Finding Syncthing";
         if (phase === "loading")
             return "Reading status";
+        if (phase === "starting")
+            return "Syncthing is starting";
         if (!online)
             return connection.authorized === false && connection.healthy === true ? "Syncthing authorization failed" : "Syncthing unavailable";
         if (folderProblemCount > 0)
@@ -83,6 +94,17 @@ QtObject {
         if (syncingFolderCount > 0)
             return syncingFolderCount + " folder" + (syncingFolderCount === 1 ? "" : "s") + " syncing";
         return folderCount === 0 ? "No folders configured" : "Up to date";
+    }
+
+    // From the new state itself: the bindings on it may not have followed yet.
+    function rememberIdentity(next) {
+        var id = String((next.identity || {}).deviceId || "");
+        if (!id)
+            return;
+        var own = (next.devices || []).filter(value => value.id === id)[0];
+        if (own && own.name || knownDeviceId !== id)
+            knownDeviceName = String(own && own.name || "");
+        knownDeviceId = id;
     }
 
     function errorText(error, fallback) {
@@ -212,6 +234,7 @@ QtObject {
         }
         actionError = "";
         actionNotice = "";
+        _startedNotice = "";
         _actionName = name;
         _actionTargetId = String(targetId || "");
         rescanTracker.reset();
@@ -233,7 +256,10 @@ QtObject {
             }
             if (root._actionName === "folder.suggest-id")
                 root.folderIdSuggestion = String(data && data.folderId || "");
-            root.actionNotice = String(notice || "");
+            if (root._actionName === "lifecycle.start" && !root.online)
+                root._startedNotice = String(notice || "");
+            else
+                root.actionNotice = String(notice || "");
             root.finishAction(true, data, null);
         });
         if (_actionRequest !== "")
@@ -481,7 +507,13 @@ QtObject {
     onRefreshIntervalSecondsChanged: configureCore()
     onDesiredServiceStateChanged: configureCore()
     onFoldersChanged: rescanTracker.reconcile(scanningFolderIds())
+    onStateChanged: rememberIdentity(state)
+    onPhaseChanged: if (phase === "error" || phase.indexOf("core-") === 0)
+        _startedNotice = ""
     onOnlineChanged: {
+        if (online && _startedNotice)
+            actionNotice = _startedNotice;
+        _startedNotice = "";
         if (!online && busy && (_actionName === "folder.rescan" || _actionName === "folder.rescan-all") && rescanTracker.runningFolderIds.length > 0) {
             finishAction(false, null, {
                 code: "offline",
@@ -492,6 +524,16 @@ QtObject {
 
     property RescanTracker rescanTracker: RescanTracker {
         onCompleted: root.completeRescan()
+    }
+
+    // The core gives up after a few quick tries, for example while Syncthing is
+    // installed but has no configuration yet. Refresh is off without a
+    // connection, so keep looking, once per probe interval.
+    property Timer coreRetry: Timer {
+        interval: root.probeIntervalSeconds * 1000
+        repeat: true
+        running: root.core.executableReady && root.core.unavailable && !root.core.desiredRunning && !root.core._expectedStop
+        onTriggered: root.core.desiredRunning = true
     }
 
     property CoreProcess core: CoreProcess {

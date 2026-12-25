@@ -101,14 +101,15 @@ local function render()
     -- Omarchy's forms open beside the panel, its view options and long lists over the footer;
     -- this fixed surface lends them the footer's space.
     local bottom = (v.form or (controller.dropdownList and (v.filtersOpen or controller.dropdownLong))) and {}
-        or { Layout.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render() }
+        or { Layout.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render(controller) }
     -- Retained native nodes keep an omitted prop, so opacity is always explicit.
     local opacity = v.confirm and 0.35 or 1
     -- The host insets a scroll's content, so the edges above and below follow it.
     local top_ = ui.column({ key = "panel-top", gap = 8, paddingH = 4, opacity = opacity }, top)
     local bottom_ = ui.column({ key = "panel-bottom", gap = 8, paddingH = 4, opacity = opacity }, bottom)
     local lifecycle = controller.snapshot.lifecycle or {}
-    local drift = lifecycle.canControl and not v.confirm and Model.driftDecision(noctalia.getConfig("serviceState"), lifecycle)
+    local missing = not (controller.snapshot.connection or {}).online and Model.syncthingMissing(controller.status, controller.snapshot)
+    local drift = lifecycle.canControl and not missing and not v.confirm and Model.driftDecision(noctalia.getConfig("serviceState"), lifecycle)
     if drift and drift.status == "drift" then
         v.driftChoice = v.driftChoice or "drift-first"
         controller.navigation = function(chord)

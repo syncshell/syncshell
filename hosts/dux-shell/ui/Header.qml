@@ -10,11 +10,14 @@ ColumnLayout {
     required property var controller
     property string iconStyle: "themed"
     readonly property var service: controller.service
+    // Not `fresh`: that drops for a moment whenever one request fails.
+    readonly property bool connected: !!service && service.online
     readonly property var totals: Model.totals(service ? service.folders : [])
     readonly property bool serviceStopped: Model.serviceStopped(service)
     readonly property string statusError: Model.serviceError(service)
     RowLayout {
         Layout.fillWidth: true
+        spacing: Theme.spacingM
         SharedWidgetMonoIcon {
             size: 36
             variant: Model.statusVariant(root.service)
@@ -32,14 +35,15 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 SharedWidgetCaption {
-                    text: root.service ? root.service.deviceName(root.service.localDeviceId) : "Starting"
+                    text: root.service && root.service.knownDeviceName || "This device"
                     wrapMode: Text.NoWrap
                     Layout.preferredWidth: implicitWidth
                     Layout.minimumWidth: 0
                     elide: Text.ElideRight
                 }
                 SharedWidgetIdCopyButton {
-                    value: root.service ? root.service.localDeviceId : ""
+                    visible: value !== ""
+                    value: root.service ? root.service.knownDeviceId : ""
                     caption: "device ID"
                     helpText: "Copy device ID"
                     onCopySucceeded: root.controller.showNotice("Device ID copied", 5000)
@@ -68,7 +72,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.WordWrap
         visible: text !== ""
-        color: root.statusError ? Theme.error : Theme.onSurfaceVariant
+        color: Theme[Model.connectionRole(root.service)]
     }
     // Omarchy shows an action notice in green for a while, then fades it out
     // instead of keeping it in the header.
@@ -128,18 +132,20 @@ ColumnLayout {
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
+        // Omarchy sets the counts off from the lines above.
+        Layout.topMargin: Theme.spacingM - root.spacing
         label: "Folders"
-        value: root.service ? String(root.service.folderCount) : "-"
+        value: root.connected ? String(root.service.folderCount) : "—"
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Devices"
-        value: root.controller.fresh ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "Connection unknown"
+        value: root.connected ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "—"
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Tracked"
-        value: Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes)
+        value: root.connected ? Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes) : "—"
     }
 
 }

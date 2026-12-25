@@ -7,8 +7,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 const maxShowOutput = 64 << 10
@@ -47,6 +50,24 @@ type State struct {
 	CanStart       bool   `json:"canStart"`
 	DesiredState   string `json:"desiredState,omitempty"`
 	Error          string `json:"error,omitempty"`
+
+	// When somebody started the unit, in microseconds of the monotonic clock.
+	// Zero if systemd did, after a crash.
+	startedUsec int64
+}
+
+// Starting reports whether the unit was started less than window ago. Being
+// brought back after a crash is not a start.
+func (s State) Starting(window time.Duration) bool {
+	if !s.Active || s.startedUsec == 0 {
+		return false
+	}
+	var now unix.Timespec
+	if unix.ClockGettime(unix.CLOCK_MONOTONIC, &now) != nil {
+		return false
+	}
+	age := time.Duration(now.Nano()) - time.Duration(s.startedUsec)*time.Microsecond
+	return age >= 0 && age < window
 }
 
 // Controller invokes systemctl directly because there is one concrete
@@ -114,6 +135,7 @@ func (c Controller) Probe(
 	state.Active = state.ActiveState == "active" ||
 		state.ActiveState == "activating" || state.ActiveState == "reloading"
 	state.TargetMatch = state.Available && targetMatches(binding, target, properties)
+	state.startedUsec = startedByHand(properties)
 
 	if apiOnline && (!state.Active || !state.TargetMatch) {
 		state.Classification = "external"
@@ -146,7 +168,9 @@ func (c Controller) show(ctx context.Context, unit string) (map[string]string, e
 		"--user", "show", unit, "--no-pager",
 		"--property=LoadState", "--property=ActiveState",
 		"--property=UnitFileState", "--property=FragmentPath",
-		"--property=ExecStart", "--property=Environment").Output()
+		"--property=ExecStart", "--property=Environment",
+		"--property=SubState", "--property=NRestarts",
+		"--property=InactiveExitTimestampMonotonic").Output()
 	if err != nil {
 		return nil, err
 	}
@@ -161,6 +185,20 @@ func (c Controller) show(ctx context.Context, unit string) (map[string]string, e
 		}
 	}
 	return properties, nil
+}
+
+// startedByHand is zero while systemd restarts a crashed service: it waits in
+// auto-restart before it counts the restart, and a manual start clears the count.
+func startedByHand(properties map[string]string) int64 {
+	if properties["NRestarts"] != "0" ||
+		strings.HasPrefix(properties["SubState"], "auto-restart") {
+		return 0
+	}
+	started, err := strconv.ParseInt(properties["InactiveExitTimestampMonotonic"], 10, 64)
+	if err != nil {
+		return 0
+	}
+	return started
 }
 
 // NixOS links package user units into /etc/systemd/user, so systemd reports

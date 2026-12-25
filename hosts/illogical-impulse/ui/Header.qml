@@ -10,7 +10,6 @@ ColumnLayout {
     required property var style
     required property var controller
     readonly property var service: controller.service
-    readonly property bool fresh: service.online && service.connection.fresh
     readonly property bool canControl: service.canControlService === true
     spacing: 4
     RowLayout {
@@ -38,17 +37,19 @@ ColumnLayout {
                 spacing: 2
                 SharedWidgetCaption {
                     style: root.style
-                    text: root.service.deviceName(root.service.localDeviceId) || "This device"
+                    text: root.service.knownDeviceName || "This device"
                 }
                 SharedWidgetIdCopyButton {
                     id: ownId
                     controller: root.controller
                     style: root.style
-                    value: root.service.localDeviceId
+                    visible: value !== ""
+                    value: root.service.knownDeviceId
                     notice: "Device ID copied"
                 }
                 // Omarchy's chip names what the glyph copies.
                 SharedWidgetCaption {
+                    visible: ownId.visible
                     style: root.style
                     text: "device ID"
                     TapHandler {
@@ -91,9 +92,8 @@ ColumnLayout {
         objectName: "connection-error"
         style: root.style
         Layout.fillWidth: true
-        readonly property string error: Model.serviceError(root.service)
-        text: error || Model.connectionMessage(root.service)
-        tone: error ? "danger" : "muted"
+        text: Model.serviceError(root.service) || Model.connectionMessage(root.service)
+        tone: Model.connectionRole(root.service)
         visible: text !== ""
     }
     // Omarchy's passing notice, green, under the status.
@@ -108,21 +108,23 @@ ColumnLayout {
     SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
+        valueAlignment: Text.AlignRight
         label: "Folders"
-        value: String(root.service.folderCount)
+        value: root.service.online ? String(root.service.folderCount) : "—"
     }
     SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
+        valueAlignment: Text.AlignRight
         label: "Devices"
-        value: root.fresh ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "Connection unknown"
+        value: root.service.online ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "—"
     }
     SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
         objectName: "tracked-totals"
+        valueAlignment: Text.AlignRight
         label: "Tracked"
-        value: root.controller.tracked.files + " files · " + Model.bytes(root.controller.tracked.bytes)
-            + (root.fresh ? "" : " (last reported)")
+        value: root.service.online ? root.controller.tracked.files + " files · " + Model.bytes(root.controller.tracked.bytes) : "—"
     }
 }

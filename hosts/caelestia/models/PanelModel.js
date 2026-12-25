@@ -85,7 +85,7 @@ function syncInProgress(a) {
 function statusVariant(a) {
     if (!a || String(a.phase).indexOf("core-") === 0) return "notify";
     if (a.canControlService && a.lifecycle && a.lifecycle.active === false) return "pause";
-    if (!a.online) return a.phase === "discovering" || a.phase === "loading" ? "sync" : "notify";
+    if (!a.online) return ["discovering", "loading", "starting"].indexOf(a.phase) >= 0 ? "sync" : "notify";
     if (a.folderProblemCount > 0) return "notify";
     if (a.refreshing || syncInProgress(a)) return "sync";
     return "default";
@@ -259,15 +259,35 @@ function serviceStopped(service) {
         && !!service.lifecycle && service.lifecycle.active === false;
 }
 
+// Unknown until the core has reported once; a remote instance needs none here.
+function syncthingMissing(service) {
+    return !!service && !service.online && !!service.installation && service.installation.available === false;
+}
+
 function serviceError(service) {
     if (!service)
         return "";
-    return String(service.actionError || (!serviceStopped(service) ? service.lastError : "") || "");
+    return String(service.actionError || (!serviceStopped(service) && !syncthingMissing(service) ? service.lastError : "") || "");
+}
+
+// Omarchy's header colours: only the expected states are quiet.
+function connectionRole(service) {
+    return serviceError(service) ? "error" : syncthingMissing(service) ? "warning" : "muted";
+}
+
+// Omarchy's line in place of an empty folder list; "" while there are folders,
+// so filters and search that match nothing keep the list.
+function folderPlaceholder(service) {
+    if (service && (service.folders || []).length > 0)
+        return "";
+    return service && service.online ? "No folders configured." : "Folder status is unavailable.";
 }
 
 function connectionMessage(service) {
     if (!service)
         return "Starting Syncshell";
+    if (syncthingMissing(service))
+        return "Syncthing is not installed. Open More for help.";
     if (serviceStopped(service))
         return "Syncing stopped";
     return service.online ? "" : String(service.summaryText || "Syncthing unavailable");

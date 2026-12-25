@@ -12,6 +12,7 @@ ColumnLayout {
             style: root.style
             Layout.fillWidth: true
             visible: root.controller.service.folders.length === 0
+            muted: true
             text: root.controller.service.online ? "No folders configured." : "Folder status is unavailable."
         }
         SharedWidgetIconButton {
@@ -55,6 +56,8 @@ ColumnLayout {
     Loader {
         Layout.fillWidth: true
         active: root.controller.folder !== null
+        // An emptied Loader keeps its last size.
+        visible: active
         sourceComponent: BodyTabFoldersCard { style: root.style; controller: root.controller; folder: root.controller.folder }
     }
     // Omarchy's pending requests under the card.

@@ -37,6 +37,9 @@ Item {
     property string localQuery: ""
     readonly property string query: searchOwner ? searchOwner.view.search : localQuery
     readonly property var filtered: options.filter(o => Model.matchesOption(o, query))
+    // An open list does not outlive its field.
+    onVisibleChanged: if (!visible)
+        menu.close()
     function focusTrigger() {
         trigger.forceActiveFocus();
     }

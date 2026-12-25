@@ -90,10 +90,17 @@ FocusScope {
     // Omarchy starts keyboard navigation at the current tab's selector.
     function focusSelector() {
         var tab = controller.tab === "folders" ? foldersTab : devicesTab;
-        if (tab.visible)
-            tab.focusSelector();
-        else
-            forceActiveFocus();
+        if (!tab.visible || !tab.focusSelector())
+            focusPanel();
+    }
+
+    // The panel itself takes the shortcuts. Its scope would hand the focus on to
+    // whatever had it last, which may be hidden by now.
+    function focusPanel() {
+        keySink.forceActiveFocus();
+    }
+    Item {
+        id: keySink
     }
 
     function handleKey(event) {
@@ -142,6 +149,10 @@ FocusScope {
         if (sideOpen && controller.returnFocus && controller.returnFocus.mapToItem)
             triggerRowY = controller.returnFocus.mapToItem(root, 0, 0).y;
     }
+    // The list and the card go with the last folder, and the focus with them.
+    readonly property bool noFolders: foldersTab.empty
+    onNoFoldersChanged: if (noFolders && controller.tab === "folders" && !sideOpen)
+        Qt.callLater(restoreFocus)
     onConfirmingChanged: {
         claimKeyboard();
         Qt.callLater(restoreFocus);
@@ -160,10 +171,10 @@ FocusScope {
     Connections {
         target: root.controller
         function onFocusRequested(target) {
-            if (target && target.forceActiveFocus)
+            if (target && target.forceActiveFocus && target.visible)
                 target.forceActiveFocus();
             else
-                root.forceActiveFocus();
+                root.focusPanel();
         }
         function onDirectoryPickerRequested() {
             picker.open();
@@ -261,9 +272,11 @@ FocusScope {
                     }
                 }
                 // A stack sizes to the taller tab, so switching tabs keeps the
-                // panel height like Omarchy's.
+                // panel height like Omarchy's. The one line of an empty folder
+                // tab takes no room for the other tab's card.
                 StackLayout {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: currentIndex === 0 && foldersTab.empty ? foldersTab.implicitHeight : -1
                     currentIndex: root.controller.tab === "folders" ? 0 : 1
                     BodyTabFolders {
                         id: foldersTab
@@ -296,6 +309,7 @@ FocusScope {
                 onSettingsOpening: root.closePopout()
             }
             FooterShortcutHint {
+                service: root.controller.service
                 Layout.fillWidth: true
             }
             StyledText {

@@ -21,6 +21,7 @@ ColumnLayout {
         style: root.style
         leftAlign: true
         text: root.controller.more ? "Less" : "More"
+        trailingSymbol: root.controller.more ? "chevron-up" : "chevron-down"
         help: root.controller.more ? "Hide details" : "Show details"
         onClicked: root.controller.more = !root.controller.more
     }
@@ -86,11 +87,6 @@ ColumnLayout {
                 }
             }
         }
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 1
-            color: root.style.palette.border
-        }
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -98,11 +94,15 @@ ColumnLayout {
                 style: root.style
                 text: "Installation"
             }
+            SharedWidgetNativeSymbol {
+                style: root.style
+                name: "info"
+                tone: root.installation.available ? "success" : "warning"
+            }
             SharedWidgetDetailLine {
                 style: root.style
                 muted: false
-                tone: root.installation.available ? "foreground" : "warning"
-                text: root.installation.executablePath || "Syncthing executable not found"
+                text: root.installation.executablePath || "—"
                 elide: Text.ElideMiddle
                 tooltip: root.installation.available ? "Existing installation found: " + root.installation.executablePath : "Syncthing executable not found"
             }
@@ -119,9 +119,7 @@ ColumnLayout {
             style: root.style
             Layout.fillWidth: true
             visible: !root.installation.available
-            muted: false
-            tone: "warning"
-            text: "Install Syncthing with your package manager. Removal is manual."
+            text: "Install Syncthing with your package manager."
         }
         SharedWidgetCaption {
             style: root.style

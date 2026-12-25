@@ -19,6 +19,8 @@ Item {
     Accessible.description: enabled ? help : disabledReason || help
     property bool selected: false
     property bool leftAlign: false
+    // Drawn right after the word, as on Omarchy's More.
+    property string trailingSymbol: ""
     // A type role (secondary, caption) for compact rows; the family default otherwise.
     property string size: ""
     signal clicked(var source)
@@ -77,6 +79,7 @@ Item {
     }
     Binding { target: root.item; property: "accessibleLabel"; value: root.accessibleLabel }
     Binding { target: root.item; property: "leftAlign"; value: root.leftAlign; when: !root.iconOnly }
+    Binding { target: root.item; property: "trailingSymbol"; value: root.trailingSymbol; when: !root.iconOnly }
     Binding { target: root.item; property: "pixelSize"; value: root.style.fontSize(root.size); when: !root.iconOnly && root.size !== "" }
     Connections {
         target: root.item

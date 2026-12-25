@@ -31,7 +31,7 @@ Column {
     Row {
         spacing: Style.space(6)
 
-        Button {
+        SharedWidgetTextButton {
             id: webUiButton
             text: "Web UI"
             height: Style.spacing.controlHeight
@@ -41,7 +41,7 @@ Column {
             fontSize: Style.font.body
             horizontalPadding: Style.space(6)
             verticalPadding: Style.space(4)
-            enabled: root.controller.syncthing !== null && root.controller.syncthing.online
+            canActivate: root.controller.syncthing !== null && root.controller.syncthing.online
             hasCursor: root.keyboardCursor === webUiButton
             onHovered: function (hovered) {
                 if (hovered)

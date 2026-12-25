@@ -39,7 +39,9 @@ function Header.render(controller, compact)
     local connection = s.connection or {}
     local total = Model.totals(s)
     local variant = Model.indicator(s, controller.status)
-    local canToggle = Model.lifecycleAvailable(lifecycle)
+    local missing = not connection.online and Model.syncthingMissing(controller.status, s)
+    -- Its service file can outlive the program: then there is nothing to switch.
+    local canToggle = not missing and Model.lifecycleAvailable(lifecycle)
     local managedStop = canToggle and lifecycle.active ~= true
     local title = {
         ui.image({ path = Palette.statusIcon(controller.host, variant), width = Ui.heroIcon, height = Ui.heroIcon,
@@ -79,11 +81,11 @@ function Header.render(controller, compact)
     -- Omarchy keeps warnings, errors and notices directly under the name, above
     -- the counts; folder error details live in More.
     -- A deliberate stop reports no connection problem.
-    local missing = not connection.online and Model.syncthingMissing(controller.status, s)
     local warning
-    if missing then warning = "Syncthing is not installed. Open More for installation help."
+    if missing then warning = "Syncthing is not installed. Open More for help."
     elseif not controller.status.ready and not controller.status.error then warning = "Starting native core"
     elseif managedStop then warning = "Syncing stopped"
+    elseif connection.phase == "starting" then warning = "Syncthing is starting"
     elseif truncated(s.truncation) then warning = "Some Syncthing items exceed panel limits; use the Web UI for the hidden entries"
     elseif lifecycle.canControl then
         local decision = Model.driftDecision(controller.host.getConfig("serviceState"), lifecycle)
@@ -91,7 +93,7 @@ function Header.render(controller, compact)
     end
     if warning then
         -- Omarchy dims the expected states and keeps warning color for real ones.
-        local quiet = managedStop or warning == "Starting native core"
+        local quiet = managedStop or connection.phase == "starting" or warning == "Starting native core"
         table.insert(children, ui.label({ text = warning, color = quiet and "on_surface_variant" or Palette.roles.warning, fontSize = Ui.bodySmall, maxLines = 0 }))
     end
     local actionRunning = string.sub(controller.status.busyAction or "", 1, 10) == "lifecycle."
@@ -107,10 +109,12 @@ function Header.render(controller, compact)
     -- Omarchy sets status rows off from the counts.
     if #children > 1 and not compact then table.insert(children, ui.box({ height = 2, fill = "#00000000" })) end
     if not compact then
-        table.insert(children, InfoPair.render("Folders", counts.folders or 0))
-        table.insert(children, InfoPair.render("Devices", tostring(counts.connectedDevices or 0)
-            .. " of " .. tostring(counts.devices or 0) .. " connected"))
-        table.insert(children, InfoPair.render("Tracked", Model.count(total.files) .. " files · " .. Model.bytes(total.bytes)))
+        -- Zeros would claim that nothing is set up.
+        local known = connection.online == true
+        table.insert(children, InfoPair.render("Folders", known and tostring(counts.folders or 0) or "—"))
+        table.insert(children, InfoPair.render("Devices", known and (tostring(counts.connectedDevices or 0)
+            .. " of " .. tostring(counts.devices or 0) .. " connected") or "—"))
+        table.insert(children, InfoPair.render("Tracked", known and (Model.count(total.files) .. " files · " .. Model.bytes(total.bytes)) or "—"))
     end
     return ui.column({ gap = 4 }, children)
 end

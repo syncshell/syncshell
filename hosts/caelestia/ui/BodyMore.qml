@@ -69,11 +69,6 @@ ColumnLayout {
             }
         }
     }
-    StyledRect {
-        Layout.fillWidth: true
-        implicitHeight: 1
-        color: Colours.palette.m3outlineVariant
-    }
     RowLayout {
         Layout.fillWidth: true
         spacing: Tokens.spacing.small
@@ -107,8 +102,7 @@ ColumnLayout {
     SharedWidgetCaption {
         Layout.fillWidth: true
         visible: !root.installation.available
-        text: "Install Syncthing with your distribution's package manager, then refresh."
-        color: Model.statusColour(Colours.palette, "warning")
+        text: "Install Syncthing with your package manager."
         wrapMode: Text.Wrap
     }
     SharedWidgetCaption {
