@@ -83,6 +83,15 @@ test("the view options lie over the list, with checkboxes and radio buttons", ()
   assert.match(list, /visible: root\.filtered\.length < root\.totalCount/);
 });
 
+test("the panel starts on a whole pixel, whatever its height and icon", () => {
+  for (const height of [617, 618, 618.4, 2000])
+    for (const center of [30, 300.5, 401, 700.25]) {
+      const page = model.geometry(400, height, 1100, 900, center, 12), top = page.center - page.height / 2;
+      assert.ok(Math.abs(top - Math.round(top)) < 1e-9, `${height} at ${center}: ${top}`);
+      assert.ok(top >= 0 && top + page.height <= 876);
+    }
+});
+
 test("every tab is as high as its own content", () => {
   const panel = ui("SyncshellPanelPopup");
   assert.match(panel, /implicitHeight: folders \? folderPage\.implicitHeight : devicePage\.implicitHeight/);

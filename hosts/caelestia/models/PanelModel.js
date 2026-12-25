@@ -125,9 +125,11 @@ function remoteShareDescription(state) {
 // One page at a time, main panel or form, as Caelestia's own popouts switch
 // pages; the host anchors its center and morphs to its height.
 function geometry(width, height, availableWidth, availableHeight, center, padding) {
-    var maxHeight = Math.max(1, availableHeight - padding * 2);
+    var maxHeight = Math.max(1, Math.floor(availableHeight - padding * 2));
     var h = Math.min(height, maxHeight);
-    var top = Math.max(0, Math.min(center - h / 2, maxHeight - h));
+    // On a whole pixel: between two, the font rounds some rows up and others
+    // down, and their signs sit a pixel off in their buttons.
+    var top = Math.max(0, Math.min(Math.round(center - h / 2), Math.floor(maxHeight - h)));
     return { width: Math.min(availableWidth - padding * 2, width), height: h, center: top + h / 2 };
 }
 function fileUrl(path) { return "file://" + String(path).split("/").map(encodeURIComponent).join("/"); }
