@@ -120,3 +120,11 @@ test("cards name their kind and the header's words stand on one line", () => {
   // Low rows drop their padding, so the panel actions name their height.
   assert.equal(ui("FooterActions").match(/Layout\.preferredHeight: root\.style\.smallControlHeight/g).length, 2);
 });
+
+test("a state explains itself above its dot, not anywhere in the row", () => {
+  for (const [family, tip] of [["ii", "PopupToolTip"], ["waffle", "WPopupToolTip"]]) {
+    const row = ui(`${family}/NativeChoice`);
+    assert.match(row, new RegExp(`width: 15\\s+height: 15\\s+HoverHandler {\\s+id: dotHover[^]*\\s${tip} {[^]*?extraVisibleCondition: dotHover\\.hovered`));
+    assert.match(row, /visible: root\.hovered && text !== "" && !root\.dot/);
+  }
+});

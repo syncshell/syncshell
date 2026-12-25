@@ -61,6 +61,22 @@ WChoiceButton {
             implicitHeight: 7
             radius: 3.5
             color: root.statusColor
+            // The dot alone is too small to hit.
+            Item {
+                objectName: "status-target"
+                anchors.centerIn: parent
+                width: 15
+                height: 15
+                HoverHandler {
+                    id: dotHover
+                }
+                // A window of its own, as on the bar's tray icons: the dot is
+                // too close to the panel's edge for a tip inside to be centred.
+                WPopupToolTip {
+                    text: root.help
+                    extraVisibleCondition: dotHover.hovered && root.help !== ""
+                }
+            }
         }
     }
     Rectangle {
@@ -73,6 +89,7 @@ WChoiceButton {
     }
     NativeToolTip {
         text: root.help
-        visible: root.hovered && text !== ""
+        // A state explains itself at its dot.
+        visible: root.hovered && text !== "" && !root.dot
     }
 }
