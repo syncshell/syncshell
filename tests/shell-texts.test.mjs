@@ -71,6 +71,18 @@ test("noctalia: a service that was just started is no error", () => {
   assert.match(read("hosts/noctalia/ui/Header.luau"), /local quiet = .*connection\.phase == "starting"/);
 });
 
+const missing = { connection: { phase: "error", online: false,
+  error: { message: "could not connect to Syncthing" } }, installation: { available: false },
+  lifecycle: { targetMatch: false, canControl: false, canStart: false, active: false } };
+const openMore = "Syncthing is not installed. Open More for installation help.";
+test("a missing Syncthing is named at the top of every panel", () => {
+  // Omarchy can install it from there.
+  assert.equal(omarchy(missing).text, "Syncthing is not installed. Open More to install it.");
+  for (const host of ["dux-shell", "caelestia", "illogical-impulse"])
+    assert.equal(shells[host](missing).text, openMore, host);
+  assert.equal(one(read("hosts/noctalia/ui/Header.luau"), /if missing then warning = "([^"]+)"/), openMore);
+});
+
 test("a start that failed is still an error everywhere", () => {
   const failed = { ...starting, connection: { phase: "error", online: false,
     error: { message: "could not connect to Syncthing" } } };

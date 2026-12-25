@@ -288,11 +288,18 @@ function serviceStopped(service) {
         && !!service.lifecycle && service.lifecycle.active === false;
 }
 
+// Unknown until the core has reported once; a remote instance needs none here.
+function syncthingMissing(service) {
+    return !!service && !service.online && !!service.installation && service.installation.available === false;
+}
+
 function serviceError(service) {
-    return String(service.actionError || (!serviceStopped(service) ? service.lastError : "") || "");
+    return String(service.actionError || (!serviceStopped(service) && !syncthingMissing(service) ? service.lastError : "") || "");
 }
 
 function connectionMessage(service) {
+    if (syncthingMissing(service))
+        return "Syncthing is not installed. Open More for installation help.";
     if (serviceStopped(service))
         return "Syncing stopped";
     return service.online ? "" : String(service.summaryText || "Syncthing unavailable");
