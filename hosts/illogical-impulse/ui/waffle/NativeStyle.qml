@@ -3,6 +3,8 @@ import qs.modules.waffle.looks
 
 QtObject {
     readonly property string family: "waffle"
+    // The order of the answers in the family's own dialogs.
+    readonly property bool actionLeft: true
     readonly property color background: Looks.colors.bgPanelFooterBackground
     readonly property color surface: Looks.colors.bgPanelBody
     readonly property color foreground: Looks.colors.fg

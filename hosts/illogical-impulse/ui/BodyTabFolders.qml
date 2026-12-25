@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../models/PanelModel.js" as Model
 
 ColumnLayout {
     id: root
@@ -48,8 +49,7 @@ ColumnLayout {
                 root.controller.rememberTrigger(source);
                 var folder = root.controller.folder;
                 root.controller.ask(folder.paused ? "folder.resume" : "folder.pause", {folderId: folder.id},
-                    (folder.paused ? "Link" : "Unlink") + " folder: " + (folder.label || folder.id) + " (folder ID: " + folder.id + ")?",
-                    folder.paused ? "Syncthing will resume synchronization for this folder." : "Syncthing will pause synchronization. Its configuration and local files remain.");
+                    {name: Model.listName(folder, root.controller.service.folders), id: folder.id});
             }
         }
     }

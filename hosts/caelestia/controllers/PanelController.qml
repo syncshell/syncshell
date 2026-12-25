@@ -217,24 +217,15 @@ QtObject {
         error = "";
         restoreFocus("formTrigger");
     }
-    // Omarchy asks Yes/No with a destructive Yes unless labels say otherwise.
-    function confirm(action, args, title, detail, labels) {
+    // `about` names what the question is about, see Model.question.
+    function confirm(action, args, about) {
         if (busy || view.confirmation)
             return;
-        var choice = labels || {};
         update({
-            confirmation: {
+            confirmation: Object.assign(Model.question(action, about || {}), {
                 action: action,
-                args: Model.clone(args),
-                title: title,
-                detail: detail,
-                confirm: choice.confirm || "Yes",
-                cancel: choice.cancel || "No",
-                // As Dux: relinking and service changes are not destructive.
-                destructive: choice.destructive !== undefined ? choice.destructive !== false
-                    : !(action === "folder.resume" || String(action).indexOf("lifecycle.") === 0),
-                styled: choice.styled === true
-            }
+                args: Model.clone(args)
+            })
         });
         restoreFocus("cancel");
     }
@@ -323,18 +314,12 @@ QtObject {
     function requestFolderLinkChange() {
         if (!folder)
             return;
-        if (folder.paused)
-            confirm("folder.resume", {
-                folderId: folder.id
-            }, Model.folderPrompt("Link", Model.label(folder), folder.id), "Syncthing will resume synchronization for this folder.", {
-                styled: true
-            });
-        else
-            confirm("folder.pause", {
-                folderId: folder.id
-            }, Model.folderPrompt("Unlink", Model.label(folder), folder.id), "Syncthing will pause synchronization. Its configuration and local files remain.", {
-                styled: true
-            });
+        confirm(folder.paused ? "folder.resume" : "folder.pause", {
+            folderId: folder.id
+        }, {
+            name: Model.label(folder),
+            id: folder.id
+        });
     }
     function acceptConfirmation() {
         var c = view.confirmation;
@@ -432,10 +417,8 @@ QtObject {
                 root.update({
                     confirmation: null
                 });
-                root.confirm(action, frozen, "Create directory?", "Create " + frozen.path + " and add it to Syncthing?", {
-                    confirm: "Create and add",
-                    cancel: "Cancel",
-                    destructive: false
+                root.confirm(action, frozen, {
+                    path: frozen.path
                 });
             } else {
                 // Omarchy's dialog closes on an answer; the error shows in the header.

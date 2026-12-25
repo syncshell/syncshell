@@ -66,11 +66,9 @@ ColumnLayout {
                 root.controller.rememberTrigger(source);
                 if (root.folders)
                     root.controller.ask("folder.dismiss-pending", {folderId: root.offer.folderId, pendingDeviceId: root.offer.deviceId},
-                        "Reject folder request for " + (root.offer.label || root.offer.folderId) + " (by " + root.service.deviceName(root.offer.deviceId) + ")?",
-                        "The folder is not added, and this device will not offer it again.");
+                        {name: root.offer.label || root.offer.folderId, by: root.service.deviceName(root.offer.deviceId)});
                 else
-                    root.controller.ask("device.dismiss-pending", {deviceId: root.device.id},
-                        "Dismiss pending request from " + (root.device.name || root.device.id) + "?", "It can reappear if the device connects again.");
+                    root.controller.ask("device.dismiss-pending", {deviceId: root.device.id}, {name: root.device.name, id: root.device.id});
             }
         }
     }

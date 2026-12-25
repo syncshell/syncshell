@@ -18,6 +18,20 @@ RippleButton {
     property bool leftAlign: false
     property string accessibleLabel: label
     property bool selected: false
+    property bool tonal: false
+    property bool onAccent: toggled
+    Binding on colBackground {
+        when: root.tonal
+        value: Appearance.colors.colSecondaryContainer
+    }
+    Binding on colBackgroundHover {
+        when: root.tonal
+        value: Appearance.colors.colSecondaryContainerHover
+    }
+    Binding on colRipple {
+        when: root.tonal
+        value: Appearance.colors.colSecondaryContainerActive
+    }
     property string help: ""
     signal activated
     signal alternate
@@ -33,6 +47,11 @@ RippleButton {
     Keys.onPressed: event => {
         if (event.isAutoRepeat)
             event.accepted = true;
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            // Qt leaves Enter to the desktop theme, which may not have it.
+            event.accepted = true;
+            root.click();
+        }
     }
     Keys.onReleased: event => {
         if (event.isAutoRepeat)
@@ -67,7 +86,7 @@ RippleButton {
         StyledText {
             Layout.fillWidth: root.trailingSymbol === ""
             font.pixelSize: root.pixelSize
-            color: root.toggled ? Appearance.colors.colOnPrimary : root.contentColor
+            color: root.toggled && root.enabled ? Appearance.colors.colOnPrimary : root.contentColor
             text: root.label
             textFormat: Text.PlainText
             horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter
@@ -86,10 +105,11 @@ RippleButton {
     }
     Rectangle {
         anchors.fill: parent
-        anchors.margins: 1
+        // On the accent itself a frame of that color would not show.
+        anchors.margins: root.onAccent ? 4 : 1
         color: "transparent"
         border.width: root.activeFocus ? 2 : 0
-        border.color: Appearance.colors.colPrimary
+        border.color: root.onAccent ? Appearance.colors.colOnPrimary : Appearance.colors.colPrimary
         radius: root.buttonRadius
     }
     NativeToolTip {

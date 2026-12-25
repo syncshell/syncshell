@@ -5,34 +5,46 @@ ColumnLayout {
     id: root
     required property var style
     required property var controller
+    spacing: style.spacing
     SharedWidgetNativeText {
         style: root.style
         Layout.fillWidth: true
+        format: Text.StyledText
         text: root.controller.confirmation ? root.controller.confirmation.title : ""
     }
     SharedWidgetNativeText {
         style: root.style
         Layout.fillWidth: true
+        // About an empty line: the question has no title above it.
+        Layout.topMargin: root.style.spacing
         text: root.controller.confirmation ? root.controller.confirmation.detail : ""
     }
+    // The safe answer is preselected. No red: no question deletes a file.
     RowLayout {
+        Layout.fillWidth: true
+        Layout.topMargin: root.style.spacing
+        spacing: root.style.spacing
+        uniformCellSizes: true
+        layoutDirection: root.style.actionLeft ? Qt.LeftToRight : Qt.RightToLeft
         SharedWidgetTextButton {
-            id: cancel
-            objectName: "confirmation-cancel"
-            style: root.style
-            text: root.controller.confirmation ? root.controller.confirmation.presentation.cancel || "No" : "No"
-            enabled: !root.controller.pending
-            onClicked: root.controller.cancelConfirmation()
-        }
-        SharedWidgetTextButton {
-            style: root.style
             objectName: "confirmation-submit"
-            text: root.controller.confirmation ? root.controller.confirmation.presentation.label : "Confirm"
-            busyText: root.controller.confirmation ? root.controller.confirmation.presentation.busy : "Applying"
-            tone: root.controller.confirmation && root.controller.confirmation.presentation.destructive ? "danger" : "foreground"
+            Layout.fillWidth: true
+            style: root.style
+            fill: "accent"
+            text: root.controller.confirmation ? root.controller.confirmation.confirm : ""
             enabled: !root.controller.blocked
             busy: root.controller.pending
             onClicked: root.controller.confirm(false)
+        }
+        SharedWidgetTextButton {
+            id: cancel
+            objectName: "confirmation-cancel"
+            Layout.fillWidth: true
+            style: root.style
+            fill: "tonal"
+            text: root.controller.confirmation ? root.controller.confirmation.cancel : ""
+            enabled: !root.controller.pending
+            onClicked: root.controller.cancelConfirmation()
         }
     }
     Component.onCompleted: Qt.callLater(cancel.focusControl)

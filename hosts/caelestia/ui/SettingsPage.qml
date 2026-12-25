@@ -173,7 +173,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 caption: enabledNow ? "Disable autostart" : "Enable autostart"
                 disabled: root.controller.busy || !root.owner.adapter.canControlService
-                onClicked: root.controller.confirm(enabledNow ? "lifecycle.disable" : "lifecycle.enable", {}, (enabledNow ? "Disable service autostart" : "Enable service autostart") + "?", "Change startup for the verified user service.")
+                onClicked: root.controller.confirm(enabledNow ? "lifecycle.disable" : "lifecycle.enable", {})
             }
         }
         StyledText {
@@ -249,7 +249,7 @@ ColumnLayout {
             caption: "Restore Syncthing's default Web UI"
             help: "Removes the Web UI themes Syncshell added"
             busy: root.controller.busy
-            onClicked: root.controller.confirm("webui.remove-profile", {}, "Restore Syncthing's default Web UI?", "Removes the Web UI themes Syncshell added. Do this before uninstalling the plugin.")
+            onClicked: root.controller.confirm("webui.remove-profile", {})
         }
     }
     // Text fields with their title floating in the border.

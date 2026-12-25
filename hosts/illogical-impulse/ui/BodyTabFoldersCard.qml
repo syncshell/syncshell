@@ -38,10 +38,7 @@ SharedWidgetCard {
         }
         controller.rememberTrigger(source);
         controller.ask("folder.forget", {folderId: folder.id},
-            "Forget folder: " + (folder.label || folder.id) + " (folder ID: " + folder.id + ")?",
-            "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
-            + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "")
-            + "Rejoining the same remote folder requires this exact Folder ID.");
+            {name: Model.listName(folder, controller.service.folders), id: folder.id, marker: folder.markerName});
     }
 
     BodyTabFoldersCardActivity {

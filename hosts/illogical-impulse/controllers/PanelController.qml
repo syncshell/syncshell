@@ -28,7 +28,7 @@ QtObject {
     property var draft: ({})
     property var originalShareIds: []
     property var confirmation: null
-    property bool confirmationVisible: false
+    readonly property bool confirmationVisible: confirmation !== null
     property var submitted: null
     property string copiedId: ""
     property Timer copyTimer: Timer {
@@ -218,7 +218,6 @@ QtObject {
 
     function reopen() {
         formVisible = view !== "";
-        confirmationVisible = confirmation !== null;
         focusRequested(confirmation ? "cancel-confirm" : view ? "first-field" : "panel");
     }
 
@@ -228,8 +227,7 @@ QtObject {
         } else if (selector) {
             closeSelector();
         } else if (confirmationVisible) {
-            confirmationVisible = false;
-            restoreTrigger();
+            cancelConfirmation();
         } else if (formVisible) {
             formVisible = false;
             restoreTrigger();
@@ -242,18 +240,15 @@ QtObject {
         sort = "name";
     }
 
-    function ask(action, args, title, detail) {
+    // `about` names what the question is about, see Model.question.
+    function ask(action, args, about) {
         if (pending || confirmation || service.busy)
             return false;
-        confirmation = {
+        confirmation = Object.assign(Model.question(action, about || {}), {
             action: action,
             args: Model.clone(args),
-            title: title,
-            detail: detail || "",
-            presentation: ActionModel.actionDescription(action, args, targetLabel(args)),
             generation: (action === "folder.add-existing" || action === "device.remove-folder-shares") ? draftGeneration : -1
-        };
-        confirmationVisible = true;
+        });
         focusRequested("cancel-confirm");
         return true;
     }
@@ -262,7 +257,6 @@ QtObject {
         if (pending)
             return;
         confirmation = null;
-        confirmationVisible = false;
         restoreTrigger();
     }
 
@@ -273,7 +267,6 @@ QtObject {
         if (!execute(value.action, value.args, value.generation))
             return false;
         confirmation = null;
-        confirmationVisible = false;
         return true;
     }
 
@@ -297,7 +290,7 @@ QtObject {
         case "device.dismiss-pending": return service.dismissPendingDevice(a.deviceId, name);
         case "webui.remove-profile": return service.removeWebProfile();
         }
-        return service.runAction(action, a, ActionModel.actionDescription(action, a, targetLabel(a)).success, a.folderId || a.deviceId || "");
+        return service.runAction(action, a, ActionModel.successText(action, a, targetLabel(a)), a.folderId || a.deviceId || "");
     }
 
     function execute(action, args, generation) {
@@ -353,7 +346,7 @@ QtObject {
             if (action === "folder.add-existing" && failure && failure.code === "path_missing" && !completed.args.createDirectory) {
                 let args = Model.clone(completed.args);
                 args.createDirectory = true;
-                ask(action, args, "Create directory?", "Create " + args.path + " and add it to Syncthing?");
+                ask(action, args, {path: args.path});
             }
             return;
         }

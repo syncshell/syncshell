@@ -253,7 +253,10 @@ FocusScope {
                                 root.controller.confirm("device.remove", {
                                     deviceId: root.controller.device.id,
                                     deviceName: root.controller.device.name || ""
-                                }, "Remove " + Model.label(root.controller.device) + " from this device?", "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged.");
+                                }, {
+                                    name: root.controller.device.name,
+                                    id: root.controller.device.id
+                                });
                         }
                     }
                 }
