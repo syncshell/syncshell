@@ -32,7 +32,7 @@ function Devices.render(controller)
     end, online and not busy, nil, "Add device"))
     -- Omarchy keeps the remove button, disabled, with nothing to remove.
     if #devices > 0 then
-        table.insert(toolbar, IconButton.render("Shared folders", "folder-filled", function()
+        table.insert(toolbar, IconButton.render("Shared folders", "folders", function()
             controller:openForm("deviceFolders", device)
         end, device ~= nil and not busy, nil, "View folder shared\nwith selected device"))
     end

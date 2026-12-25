@@ -59,7 +59,7 @@ function BodyPendingRequests.render(controller)
         ui.row({ gap = 6, align = "start" }, {
             ui.column({ flexGrow = 1, minWidth = 0 }, {
                 Dropdown.render(controller, v, "invitation-" .. v.section, "Pending request", rows, selected.id,
-                    function(id) v.invitationSelected[v.section] = id end, { placeholder = "Find a request...", help = selected.help }),
+                    function(id) v.invitationSelected[v.section] = id end, { help = selected.help }),
             }),
             IconButton.render("Accept", "check", function()
                 if devices then controller:openForm("acceptDevice", selected.device)

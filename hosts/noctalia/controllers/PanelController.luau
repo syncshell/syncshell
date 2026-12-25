@@ -3,6 +3,8 @@ local Form = require("../models/FormModel.luau")
 local Actions = require("../models/ActionModel.luau")
 local Model = require("../models/PanelModel.luau")
 local Controller = {}
+-- Both answers can arrive within milliseconds, too fast to be seen.
+local feedbackMs = 1500
 Controller.__index = Controller
 
 function Controller.new(host, changed)
@@ -26,7 +28,8 @@ end
 
 function Controller:needsTicks()
     local connection = self.snapshot.connection or {}
-    return self.view.noticeUntil ~= nil or self.view.linkedUntil ~= nil or self.view.refreshUntil ~= nil
+    return self.view.noticeUntil ~= nil or self.view.linkedUntil ~= nil
+        or self.view.refreshUntil ~= nil or self.view.rescanUntil ~= nil
 end
 
 -- Omarchy steps the activity dots every 500 ms; the second tick is too slow,
@@ -51,12 +54,10 @@ function Controller:tick()
         changed = true
     end
     if v.linkedUntil and now >= v.linkedUntil then v.recentlyLinked, v.linkedUntil = nil, nil; changed = true end
+    if v.rescanUntil and now >= v.rescanUntil then v.rescanUntil = nil; changed = true end
     if v.refreshUntil and now >= v.refreshUntil then
         v.refreshUntil = nil; changed = true
-        if v.refreshSucceeded then
-            v.refreshSucceeded = false
-            self:notice("Syncthing status refreshed", "success")
-        end
+        self:finishRefresh()
     end
     if changed then self:save() end
 end
@@ -105,7 +106,8 @@ function Controller:setResults(results)
                 -- As in Omarchy, a failed bridge still opens the plain address.
                 self:openExternal((self.snapshot.webUi or {}).url or "")
             elseif pending.requestType == "refresh" or pending.action == "folder.recheck-errors" then
-                if result.ok then self.view.refreshSucceeded = true
+                -- The answer may come before or after the feedback time.
+                if result.ok then self.view.refreshSucceeded = true; self:finishRefresh()
                 else self:notice(result.error or "Could not recheck Syncthing errors", "error") end
             elseif pending.action == "folder.suggest-id" then
                 local form = self.view.form
@@ -159,8 +161,14 @@ function Controller:refreshing()
         or (self.view.refreshUntil or 0) > self.host.nowMs()
 end
 
+function Controller:finishRefresh()
+    if not self.view.refreshSucceeded or self:refreshing() then return end
+    self.view.refreshSucceeded = false
+    self:notice("Syncthing status refreshed", "success")
+end
+
 function Controller:refresh()
-    self.view.refreshUntil = self.host.nowMs() + 1500
+    self.view.refreshUntil = self.host.nowMs() + feedbackMs
     self.view.refreshSucceeded = false
     -- Pressing refresh clears a shown error, as in Omarchy.
     if self.view.noticeKind == "error" or self.view.noticeKind == "uncertain" then self:notice("", nil) end
@@ -222,8 +230,13 @@ function Controller:canRescan()
 end
 
 function Controller:rescanAll()
-    if self:canRescan() then return self:send("folder.rescan-all", {}) end
-    return false
+    if not self:canRescan() then return false end
+    self.view.rescanUntil = self.host.nowMs() + feedbackMs
+    return self:send("folder.rescan-all", {})
+end
+
+function Controller:rescanAllShown()
+    return (self:rescanState() or {}).action == "folder.rescan-all" or (self.view.rescanUntil or 0) > self.host.nowMs()
 end
 
 -- Whatever is on screen with Omarchy's spinning or pulsing busy icon.
@@ -231,7 +244,7 @@ local animatedActions = { ["folder.pause"] = true, ["folder.resume"] = true, ["d
 
 function Controller:animating()
     local pending = self.view.pending
-    return self:rescanState() ~= nil or self:refreshing() or (pending ~= nil and animatedActions[pending.action] == true)
+    return self:rescanState() ~= nil or self:rescanAllShown() or self:refreshing() or (pending ~= nil and animatedActions[pending.action] == true)
 end
 
 function Controller:actionKey(action)

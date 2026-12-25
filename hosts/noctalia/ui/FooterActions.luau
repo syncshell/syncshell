@@ -22,12 +22,12 @@ function FooterActions.render(controller, enabled)
     return ui.column({ key = "footer-actions", gap = 8 }, {
         ui.row({ gap = 6 }, {
             action(controller:actionKey("webui"), controller:actionLabel("webui.open", "Web UI"), nil, function() controller:openWebUi() end,
-                (controller.snapshot.connection or {}).online == true, "Open the Syncthing Web UI"),
+                (controller.snapshot.connection or {}).online == true, nil),
             action("TUI", "TUI", nil, nil, false, "To be added soon."),
             action("GUI", "GUI", nil, nil, false, "To be added soon."),
         }),
         ui.row({ gap = 6 }, {
-            (controller:rescanState() or {}).action == "folder.rescan-all"
+            controller:rescanAllShown()
                 and busy(controller:actionKey("rescan-all"), "Rescanning...", BusyIcon.spin(controller, "rescan", Palette.roles.warning, "rotate-clockwise"),
                     "Rescan all folders for local changes.")
                 or action(controller:actionKey("rescan-all"), "Rescan all folders", "rotate-clockwise",

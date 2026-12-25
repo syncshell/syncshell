@@ -2,7 +2,6 @@ local Palette = require("../controllers/ThemePaletteController.luau")
 local Ui = require("./UiConstants.luau")
 local Caption = require("./SharedWidgetCaption.luau")
 local Dropdown = require("./SharedWidgetDropdown.luau")
-local Layout = require("./SharedWidgetLayout.luau")
 local Checkbox = require("./SharedWidgetCheckbox.luau")
 local Model = require("../models/PanelModel.luau")
 local MultiSelect = {}
@@ -62,7 +61,8 @@ function MultiSelect.render(controller, form, rows, help, options)
         controller:save(); return true
     end
     if help then table.insert(children, Caption.hint(help)) end
-    table.insert(children, ui.input({ key = "share-search-" .. tostring(form.token) .. "-" .. key .. "-" .. tostring(form.opens or 0),
+    local popup = {}
+    table.insert(popup, ui.input({ key = "share-search-" .. tostring(form.token) .. "-" .. key .. "-" .. tostring(form.opens or 0),
         value = query, focus = true, height = Ui.control, fontSize = Ui.body, placeholder = options.placeholder or "Find a device...",
         onChange = function(text) form.queries[key], form.shareCursors[key] = text, nil; controller:save() end,
         onSubmit = toggle }))
@@ -74,12 +74,12 @@ function MultiSelect.render(controller, form, rows, help, options)
             or (not row.path and "Will receive a folder share offer") or nil
         table.insert(list, Checkbox.render("share-" .. row.id, rowName(row), form.selected[row.id] == true, function()
             form.selected[row.id] = not form.selected[row.id]; controller:save()
-        end, not controller:busy(), row.path and (row.path .. " | " .. row.id) or row.id, false, description))
+        end, not controller:busy(), nil, false, description))
     end
-    if #matches == 0 then table.insert(list, Caption.hint(#rows == 0 and "No available items" or "No matching items")) end
-    table.insert(children, ui.column({ key = "share-results-" .. key, gap = 2 }, list))
+    if #matches == 0 then table.insert(list, Caption.hint("No options")) end
+    table.insert(popup, ui.column({ key = "share-results-" .. key, gap = 2 }, list))
     if #matches > pageSize then
-        table.insert(children, ui.row({ gap = 6, align = "center" }, {
+        table.insert(popup, ui.row({ gap = 6, align = "center" }, {
             ui.button({ key = "Previous", glyph = "chevron-left", text = "", variant = "ghost", height = Ui.control, enabled = first > 1, tooltip = "Previous page",
                 onClick = function() form.shareCursors[key] = matches[math.max(1, first - pageSize)].row.id; controller:save() end }),
             ui.label({ text = tostring(first) .. "-" .. tostring(math.min(first + pageSize - 1, #matches)) .. " of " .. tostring(#matches),
@@ -88,7 +88,8 @@ function MultiSelect.render(controller, form, rows, help, options)
                 onClick = function() form.shareCursors[key] = matches[first + pageSize].row.id; controller:save() end }),
         }))
     end
-    return Layout.column({ gap = 4 }, children)
+    table.insert(children, Dropdown.surface("share-list-" .. key, popup))
+    return ui.column({ gap = 4 }, children)
 end
 
 return MultiSelect

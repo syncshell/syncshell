@@ -26,7 +26,9 @@ local function installationHelp(controller)
     local row = ui.row({ gap = 8, align = "center" }, {
         Caption.render("INSTALLATION"),
         ui.row({ tooltip = summary }, { ui.glyph({ name = "info-circle", size = Ui.title, color = (connection.online or not Model.syncthingMissing(controller.status, controller.snapshot)) and Palette.roles.success or Palette.roles.warning }) }),
-        ui.label({ text = Model.shortPath(installation.executablePath or "—", 36), fontSize = Ui.bodySmall, maxLines = 1, flexGrow = 1 }),
+        ui.row({ flexGrow = 1, minWidth = 0, tooltip = installation.executablePath }, {
+            ui.label({ text = Model.shortPath(installation.executablePath or "—", 36), fontSize = Ui.bodySmall, maxLines = 1, flexGrow = 1 }),
+        }),
         IconButton.render("Installation help", "question-mark", function() controller:openDocumentation("installation") end, true, nil,
             "Open Syncthing installation\nand removal documentation", Ui.control),
     })
