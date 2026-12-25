@@ -135,13 +135,20 @@ test("a service that was stopped on purpose is quiet everywhere", () => {
     assert.deepEqual(say(stopped), { text: "Syncing stopped", role: "muted" });
 });
 
-test("refresh is off in every shell until Syncthing is connected", () => {
-  const usable = {
+// Native Omarchy buttons ignore clicks without looking off; the shared one greys.
+const footer = { "Web UI": {
+    omarchy: /SharedWidgetTextButton {\s+id: webUiButton\s+text: "Web UI"[^]*?canActivate: (.+)/,
+    "dux-shell": /text: "Web UI"[^]*?enabled: (.+)/,
+    caelestia: /caption: "Web UI"[^]*?disabled: (.+)/,
+    "illogical-impulse": /text: "Web UI"[^]*?enabled: (.+)/,
+  }, "Refresh Sync.status": {
     omarchy: /text: "Refresh Sync\.status"[^]*?canActivate: (.+)/,
     "dux-shell": /text: "Refresh Sync\.status"[^]*?enabled: (.+)/,
     caelestia: /caption: "Refresh Sync\.status"[^]*?disabled: (.+)/,
     "illogical-impulse": /text: "Refresh Sync\.status"[^]*?enabled: (.+)/,
-  };
+  } };
+
+for (const [button, usable] of Object.entries(footer)) test(`"${button}" is off in every shell until Syncthing is connected`, () => {
   for (const [host, pattern] of Object.entries(usable)) {
     const expression = one(read(`hosts/${host}/ui/FooterActions.qml`), pattern);
     const on = online => {
@@ -152,8 +159,33 @@ test("refresh is off in every shell until Syncthing is connected", () => {
     };
     assert.deepEqual([on(false), on(true)], [false, true], host);
   }
+  if (button === "Web UI")
+    assert.match(read("hosts/noctalia/ui/FooterActions.luau"),
+      /"webui\.open", "Web UI"\)[^\n]*\n\s+\(controller\.snapshot\.connection or {}\)\.online == true,/);
+  else
+    assert.match(read("hosts/noctalia/controllers/PanelController.luau"),
+      /function Controller:canRefresh\(\)[^]*?return \(self\.snapshot\.connection or {}\)\.online == true/);
+});
+
+test("w opens nothing in any shell until Syncthing is connected", () => {
+  const press = (file, online) => {
+    const opened = [], open = url => opened.push(url), body = one(read(file), /^    function openWebUi\([^]*?^    }/m);
+    run(body + "openWebUi()", { online, baseUrl: "http://127.0.0.1:8384", desktopAuthorized: false, webUi: {},
+      syncthing: { online, openWebUi: open }, Qt: { openUrlExternally: open } });
+    return opened.length;
+  };
+  for (const file of ["shared/AdapterService.qml", "hosts/omarchy/OmarchyPanel.qml", "hosts/omarchy/OmarchyService.qml"])
+    assert.deepEqual([press(file, false), press(file, true)], [0, 1], file);
+  // Each shell's key goes through that function.
+  for (const [host, key] of Object.entries({
+    omarchy: /key === "w"\)\s+root\.controller\.openWebUi\(\)/,
+    "dux-shell": /case Qt\.Key_W:[^]{0,80}?service\.openWebUi\(\)/,
+    caelestia: /Qt\.Key_W\)\s+controller\.service\.openWebUi\(\)/,
+    "illogical-impulse": /Qt\.Key_W\) host\.service\.openWebUi\(\)/,
+  })) assert.match(read(`hosts/${host}/ui/SyncshellPanelPopup.qml`), key, host);
+  assert.match(read("hosts/noctalia/NoctaliaPanel.luau"), /chord == "w" then controller:openWebUi\(\)/);
   assert.match(read("hosts/noctalia/controllers/PanelController.luau"),
-    /function Controller:canRefresh\(\)[^]*?return \(self\.snapshot\.connection or {}\)\.online == true/);
+    /function Controller:openWebUi\(\)\n[^\n]*\n    if not connection\.online then return end/);
 });
 
 test("the installation hint under More is the same", () => {
