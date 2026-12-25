@@ -13,6 +13,23 @@ function Dropdown.surface(key, children, extra)
     return Layout.column(props, children)
 end
 
+-- The host only puts a tooltip below its node and gives a plugin no say. The
+-- node that carries it is therefore a point above the dot, higher by the
+-- tooltip's own height, and the square the pointer meets is its child, moved
+-- back down. The dot stays outside: the host stops drawing what belongs to a
+-- point that has scrolled out of the list.
+local tooltipRise = 38
+local function statusDot(key, color, help, hover)
+    local dot, square = Ui.statusDot, Ui.statusSquare
+    local margin = (square - dot) / 2
+    return ui.row({ width = dot, height = dot, align = "start" }, {
+        ui.box({ width = dot, height = dot, radius = dot / 2, fill = color }),
+        ui.row({ key = key, width = 1, height = 1, align = "start", tooltip = help, onHover = hover, translateX = -(dot + 1) / 2, translateY = -margin - tooltipRise }, {
+            ui.row({ width = square, height = square, translateX = -(square - 1) / 2, translateY = tooltipRise }, {}),
+        }),
+    })
+end
+
 -- Longer lists scroll, and only the keyboard moves the view: a row that jumps
 -- under a hovering pointer would be a trap. Rows far outside the view are only
 -- empty height, as building hundreds of them exceeds the host's CPU budget.
@@ -162,13 +179,15 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         -- Omarchy's highlight is a band across the row, status dot included.
         local enabled = row.enabled ~= false and not controller:busy()
         local cells = { ui.label({ text = row.trailing and (row.label .. " " .. row.trailing) or row.label, fontSize = Ui.body, maxLines = 1, flexGrow = 1 }) }
-        if row.role then table.insert(cells, ui.box({ width = Ui.statusDot, height = Ui.statusDot, radius = Ui.statusDot / 2, fill = Palette.roles[row.role] })) end
-        return ui.row({ key = "option-" .. key .. "-" .. row.id, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 5, tooltip = row.role and row.description or nil,
+        local hover = enabled and function(hovered)
+            if hovered == "true" and state.cursor ~= row.id then state.cursor, state.reveal = row.id, false; controller:save() end
+        end or nil
+        -- The square takes the row's hover, so it marks the row as well.
+        if row.role then table.insert(cells, statusDot("dot-" .. row.id, Palette.roles[row.role], row.description, hover)) end
+        return ui.row({ key = "option-" .. key .. "-" .. row.id, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 5,
             fill = index == cursor and "on_surface/0.18" or "#00000000", opacity = enabled and 1 or 0.5,
             onClick = enabled and function() state.open = false; choose(row.id); controller:save() end or nil,
-            onHover = enabled and function(hovered)
-                if hovered == "true" and state.cursor ~= row.id then state.cursor, state.reveal = row.id, false; controller:save() end
-            end or nil }, cells)
+            onHover = hover }, cells)
     end
     table.insert(children, #matches == 0 and ui.row({ paddingH = 6 }, { Caption.hint(options.empty or "No matches") })
         or Dropdown.results(controller, state, "results-" .. key, #matches, build, 8, Ui.control, cursor))

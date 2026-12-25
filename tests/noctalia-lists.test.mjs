@@ -21,9 +21,12 @@ test("a list opens with the keyboard, and / goes to the search", () => {
   assert.match(dropdown, /if not state\.searching and query == "" then close\(\); return true end\s+search\(""\)/);
 });
 
-test("a row shows a 7 px dot and Omarchy's state on hover", () => {
+test("a row shows a 7 px dot, and the dot Omarchy's state on hover", () => {
   assert.match(read("noctalia/ui/UiConstants.luau"), /statusDot = 7\b/);
-  assert.match(dropdown, /tooltip = row\.role and row\.description or nil/);
+  // Only a 15 px square around the dot shows it, and it marks the row as well.
+  assert.match(read("noctalia/ui/UiConstants.luau"), /statusSquare = 15\b/);
+  assert.match(dropdown, /statusDot\("dot-" \.\. row\.id, Palette\.roles\[row\.role\], row\.description, hover\)/);
+  assert.equal(dropdown.match(/tooltip = /g).length, 2, "the trigger and the dot, not the row");
   const texts = read("omarchy/models/PanelModel.js").match(/function folderStateHelpText[^]*?\n}/)[0].match(/"[A-Z+]+ · [^"]+"/g);
   assert.equal(texts.length, 8);
   for (const text of texts) assert.ok(read("noctalia/models/PanelModel.luau").includes(text), text);
