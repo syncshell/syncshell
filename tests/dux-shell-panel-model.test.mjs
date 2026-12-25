@@ -378,7 +378,7 @@ test("folders are named by directory and the configured label joins only transie
 });
 
 test("state colours follow Omarchy's green, yellow, red and muted rules", () => {
-  const panel = readFileSync(new URL("../hosts/omarchy/OmarchyPanel.qml", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../hosts/omarchy/controllers/PanelController.qml", import.meta.url), "utf8");
   const omarchy = { warning: "warning", urgent: "error", success: "success", muted: "onSurfaceVariant" };
   const body = panel.match(/function folderStateColor\(folder\) \{([^]*?)\n    \}/)[1];
   for (const [, state, colour] of body.matchAll(/state === "([^"]+)"\)\s*return ([\w.]+);/g))

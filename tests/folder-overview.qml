@@ -4,7 +4,7 @@ import QtTest
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
-import "../hosts/omarchy"
+import "../hosts/omarchy/controllers"
 import "../hosts/omarchy/ui"
 import "../hosts/omarchy/models/PanelModel.js" as PanelModel
 import "../hosts/omarchy/models/PanelNavigation.js" as PanelNavigation
@@ -17,7 +17,7 @@ ShellRoot {
 
     VisualPause { id: inspection }
 
-    OmarchyPanel {
+    PanelController {
         id: panel
         function buildFolderRows() {
             return root.rows;

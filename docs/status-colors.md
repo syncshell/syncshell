@@ -28,14 +28,14 @@ holds the fallbacks). Red is the bar's `urgent` color and muted is Omarchy's
 ## States
 
 The Omarchy source of each rule is named in the last column, relative to
-`hosts/omarchy/`.
+`hosts/omarchy/`; `PanelController.qml` is in `controllers/`.
 
 | Surface             | State or element                       | Role                      | Omarchy source                             |
 | ------------------- | -------------------------------------- | ------------------------- | ------------------------------------------ |
-| Folder card, list   | SYNCED, LINKED                         | success                   | `OmarchyPanel.qml` `folderStateColor`      |
-| Folder card, list   | SYNCING, SCANNING, SCAN+SYNC, UNLINKED | warning                   | `OmarchyPanel.qml` `folderStateColor`      |
-| Folder card, list   | ERROR                                  | error                     | `OmarchyPanel.qml` `folderStateColor`      |
-| Folder card, list   | UNKNOWN                                | muted                     | `OmarchyPanel.qml` `folderStateColor`      |
+| Folder card, list   | SYNCED, LINKED                         | success                   | `PanelController.qml` `folderStateColor`   |
+| Folder card, list   | SYNCING, SCANNING, SCAN+SYNC, UNLINKED | warning                   | `PanelController.qml` `folderStateColor`   |
+| Folder card, list   | ERROR                                  | error                     | `PanelController.qml` `folderStateColor`   |
+| Folder card, list   | UNKNOWN                                | muted                     | `PanelController.qml` `folderStateColor`   |
 | Device card, list   | CONNECTED                              | success                   | `ui/BodyTabDevices.qml` `deviceStateColor` |
 | Device card, list   | PAUSED                                 | warning                   | `ui/BodyTabDevices.qml` `deviceStateColor` |
 | Device card, list   | DISCONNECTED                           | muted                     | `ui/BodyTabDevices.qml` `deviceStateColor` |
@@ -45,8 +45,8 @@ The Omarchy source of each rule is named in the last column, relative to
 | More, status word   | clean / errors / unavailable           | success / error / muted   | `ui/BodyMore.qml`                          |
 | More, installation  | existing / incomplete / missing        | success / error / warning | `ui/BodyMore.qml`                          |
 | Header notice       | completed action                       | success                   | `ui/Header.qml`                            |
-| Header line         | Syncthing is not installed             | warning                   | `OmarchyPanel.qml`, `ui/Header.qml`        |
-| Header line         | starting, stopped / failed connection  | muted / error             | `OmarchyPanel.qml`, `ui/Header.qml`        |
+| Header line         | Syncthing is not installed             | warning                   | `PanelController.qml`, `ui/Header.qml`     |
+| Header line         | starting, stopped / failed connection  | muted / error             | `PanelController.qml`, `ui/Header.qml`     |
 | Hints               | unconfirmed shares, no nearby device   | warning                   | sharing and device forms                   |
 | Destructive actions | remove, forget, confirm Yes            | error                     | `ui/SharedDialogConfirm.qml`               |
 

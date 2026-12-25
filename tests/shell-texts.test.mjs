@@ -61,7 +61,7 @@ function omarchyService(state) {
 }
 
 function omarchy(state) {
-  const panel = read("hosts/omarchy/OmarchyPanel.qml");
+  const panel = read("hosts/omarchy/controllers/PanelController.qml");
   const values = { ...state, ...omarchyService(state),
     folderProblemCount: 0, syncingFolderCount: 0, recoveryWarning: "", serviceStateWarning: "",
     lastError: state.connection.error?.message || "" };
@@ -174,7 +174,7 @@ test("w opens nothing in any shell until Syncthing is connected", () => {
       syncthing: { online, openWebUi: open }, Qt: { openUrlExternally: open } });
     return opened.length;
   };
-  for (const file of ["shared/AdapterService.qml", "hosts/omarchy/OmarchyPanel.qml", "hosts/omarchy/OmarchyService.qml"])
+  for (const file of ["shared/AdapterService.qml", "hosts/omarchy/controllers/PanelController.qml", "hosts/omarchy/OmarchyService.qml"])
     assert.deepEqual([press(file, false), press(file, true)], [0, 1], file);
   // Each shell's key goes through that function.
   for (const [host, key] of Object.entries({
@@ -299,7 +299,7 @@ const leftoverService = { ...stoppedService, installation: { available: false } 
 const controls = {
   omarchy(state) {
     const syncthing = { ...omarchyService(state), serviceActionRunning: false, toggled: 0, toggleService() { this.toggled++; } };
-    const panel = read("hosts/omarchy/OmarchyPanel.qml"), header = read("hosts/omarchy/ui/Header.qml");
+    const panel = read("hosts/omarchy/controllers/PanelController.qml"), header = read("hosts/omarchy/ui/Header.qml");
     const icon = run(`(function () ${one(panel, /property string iconVariant: ({[^]*?^    })/m)})()`, { syncthing, hasProblems: false, busy: false });
     run(one(panel, /^    function toggleSyncing\([^]*?^    }/m) + "toggleSyncing()", { syncthing });
     const shown = { serviceAvailable: run(one(header, /property bool serviceAvailable: (.+)/), { root: { syncthing } }) };

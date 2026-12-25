@@ -196,7 +196,7 @@ test("the card keeps Omarchy's gap and its height in every state", () => {
 
 test("the add form starts with a new folder identity and finds the way back to it", () => {
   const form = ui("BodyTabFoldersAddForm"), first = "Create a new folder identity";
-  assert.ok(read("omarchy/OmarchyPanel.qml").includes(`label: "${first}"`));
+  assert.ok(read("omarchy/controllers/PanelController.qml").includes(`label: "${first}"`));
   assert.ok(form.includes(`: "${first}"\n`) && form.includes(`[{id: "", label: "${first}"}].concat(root.controller.offerRows)`));
   assert.match(form, /visible: root\.controller\.offerRows\.length > 0 \|\| root\.accepting/);
   const controller = read("illogical-impulse/controllers/PanelController.qml");

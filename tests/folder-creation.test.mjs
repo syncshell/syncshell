@@ -4,8 +4,8 @@ import vm from "node:vm";
 
 const service = readFileSync(new URL(
   "../hosts/omarchy/OmarchyService.qml", import.meta.url), "utf8");
-const panel = readFileSync(new URL(
-  "../hosts/omarchy/OmarchyPanel.qml", import.meta.url), "utf8");
+const panelController = readFileSync(new URL(
+  "../hosts/omarchy/controllers/PanelController.qml", import.meta.url), "utf8");
 
 function method(source, name) {
   const pattern = new RegExp(
@@ -72,9 +72,9 @@ const controller = vm.createContext({
   syncthing: { addFolder(...args) { submitted = args; return true; } },
 });
 controller.root = controller;
-vm.runInContext(method(panel, "onFolderDirectoryRequired") + "\n"
-  + method(panel, "cancelFolderAction") + "\n"
-  + method(panel, "confirmFolderAction"), controller);
+vm.runInContext(method(panelController, "onFolderDirectoryRequired") + "\n"
+  + method(panelController, "cancelFolderAction") + "\n"
+  + method(panelController, "confirmFolderAction"), controller);
 const original = {
   path: "/tmp/original", label: "Original", folderId: "offer",
   deviceIds: ["chronos"], pendingDeviceId: "chronos",
