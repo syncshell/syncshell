@@ -91,9 +91,8 @@ ColumnLayout {
         objectName: "connection-error"
         style: root.style
         Layout.fillWidth: true
-        readonly property string error: Model.serviceError(root.service)
-        text: error || Model.connectionMessage(root.service)
-        tone: error ? "danger" : "muted"
+        text: Model.serviceError(root.service) || Model.connectionMessage(root.service)
+        tone: Model.connectionRole(root.service)
         visible: text !== ""
     }
     // Omarchy's passing notice, green, under the status.

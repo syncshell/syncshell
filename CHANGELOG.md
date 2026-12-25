@@ -20,7 +20,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   Impulse panels while Syncthing is not connected, as in Omarchy and Noctalia;
   the three now look for a missing Syncthing again by themselves
 - say at the top of the Dux Shell, Caelestia and Illogical Impulse panels that
-  Syncthing is not installed, instead of a red connection error
+  Syncthing is not installed, in the warning color, instead of a red connection
+  error
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

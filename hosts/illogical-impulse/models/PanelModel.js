@@ -297,6 +297,11 @@ function serviceError(service) {
     return String(service.actionError || (!serviceStopped(service) && !syncthingMissing(service) ? service.lastError : "") || "");
 }
 
+// Omarchy's header colours: only the expected states are quiet.
+function connectionRole(service) {
+    return serviceError(service) ? "danger" : syncthingMissing(service) ? "warning" : "muted";
+}
+
 function connectionMessage(service) {
     if (syncthingMissing(service))
         return "Syncthing is not installed. Open More for installation help.";

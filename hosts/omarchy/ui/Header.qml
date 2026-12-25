@@ -132,7 +132,9 @@ Column {
         width: parent.width
         text: root.controller.visibleWarning
         textFormat: Text.PlainText
-        color: root.controller.managedStop || (root.syncthing && ["core-starting", "starting"].indexOf(root.syncthing.phase) >= 0) ? Qt.darker(root.foreground, 1.4) : root.warning
+        // A service file can outlive the program: missing is not a quiet stop.
+        readonly property bool missing: !!root.syncthing && root.syncthing.installationState === "missing"
+        color: !missing && (root.controller.managedStop || (root.syncthing && ["core-starting", "starting"].indexOf(root.syncthing.phase) >= 0)) ? Qt.darker(root.foreground, 1.4) : root.warning
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
         wrapMode: Text.WordWrap

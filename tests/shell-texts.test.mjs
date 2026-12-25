@@ -29,8 +29,12 @@ function sharedShell(host) {
       folderCount: 0, folderProblemCount: 0, syncingFolderCount: 0 };
     values.lastError = run(one(source, /property string lastError: (.+)/), values);
     values.summaryText = run(one(source, /^    function summary\(\) {[^]*?^    }/m) + "; summary()", values);
-    const error = model.serviceError(values);
-    return { text: error || model.connectionMessage(values), calm: !error };
+    // The header takes its color from the role, by the shell's own name for it.
+    const color = one(read(`hosts/${host}/ui/Header.qml`), /\b(?:color|tone): (.*Model\.connectionRole\(root\.service\).*)/);
+    assert.doesNotMatch(color, /#|\?/, "a fixed color or a second rule");
+    const role = model.connectionRole(values);
+    return { text: model.serviceError(values) || model.connectionMessage(values),
+      role: { onSurfaceVariant: "muted", danger: "error" }[role] ?? role };
   };
 }
 
@@ -48,46 +52,63 @@ function omarchy(state) {
   const block = name => run(`(function () ${one(panel, new RegExp(`property string ${name}: ({[^]*?^    })`, "m"))})()`,
     controller);
   const error = block("visibleError"), text = block("visibleWarning");
-  const quiet = run(one(read("hosts/omarchy/ui/Header.qml"), /color: (root\.controller\.managedStop.+?) \? /),
-    { root: { controller, syncthing: values } });
-  return { text: error || text, calm: !error && !!quiet };
+  const header = read("hosts/omarchy/ui/Header.qml"), root = { controller, syncthing: values };
+  const quiet = run(one(header, /color: (.*managedStop.+?) \? /),
+    { root, missing: run(one(header, /property bool missing: (.+)/), { root }) });
+  return { text: error || text, role: error ? "error" : quiet ? "muted" : "warning" };
 }
 
-// Luau does not run here: only that the header has the line for the phase.
-function noctalia(phase) {
-  return one(read("hosts/noctalia/ui/Header.luau"),
-    new RegExp(`connection\\.phase == "${phase}" then warning = "([^"]+)"`));
+// Luau does not run here, but the header's conditions are simple enough to read
+// as JavaScript.
+function noctalia(state) {
+  const header = read("hosts/noctalia/ui/Header.luau");
+  const js = lua => lua.replace(/\bnot /g, "!").replace(/\band\b/g, "&&").replace(/\bor\b/g, "||")
+    .replace(/~=/g, "!==").replace(/==/g, "===").replace(/!===/g, "!==");
+  const values = { connection: state.connection, missing: !state.installation.available,
+    managedStop: state.lifecycle.targetMatch && !state.lifecycle.active, actionRunning: false,
+    controller: { status: { ready: true } } };
+  const [first, ...rest] = [...header.matchAll(/^    (?:else)?if (.+) then warning = "([^"]+)"$/gm)];
+  values.warning = [first, ...rest].find(([, condition]) => run(js(condition.replace(/truncated\(.+?\)/, "false")), values))?.[2];
+  const failure = run(js(one(header, /local connectionFailure = (.+)/)), values);
+  assert.match(header, /color = quiet and "on_surface_variant" or Palette\.roles\.warning/);
+  return { text: failure || values.warning,
+    role: failure ? "error" : run(js(one(header, /local quiet = (.+)/)), values) ? "muted" : "warning" };
 }
 
 const shells = { omarchy, "dux-shell": sharedShell("dux-shell"), caelestia: sharedShell("caelestia"),
-  "illogical-impulse": sharedShell("illogical-impulse") };
+  "illogical-impulse": sharedShell("illogical-impulse"), noctalia };
 
 for (const [name, say] of Object.entries(shells))
   test(`${name}: a service that was just started is no error`, () =>
-    assert.deepEqual(say(starting), { text: "Syncthing is starting", calm: true }));
-
-test("noctalia: a service that was just started is no error", () => {
-  assert.equal(noctalia("starting"), "Syncthing is starting");
-  assert.match(read("hosts/noctalia/ui/Header.luau"), /local quiet = .*connection\.phase == "starting"/);
-});
+    assert.deepEqual(say(starting), { text: "Syncthing is starting", role: "muted" }));
 
 const missing = { connection: { phase: "error", online: false,
   error: { message: "could not connect to Syncthing" } }, installation: { available: false },
   lifecycle: { targetMatch: false, canControl: false, canStart: false, active: false } };
 const openMore = "Syncthing is not installed. Open More for installation help.";
 test("a missing Syncthing is named at the top of every panel", () => {
-  // Omarchy can install it from there.
-  assert.equal(omarchy(missing).text, "Syncthing is not installed. Open More to install it.");
-  for (const host of ["dux-shell", "caelestia", "illogical-impulse"])
-    assert.equal(shells[host](missing).text, openMore, host);
-  assert.equal(one(read("hosts/noctalia/ui/Header.luau"), /if missing then warning = "([^"]+)"/), openMore);
+  // Its service file can outlive the program; that is not a stop on purpose.
+  const leftover = { ...missing, lifecycle: { ...service, active: false, canStart: true } };
+  for (const state of [missing, leftover])
+    for (const [host, say] of Object.entries(shells))
+      // Omarchy can install it from there.
+      assert.deepEqual(say(state), { role: "warning", text: host === "omarchy"
+        ? "Syncthing is not installed. Open More to install it." : openMore }, host);
 });
 
 test("a start that failed is still an error everywhere", () => {
   const failed = { ...starting, connection: { phase: "error", online: false,
     error: { message: "could not connect to Syncthing" } } };
   for (const say of Object.values(shells))
-    assert.deepEqual(say(failed), { text: "could not connect to Syncthing", calm: false });
+    assert.deepEqual(say(failed), { text: "could not connect to Syncthing", role: "error" });
+});
+
+test("a service that was stopped on purpose is quiet everywhere", () => {
+  const stopped = { ...starting, connection: { phase: "error", online: false,
+    error: { message: "could not connect to Syncthing" } },
+    lifecycle: { ...service, active: false, canStart: true } };
+  for (const say of Object.values(shells))
+    assert.deepEqual(say(stopped), { text: "Syncing stopped", role: "muted" });
 });
 
 test("refresh is off in every shell until Syncthing is connected", () => {

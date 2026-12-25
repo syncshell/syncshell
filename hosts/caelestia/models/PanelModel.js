@@ -270,6 +270,11 @@ function serviceError(service) {
     return String(service.actionError || (!serviceStopped(service) && !syncthingMissing(service) ? service.lastError : "") || "");
 }
 
+// Omarchy's header colours: only the expected states are quiet.
+function connectionRole(service) {
+    return serviceError(service) ? "error" : syncthingMissing(service) ? "warning" : "muted";
+}
+
 function connectionMessage(service) {
     if (!service)
         return "Starting Syncshell";

@@ -68,7 +68,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.WordWrap
         visible: text !== ""
-        color: root.statusError ? Theme.error : Theme.onSurfaceVariant
+        color: Theme[Model.connectionRole(root.service)]
     }
     // Omarchy shows an action notice in green for a while, then fades it out
     // instead of keeping it in the header.
