@@ -6,8 +6,54 @@ var overviewPopout = "syncshell-overview";
 function escapeStyled(value) {
     return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-function folderPrompt(verb, label, id) {
-    return verb + " folder: <b>" + escapeStyled(label) + "</b> (folder ID: " + escapeStyled(id) + ")?";
+// The questions in the words of all hosts: the button names the action. The
+// question is styled text; a device without a name goes by its short ID.
+function question(action, about) {
+    var name = "<b>" + escapeStyled(about.name || String(about.id || "").split("-")[0]) + "</b>";
+    var folderId = "Folder ID: " + about.id;
+    switch (action) {
+    case "folder.dismiss-pending":
+        return { title: "Reject folder request for " + name + " (by " + escapeStyled(about.by) + ")?",
+            detail: "The folder is not added, and this device will not offer it again.",
+            confirm: "Reject request", cancel: "Keep request" };
+    case "device.dismiss-pending":
+        return { title: "Dismiss pending request from " + name + "?",
+            detail: "It can reappear if the device connects again.",
+            confirm: "Dismiss request", cancel: "Keep request" };
+    case "device.remove":
+        return { title: "Remove " + name + " from this device?",
+            detail: "Folder sharing with it will be removed locally. Local folders and files remain.\n"
+                + "The other device is unchanged.",
+            confirm: "Remove device", cancel: "Cancel" };
+    case "folder.pause":
+        return { title: "Unlink the folder " + name + "?",
+            detail: "Syncthing will pause synchronization. Its configuration and local files remain.\n" + folderId,
+            confirm: "Unlink", cancel: "Cancel" };
+    case "folder.resume":
+        return { title: "Link the folder " + name + "?",
+            detail: "Syncthing will resume synchronization for this folder.\n" + folderId,
+            confirm: "Link", cancel: "Cancel" };
+    case "folder.forget":
+        return { title: "Forget the folder " + name + "?",
+            detail: "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
+                + (about.marker === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "")
+                + "Rejoining the same remote folder requires this exact " + folderId,
+            confirm: "Forget", cancel: "Cancel" };
+    case "folder.add-existing":
+        return { title: "Create directory?", detail: "Create " + about.path + " and add the folder?",
+            confirm: "Create and add", cancel: "Cancel" };
+    case "lifecycle.enable":
+        return { title: "Enable autostart?", detail: "Syncthing starts when you log in.",
+            confirm: "Enable", cancel: "Cancel" };
+    case "lifecycle.disable":
+        return { title: "Disable autostart?", detail: "Syncthing no longer starts when you log in.",
+            confirm: "Disable", cancel: "Cancel" };
+    case "webui.remove-profile":
+        return { title: "Restore the default Web UI?",
+            detail: "Syncthing returns to its default Web UI and the Web UI themes Syncshell added are removed. "
+                + "Folders and files stay as they are.",
+            confirm: "Restore", cancel: "Cancel" };
+    }
 }
 
 function pathLabel(path) {

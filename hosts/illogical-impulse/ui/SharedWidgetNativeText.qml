@@ -11,6 +11,7 @@ Item {
     property string size: "body"
     property bool strong: false
     property int elide: Text.ElideNone
+    property int format: Text.PlainText
     property int horizontalAlignment: Text.AlignLeft
     Accessible.name: text
     readonly property alias item: content.item
@@ -22,6 +23,12 @@ Item {
     implicitWidth: item ? item.implicitWidth : 0
     implicitHeight: item ? item.implicitHeight : 0
     baselineOffset: item ? item.baselineOffset : 0
+    Binding {
+        target: root.item
+        property: "textFormat"
+        value: root.format
+        when: root.format !== Text.PlainText
+    }
     Binding {
         target: root.item
         property: "text"

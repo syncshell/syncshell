@@ -38,10 +38,7 @@ SharedWidgetCard {
         }
         controller.rememberTrigger(source);
         controller.ask("folder.forget", {folderId: folder.id},
-            "Forget folder: " + (folder.label || folder.id) + " (folder ID: " + folder.id + ")?",
-            "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
-            + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "")
-            + "Rejoining the same remote folder requires this exact Folder ID.");
+            {name: Model.listName(folder, controller.service.folders), id: folder.id, marker: folder.markerName});
     }
 
     BodyTabFoldersCardActivity {
@@ -54,6 +51,7 @@ SharedWidgetCard {
         Layout.fillWidth: true
         spacing: 4
         SharedWidgetDetailLine {
+            id: meta
             style: root.style
             text: Model.folderMeta(root.folder, root.fresh, root.service.localDeviceId, root.rescanning)
             tone: root.errors ? "danger" : "foreground"
@@ -65,6 +63,10 @@ SharedWidgetCard {
             objectName: "folder-errors"
             visible: root.errors
             style: root.style
+            // As low as the line it stands in.
+            Layout.preferredHeight: meta.implicitHeight
+            compact: true
+            size: "caption"
             text: '(see "More" below)'
             help: "Show folder errors"
             onClicked: root.controller.showDiagnostics(root.folder.id)

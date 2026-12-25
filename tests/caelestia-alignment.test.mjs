@@ -126,3 +126,46 @@ test("a state explains itself above its dot, and the row keeps its highlight the
   assert.equal(list.match(/HoverHandler {\s+id: rowHover/g).length, 1);
   assert.doesNotMatch(dot, /HoverHandler/);
 });
+
+test("every question has the words of all hosts, and its button names the action", () => {
+  const id = "AAAAAAA-BBBBBBB-CCCCCCC", ask = (action, about) => {
+    const q = model.question(action, about || {});
+    return [q.title, q.detail, q.confirm, q.cancel];
+  };
+  assert.deepEqual(ask("folder.dismiss-pending", { name: "Docs", by: "phone" }), ["Reject folder request for <b>Docs</b> (by phone)?",
+    "The folder is not added, and this device will not offer it again.", "Reject request", "Keep request"]);
+  assert.deepEqual(ask("device.dismiss-pending", { name: "", id }), ["Dismiss pending request from <b>AAAAAAA</b>?",
+    "It can reappear if the device connects again.", "Dismiss request", "Keep request"]);
+  assert.deepEqual(ask("device.remove", { name: "phone", id }), ["Remove <b>phone</b> from this device?",
+    "Folder sharing with it will be removed locally. Local folders and files remain.\nThe other device is unchanged.", "Remove device", "Cancel"]);
+  assert.deepEqual(ask("folder.pause", { name: "Docs", id: "a-b" }), ["Unlink the folder <b>Docs</b>?",
+    "Syncthing will pause synchronization. Its configuration and local files remain.\nFolder ID: a-b", "Unlink", "Cancel"]);
+  assert.deepEqual(ask("folder.resume", { name: "Docs", id: "a-b" }), ["Link the folder <b>Docs</b>?",
+    "Syncthing will resume synchronization for this folder.\nFolder ID: a-b", "Link", "Cancel"]);
+  const forget = marker => ["Forget the folder <b>Docs</b>?", "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
+    + marker + "Rejoining the same remote folder requires this exact Folder ID: a-b", "Forget", "Cancel"];
+  assert.deepEqual(ask("folder.forget", { name: "Docs", id: "a-b", marker: ".other" }), forget(""));
+  assert.deepEqual(ask("folder.forget", { name: "Docs", id: "a-b", marker: ".stfolder" }),
+    forget("Syncthing will also attempt to remove its internal .stfolder marker. "));
+  assert.deepEqual(ask("folder.add-existing", { path: "/x/y" }), ["Create directory?", "Create /x/y and add the folder?", "Create and add", "Cancel"]);
+  assert.deepEqual(ask("lifecycle.enable"), ["Enable autostart?", "Syncthing starts when you log in.", "Enable", "Cancel"]);
+  assert.deepEqual(ask("lifecycle.disable"), ["Disable autostart?", "Syncthing no longer starts when you log in.", "Disable", "Cancel"]);
+  assert.deepEqual(ask("webui.remove-profile"), ["Restore the default Web UI?", "Syncthing returns to its default Web UI and the Web UI themes Syncshell added are removed. Folders and files stay as they are.",
+    "Restore", "Cancel"]);
+  // A name cannot add markup.
+  assert.equal(ask("folder.pause", { name: "x & <i>y</i>", id: "a" })[0], "Unlink the folder <b>x &amp; &lt;i&gt;y&lt;/i&gt;</b>?");
+});
+
+test("questions have two equal answers without red, in an order set in one place", () => {
+  const dialog = ui("SharedDialogConfirm");
+  assert.match(dialog, /layoutDirection: root\.actionLeft \? Qt\.LeftToRight : Qt\.RightToLeft/);
+  assert.match(dialog, /property bool actionLeft: false/);
+  assert.equal(dialog.match(/Layout\.preferredWidth: answers\.answerWidth\s+fitCaption: true/g).length, 2);
+  assert.match(dialog, /primary: true/);
+  assert.match(dialog, /onOpened: cancel\.forceActiveFocus\(\)/);
+  assert.doesNotMatch(dialog, /destructive|inactiveColour/);
+});
+
+test("the card keeps Omarchy's gap between the head and the details", () => {
+  assert.match(ui("SharedWidgetCard"), /anchors\.margins: Tokens\.padding\.large\s+\/\/[^\n]*\s+spacing: Math\.round\(Tokens\.spacing\.small \* 0\.75\)/);
+});

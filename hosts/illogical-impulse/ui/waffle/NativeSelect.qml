@@ -8,6 +8,7 @@ NativeButton {
     id: root
     // Beside the choice, for example whom an invitation is from.
     property string detail: ""
+    onAccent: false
     implicitWidth: content.implicitWidth + leftPadding + rightPadding
     implicitHeight: 34
     colBackground: Looks.colors.bg2

@@ -128,3 +128,68 @@ test("a state explains itself above its dot, not anywhere in the row", () => {
     assert.match(row, /visible: root\.hovered && text !== "" && !root\.dot/);
   }
 });
+
+test("every question has the words of all hosts, and its button names the action", () => {
+  const id = "AAAAAAA-BBBBBBB-CCCCCCC", ask = (action, about) => {
+    const q = model.question(action, about || {});
+    return [q.title, q.detail, q.confirm, q.cancel];
+  };
+  assert.deepEqual(ask("folder.dismiss-pending", { name: "Docs", by: "phone" }), ["Reject folder request for <b>Docs</b> (by phone)?",
+    "The folder is not added, and this device will not offer it again.", "Reject request", "Keep request"]);
+  assert.deepEqual(ask("device.dismiss-pending", { name: "", id }), ["Dismiss pending request from <b>AAAAAAA</b>?",
+    "It can reappear if the device connects again.", "Dismiss request", "Keep request"]);
+  assert.deepEqual(ask("device.remove", { name: "phone", id }), ["Remove <b>phone</b> from this device?",
+    "Folder sharing with it will be removed locally. Local folders and files remain.\nThe other device is unchanged.", "Remove device", "Cancel"]);
+  assert.deepEqual(ask("folder.pause", { name: "Docs", id: "a-b" }), ["Unlink the folder <b>Docs</b>?",
+    "Syncthing will pause synchronization. Its configuration and local files remain.\nFolder ID: a-b", "Unlink", "Cancel"]);
+  assert.deepEqual(ask("folder.resume", { name: "Docs", id: "a-b" }), ["Link the folder <b>Docs</b>?",
+    "Syncthing will resume synchronization for this folder.\nFolder ID: a-b", "Link", "Cancel"]);
+  const forget = marker => ["Forget the folder <b>Docs</b>?", "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
+    + marker + "Rejoining the same remote folder requires this exact Folder ID: a-b", "Forget", "Cancel"];
+  assert.deepEqual(ask("folder.forget", { name: "Docs", id: "a-b", marker: ".other" }), forget(""));
+  assert.deepEqual(ask("folder.forget", { name: "Docs", id: "a-b", marker: ".stfolder" }),
+    forget("Syncthing will also attempt to remove its internal .stfolder marker. "));
+  assert.deepEqual(ask("folder.add-existing", { path: "/x/y" }), ["Create directory?", "Create /x/y and add the folder?", "Create and add", "Cancel"]);
+  assert.deepEqual(ask("lifecycle.enable"), ["Enable autostart?", "Syncthing starts when you log in.", "Enable", "Cancel"]);
+  assert.deepEqual(ask("lifecycle.disable"), ["Disable autostart?", "Syncthing no longer starts when you log in.", "Disable", "Cancel"]);
+  assert.deepEqual(ask("webui.remove-profile"), ["Restore the default Web UI?", "Syncthing returns to its default Web UI and the Web UI themes Syncshell added are removed. Folders and files stay as they are.",
+    "Restore", "Cancel"]);
+  // A name cannot add markup.
+  assert.equal(ask("folder.pause", { name: "x & <i>y</i>", id: "a" })[0], "Unlink the folder <b>x &amp; &lt;i&gt;y&lt;/i&gt;</b>?");
+});
+
+test("questions have two equal answers without red, in an order set in one place", () => {
+  const dialog = ui("SharedDialogConfirm");
+  assert.match(dialog, /uniformCellSizes: true\s+layoutDirection: root\.style\.actionLeft \? Qt\.LeftToRight : Qt\.RightToLeft/);
+  // Each family as in its own dialogs.
+  assert.match(ui("ii/NativeStyle"), /property bool actionLeft: false/);
+  assert.match(ui("waffle/NativeStyle"), /property bool actionLeft: true/);
+  assert.match(dialog, /fill: "accent"[^]*fill: "tonal"/);
+  assert.match(dialog, /Qt\.callLater\(cancel\.focusControl\)/);
+  // Enter gives the preselected answer, whatever the desktop theme says.
+  for (const family of families) assert.match(ui(`${family}/NativeButton`), /Qt\.Key_Enter\) {[^}]*?root\.click\(\);/);
+  assert.doesNotMatch(dialog, /danger|destructive/);
+});
+
+test("Escape cancels a question instead of hiding it", () => {
+  const controller = read("illogical-impulse/controllers/PanelController.qml");
+  assert.match(controller, /readonly property bool confirmationVisible: confirmation !== null/);
+  assert.match(controller, /else if \(confirmationVisible\) {\s+cancelConfirmation\(\);/);
+});
+
+test("a question names a folder as the list does", () => {
+  const folders = [{ id: "a", path: "/x/docs", label: "A" }, { id: "b", path: "/y/docs" }, { id: "c", path: "/x/music" }];
+  const rows = model.folderOptions(folders, true, null, "name", "");
+  for (const folder of folders)
+    assert.equal(model.listName(folder, folders), rows.find(row => row.id === folder.id).label);
+});
+
+test("the card keeps Omarchy's gap and its height in every state", () => {
+  const card = ui("SharedWidgetCard"), folder = ui("BodyTabFoldersCard");
+  assert.match(card, /spacing: 0\s+RowLayout {/);
+  assert.match(card, /Layout\.topMargin: 6\s/);
+  assert.match(card, /Layout\.minimumHeight: line\.implicitHeight \* root\.detailLines/);
+  assert.match(folder, /objectName: "folder-errors"[^}]*Layout\.preferredHeight: meta\.implicitHeight/);
+  const activity = ui("BodyTabFoldersCardActivity");
+  assert.equal(activity.match(/size: "caption"/g).length, activity.match(/SharedWidgetNativeText {/g).length);
+});

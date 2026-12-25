@@ -29,6 +29,8 @@ Item {
     property string leadingSymbol: ""
     // The family's field for a list, with an arrow, and a dim word at its end.
     property bool field: false
+    // "accent" for the action of a question, "tonal" for its safe answer.
+    property string fill: ""
     property string detail: ""
     // A type role (secondary, caption) for compact rows; the family default otherwise.
     property string size: ""
@@ -59,7 +61,7 @@ Item {
     Binding {
         target: root.item
         property: "selected"
-        value: root.selected
+        value: root.selected || root.fill === "accent"
     }
     // Busy controls stay readable, as on Omarchy, and ignore input instead.
     Binding {
@@ -80,6 +82,7 @@ Item {
     }
     Binding { target: root.item; property: "contentColor"; value: root.style.colorFor(root.busy ? root.busyTone : root.tone) }
     Binding { target: root.item; property: "destructive"; value: root.tone === "danger" }
+    Binding { target: root.item; property: "tonal"; value: root.fill === "tonal"; when: root.fill !== "" }
     Binding { target: root.item; property: "selectionState"; value: root.selectionState; when: !root.iconOnly }
     SharedWidgetDisabledHelp {
         control: root

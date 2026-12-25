@@ -17,6 +17,15 @@ WButton {
     property bool leftAlign: false
     property string accessibleLabel: label
     property bool selected: false
+    property bool tonal: false
+    property bool onAccent: checked
+    // As the shell's own WBorderedButton.
+    Binding on colBackground {
+        when: root.tonal
+        value: Looks.colors.bg2
+    }
+    border.width: tonal ? 1 : 0
+    border.color: Looks.colors.bg2Border
     property string help: ""
     signal activated
     signal alternate
@@ -30,6 +39,11 @@ WButton {
     Keys.onPressed: event => {
         if (event.isAutoRepeat)
             event.accepted = true;
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            // Qt leaves Enter to the desktop theme, which may not have it.
+            event.accepted = true;
+            root.click();
+        }
     }
     Keys.onReleased: event => {
         if (event.isAutoRepeat)
@@ -64,7 +78,7 @@ WButton {
         }
         WText {
             Layout.fillWidth: root.trailingSymbol === ""
-            color: root.checked ? Looks.colors.accentFg : root.contentColor
+            color: root.checked && root.enabled ? Looks.colors.accentFg : root.contentColor
             text: root.label
             textFormat: Text.PlainText
             horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter
@@ -84,10 +98,11 @@ WButton {
     }
     Rectangle {
         anchors.fill: parent
-        anchors.margins: 1
+        // On the accent itself a frame of that color would not show.
+        anchors.margins: root.onAccent ? 3 : 1
         color: "transparent"
         border.width: root.activeFocus ? 2 : 0
-        border.color: Looks.colors.accent
+        border.color: root.onAccent ? Looks.colors.accentFg : Looks.colors.accent
         radius: root.radius
     }
     NativeToolTip {

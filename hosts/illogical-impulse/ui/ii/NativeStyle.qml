@@ -4,6 +4,8 @@ import qs.modules.common.widgets
 
 QtObject {
     readonly property string family: "ii"
+    // The order of the answers in the family's own dialogs.
+    readonly property bool actionLeft: false
     readonly property color background: Appearance.colors.colLayer0
     readonly property color surface: Appearance.colors.colLayer1
     readonly property color foreground: Appearance.colors.colOnLayer0
