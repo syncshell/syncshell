@@ -51,6 +51,7 @@ Notable changes to Syncshell and its shell adapters are documented here.
   but Omarchy, so that it fits on one line
 - set the counts in the Dux Shell and Caelestia headers off from the line above,
   and the title in the Dux Shell from its icon
+- mute the line for an empty folder tab in the Illogical Impulse panel
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

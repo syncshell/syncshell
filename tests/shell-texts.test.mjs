@@ -426,3 +426,15 @@ test("the counts are set off from the message above, and the icon from the title
     assert.match(header, new RegExp(`RowLayout {[^}]*?spacing: ${gap}\\s+(?:Item|SharedWidgetMonoIcon) {`), host);
   }
 });
+
+test("the line for an empty folder tab is quiet in every shell", () => {
+  const quiet = {
+    "omarchy/ui/BodyTabFolders.qml": /"Folder status is unavailable\."[^}]*?color: root\.dim/,
+    // A caption is muted by itself.
+    "dux-shell/ui/BodyTabFolders.qml": /SharedWidgetCaption {\s+visible: root\.empty\s+Layout\.fillWidth: true\s+text: root\.placeholder\s+}/,
+    "caelestia/ui/SyncshellPanelPopup.qml": /SharedWidgetCaption {\s+visible: root\.noFolders\s+Layout\.fillWidth: true\s+text: root\.folderPlaceholder\s+}/,
+    "illogical-impulse/ui/BodyTabFolders.qml": /muted: true\s+text: [^\n]*"Folder status is unavailable\."/,
+    "noctalia/ui/BodyTabFolders.luau": /"Folder status is unavailable\.", color = "on_surface_variant"/,
+  };
+  for (const [file, pattern] of Object.entries(quiet)) assert.match(read(`hosts/${file}`), pattern, file);
+});
