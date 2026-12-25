@@ -16,15 +16,17 @@ ColumnLayout {
         enabled: !root.controller.pending
         onCanceled: root.controller.discard()
     }
+    // Omarchy's source list: a new folder identity first, so one can get back
+    // to it, then the invitations.
     SharedWidgetDropdown {
         style: root.style
         controller: root.controller
         Layout.fillWidth: true
         selectorKey: "folder-offer"
-        label: root.accepting ? "Invitation: " + root.controller.draft.folderId : "Use a folder invitation"
+        label: root.accepting ? "Invitation: " + root.controller.draft.folderId : "Create a new folder identity"
         selectedId: root.accepting ? Model.offerKey({folderId: root.controller.draft.folderId, deviceId: root.controller.draft.pendingDeviceId}) : ""
-        options: root.controller.offerRows
-        visible: options.length > 0 || root.accepting
+        options: [{id: "", label: "Create a new folder identity"}].concat(root.controller.offerRows)
+        visible: root.controller.offerRows.length > 0 || root.accepting
         enabled: !root.controller.blocked
         onChosen: id => root.controller.chooseFolderOffer(id)
     }

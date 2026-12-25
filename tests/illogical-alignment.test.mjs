@@ -193,3 +193,33 @@ test("the card keeps Omarchy's gap and its height in every state", () => {
   const activity = ui("BodyTabFoldersCardActivity");
   assert.equal(activity.match(/size: "caption"/g).length, activity.match(/SharedWidgetNativeText {/g).length);
 });
+
+test("the add form starts with a new folder identity and finds the way back to it", () => {
+  const form = ui("BodyTabFoldersAddForm"), first = "Create a new folder identity";
+  assert.ok(read("omarchy/OmarchyPanel.qml").includes(`label: "${first}"`));
+  assert.ok(form.includes(`: "${first}"\n`) && form.includes(`[{id: "", label: "${first}"}].concat(root.controller.offerRows)`));
+  assert.match(form, /visible: root\.controller\.offerRows\.length > 0 \|\| root\.accepting/);
+  const controller = read("illogical-impulse/controllers/PanelController.qml");
+  const lift = name => controller.match(new RegExp(`\n    function ${name}\\([^]*?\n    }\n`))[0];
+  for (const preparing of [false, true]) {
+    let asked = 0;
+    const offer = { folderId: "their-id", deviceId: "PEER", label: "Theirs" };
+    const context = vm.createContext({ blocked: false, view: "add-folder", preparing, error: "", preparationError: "", draftGeneration: 4,
+      suggestionGeneration: 4, idEdited: false, draft: { folderId: "mine", path: "/x", label: "", deviceIds: [], pendingDeviceId: "" },
+      offerRows: [{ id: "k", offer }], Model: { byId: (rows, id) => rows.find(row => row.id === id) },
+      FormModel: { folderDraft: o => ({ folderId: o?.folderId ?? "", path: "", label: o?.label ?? "", deviceIds: o ? [o.deviceId] : [], pendingDeviceId: o?.deviceId ?? "" }) },
+      service: { requestFolderIdSuggestion: () => !!++asked } });
+    vm.runInContext(["chooseFolderOffer", "leaveFolderOffer", "generateFolderId"].map(lift).join(""), context);
+    // Choosing it again changes nothing that was typed.
+    context.chooseFolderOffer("");
+    assert.equal(context.draft.folderId, "mine");
+    context.chooseFolderOffer("k");
+    assert.equal(context.draft.folderId, "their-id");
+    context.chooseFolderOffer("");
+    assert.deepEqual({ ...context.draft, deviceIds: context.draft.deviceIds.length }, { folderId: "", path: "/x", label: "", deviceIds: 0, pendingDeviceId: "" });
+    // The next suggestion fills the ID, a running one is not asked for twice.
+    assert.equal(asked, preparing ? 0 : 1);
+    assert.equal(context.suggestionGeneration, context.draftGeneration);
+    assert.equal(context.idEdited, false);
+  }
+});
