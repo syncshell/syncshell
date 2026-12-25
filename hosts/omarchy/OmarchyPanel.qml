@@ -60,6 +60,8 @@ Panel {
     property string folderConfirmId: ""
     property string folderConfirmDeviceId: ""
     property string folderConfirmLabel: ""
+    // The label's suffix, "(by Phone)": the question sets only the name in bold.
+    property string folderConfirmSource: ""
     property var folderCreationArgs: null
     readonly property bool folderConfirmOpen: folderConfirmAction !== ""
     property string deviceConfirmAction: ""
@@ -574,9 +576,11 @@ Panel {
         folderConfirmId = String(choice[0] || "");
         folderConfirmDeviceId = String(choice[1] || "");
         folderConfirmLabel = folderConfirmId;
+        folderConfirmSource = "";
         for (let i = 0; i < pendingOfferRows.length; i++) {
             if (pendingOfferRows[i].value === selected) {
-                folderConfirmLabel = pendingOfferRows[i].label + (pendingOfferRows[i].trailingText ? " " + pendingOfferRows[i].trailingText : "");
+                folderConfirmSource = pendingOfferRows[i].trailingText ? " " + pendingOfferRows[i].trailingText : "";
+                folderConfirmLabel = pendingOfferRows[i].label + folderConfirmSource;
                 break;
             }
         }

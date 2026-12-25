@@ -313,7 +313,7 @@ test("counts and confirmations match the Omarchy panel", () => {
     assert.equal(model.formatCount(n), omarchy.formatCount(n));
   const popup = readFileSync(new URL("../hosts/omarchy/ui/SyncshellPanelPopup.qml", import.meta.url), "utf8");
   const remove = model.confirmText("device.remove", { name: "optiplex" });
-  assert.equal(remove.title, "Remove optiplex from this device?");
+  assert.equal(remove.title, "Remove <b>optiplex</b> from this device?");
   for (const phrase of ["Folder sharing with it will be ", "removed locally. Local folders and files remain.", "The other device is unchanged."])
     assert.ok(popup.includes(phrase) && (remove.title + " " + remove.message).replace(/\s+/g, " ").includes(phrase.trim()));
   const forget = model.confirmText("folder.forget", { id: "abc", label: "Docs", markerName: ".stfolder" });
@@ -322,7 +322,7 @@ test("counts and confirmations match the Omarchy panel", () => {
   assert.match(forget.message, /\.stfolder marker/);
   assert.match(forget.message, /exact Folder ID: abc$/);
   const reject = model.confirmText("folder.dismiss-pending", { folderId: "abc", label: "Docs", deviceId: "PEER", deviceName: "peer" });
-  assert.equal(reject.title, "Reject folder request for Docs (by peer)?");
+  assert.equal(reject.title, "Reject folder request for <b>Docs</b> (by peer)?");
   assert.equal(reject.message, "The folder is not added, and this device will not offer it again.");
   const unlink = model.confirmText("folder.pause", { id: "abc", path: "/srv/Docs" });
   assert.deepEqual([unlink.title, unlink.message], ["Unlink the folder <b>Docs</b>?",
@@ -333,7 +333,7 @@ test("counts and confirmations match the Omarchy panel", () => {
   // A label is user text: it cannot add markup to the styled prompt.
   assert.equal(model.confirmText("folder.pause", { id: "a<b>", label: "x & <i>y</i>" }).title,
     "Unlink the folder <b>x &amp; &lt;i&gt;y&lt;/i&gt;</b>?");
-  assert.equal(model.confirmText("device.remove", { id: "ABCDEFG-HIJKLMN-OPQRSTU" }).title, "Remove ABCDEFG from this device?");
+  assert.equal(model.confirmText("device.remove", { id: "ABCDEFG-HIJKLMN-OPQRSTU" }).title, "Remove <b>ABCDEFG</b> from this device?");
 });
 
 test("every question names its action and its safe answer alike on all hosts", () => {

@@ -340,12 +340,12 @@ function confirmWording(action, t) {
         return { title: folderPrompt("Link", folderName(t)), styled: true, confirm: "Link",
             message: "Syncthing will resume synchronization for this folder.\nFolder ID: " + t.id };
     if (action === "device.remove")
-        return { title: "Remove " + name + " from this device?", confirm: "Remove device",
+        return { title: "Remove <b>" + escapeStyled(name) + "</b> from this device?", styled: true, confirm: "Remove device",
             message: "Folder sharing with it will be removed locally. Local folders and files remain.\nThe other device is unchanged." };
     if (action === "device.dismiss-pending")
-        return { title: "Dismiss pending request from " + name + "?", message: "It can reappear if the device connects again.",
+        return { title: "Dismiss pending request from <b>" + escapeStyled(name) + "</b>?", styled: true, message: "It can reappear if the device connects again.",
             confirm: "Dismiss request", cancel: "Keep request" };
-    return { title: "Reject folder request for " + (t.label || t.folderId) + (t.deviceName ? " (by " + t.deviceName + ")" : "") + "?",
+    return { title: "Reject folder request for <b>" + escapeStyled(t.label || t.folderId) + "</b>" + (t.deviceName ? " (by " + escapeStyled(t.deviceName) + ")" : "") + "?", styled: true,
         message: "The folder is not added, and this device will not offer it again.",
         confirm: "Reject request", cancel: "Keep request" };
 }
