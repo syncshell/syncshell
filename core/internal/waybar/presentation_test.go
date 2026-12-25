@@ -97,6 +97,7 @@ func TestTruthfulStates(t *testing.T) {
 		name, alt, message string
 		change             func(*session.Snapshot)
 	}{
+		{"just started", "starting", "Syncthing is starting", func(s *session.Snapshot) { s.Connection.Online = false; s.Connection.Phase = "starting" }},
 		{"offline", "offline", "Syncthing unreachable", func(s *session.Snapshot) { s.Connection.Online = false; s.Connection.Phase = "error" }},
 		{"auth", "error", "Authorization failed", func(s *session.Snapshot) {
 			s.Connection.Online = false

@@ -89,7 +89,7 @@ Panel {
             return "pause";
         if (syncthing.phase === "error" || hasProblems)
             return "notify";
-        if (busy)
+        if (busy || syncthing.phase === "starting")
             return "sync";
         return "default";
     }
@@ -119,7 +119,7 @@ Panel {
     readonly property string visibleWarning: {
         if (syncthing && syncthing.installationState === "missing")
             return "Syncthing is not installed. Open More to install it.";
-        if (managedStop)
+        if (managedStop || syncthing && syncthing.phase === "starting")
             return syncthing.summaryText;
         return syncthing ? syncthing.recoveryWarning || syncthing.serviceStateWarning : "";
     }

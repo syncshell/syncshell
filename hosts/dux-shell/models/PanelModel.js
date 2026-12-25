@@ -291,7 +291,7 @@ function syncInProgress(a) {
 function statusVariant(a) {
     if (!a || String(a.phase).indexOf("core-") === 0) return "notify";
     if (a.canControlService && a.lifecycle && a.lifecycle.active === false) return "pause";
-    if (!a.online) return a.phase === "discovering" || a.phase === "loading" ? "sync" : "notify";
+    if (!a.online) return ["discovering", "loading", "starting"].indexOf(a.phase) >= 0 ? "sync" : "notify";
     if (a.folderProblemCount > 0) return "notify";
     if (a.refreshing || syncInProgress(a)) return "sync";
     return "default";

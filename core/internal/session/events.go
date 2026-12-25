@@ -11,6 +11,7 @@ import (
 const (
 	eventPollSeconds        = 1
 	deviceTelemetryInterval = 10 * time.Second
+	startPoll               = time.Second
 )
 
 var eventTypes = []string{
@@ -77,6 +78,9 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 			}
 			emitLatest(updates, s.setFresh(false))
 			delay := retryDelay(retry)
+			if s.starting() {
+				delay = min(delay, startPoll)
+			}
 			now := time.Now()
 			for _, deadline := range []time.Time{
 				nextRefresh, nextLifecycle, nextTelemetry, nextActivity,
@@ -89,6 +93,9 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 				return
 			}
 			retry++
+			if s.starting() { // ends by an answer, a crash or the time limit
+				nextRefresh = time.Now()
+			}
 			s.reconcileScheduled(ctx, updates, time.Now(), &gate,
 				&nextRefresh, &nextLifecycle, &nextTelemetry, &nextActivity)
 			continue
@@ -195,6 +202,12 @@ func (s *Session) initializeEvents(
 		return 0, 0
 	}
 	return events[len(events)-1].ID, 0
+}
+
+func (s *Session) starting() bool {
+	s.stateMu.RLock()
+	defer s.stateMu.RUnlock()
+	return s.current.State.Connection.Phase == phaseStarting
 }
 
 func (s *Session) setFresh(fresh bool) PublishedSnapshot {

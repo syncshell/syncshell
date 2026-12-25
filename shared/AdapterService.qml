@@ -76,6 +76,8 @@ QtObject {
             return "Finding Syncthing";
         if (phase === "loading")
             return "Reading status";
+        if (phase === "starting")
+            return "Syncthing is starting";
         if (!online)
             return connection.authorized === false && connection.healthy === true ? "Syncthing authorization failed" : "Syncthing unavailable";
         if (folderProblemCount > 0)

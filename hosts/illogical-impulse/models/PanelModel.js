@@ -178,6 +178,7 @@ function totals(folders) {
 function iconVariant(state) {
     var phase = state.phase || "", lifecycle = state.lifecycle || {};
     if (phase.indexOf("core-") === 0 || phase === "error") return "notify";
+    if (phase === "starting") return "sync";
     if (!state.online) return lifecycle.canControl && lifecycle.active === false ? "pause" : "notify";
     if (state.folderProblemCount > 0) return "notify";
     if (state.syncingFolderCount > 0 || state.busy) return "sync";

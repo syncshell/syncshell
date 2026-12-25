@@ -381,6 +381,7 @@ function Model.indicator(snapshot, status)
     elseif serviceOff then summary = "Syncing stopped"
     elseif phase == "discovering" then summary = "Finding Syncthing"
     elseif phase == "loading" then summary = "Reading status"
+    elseif phase == "starting" then summary = "Syncthing is starting"
     elseif phase == "error" then summary = "Syncthing unavailable"
     elseif problems > 0 then summary = tostring(problems) .. " folder problem" .. (problems == 1 and "" or "s")
     elseif (counts.syncingFolders or 0) > 0 then
@@ -389,6 +390,7 @@ function Model.indicator(snapshot, status)
     local variant = "default"
     if not status.ready or (installation.available ~= true and not connection.online) then variant = "notify"
     elseif serviceOff then variant = "pause"
+    elseif phase == "starting" then return "sync", summary
     elseif phase == "error" or problems > 0 then variant = "notify"
     elseif status.busy or syncInProgress then variant = "sync" end
     if variant == "sync" and syncInProgress then summary = "Sync in progress..." end

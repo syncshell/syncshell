@@ -13,6 +13,9 @@ Notable changes to Syncshell and its shell adapters are documented here.
   whose folder was paused or unshared are still asked again when they return,
   and stale lookup answers from before an event, disconnect, or reset are
   dropped
+- say "Syncthing is starting" for up to 30 seconds after the service was
+  started, instead of a red "could not connect to Syncthing"; a crash, a wrong
+  API key and another device still show as errors at once
 
 ## 0.2.5 - 2026-12-06
 

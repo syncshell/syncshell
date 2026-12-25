@@ -147,6 +147,8 @@ QtObject {
             return "Finding Syncthing";
         if (phase === "loading")
             return "Reading status";
+        if (phase === "starting")
+            return "Syncthing is starting";
         if (phase === "error" || phase === "core-unavailable" || phase === "core-incompatible")
             return "Syncthing unavailable";
         if (folderProblemCount > 0)

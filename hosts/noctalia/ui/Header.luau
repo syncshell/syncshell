@@ -84,6 +84,7 @@ function Header.render(controller, compact)
     if missing then warning = "Syncthing is not installed. Open More for installation help."
     elseif not controller.status.ready and not controller.status.error then warning = "Starting native core"
     elseif managedStop then warning = "Syncing stopped"
+    elseif connection.phase == "starting" then warning = "Syncthing is starting"
     elseif truncated(s.truncation) then warning = "Some Syncthing items exceed panel limits; use the Web UI for the hidden entries"
     elseif lifecycle.canControl then
         local decision = Model.driftDecision(controller.host.getConfig("serviceState"), lifecycle)
@@ -91,7 +92,7 @@ function Header.render(controller, compact)
     end
     if warning then
         -- Omarchy dims the expected states and keeps warning color for real ones.
-        local quiet = managedStop or warning == "Starting native core"
+        local quiet = managedStop or connection.phase == "starting" or warning == "Starting native core"
         table.insert(children, ui.label({ text = warning, color = quiet and "on_surface_variant" or Palette.roles.warning, fontSize = Ui.bodySmall, maxLines = 0 }))
     end
     local actionRunning = string.sub(controller.status.busyAction or "", 1, 10) == "lifecycle."
