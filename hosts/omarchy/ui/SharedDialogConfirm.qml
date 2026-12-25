@@ -74,7 +74,8 @@ Item {
                     color: root.foreground
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.body
-                    wrapMode: Text.WordWrap
+                    // A long folder name has no place to break and must still wrap.
+                    wrapMode: Text.Wrap
                 }
 
                 Row {
