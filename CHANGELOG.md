@@ -42,6 +42,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   connected, as in the other shells
 - align the numbers in the Illogical Impulse header to the right, as in the other
   shells
+- show a sign and a dash in the Illogical Impulse installation row instead of a
+  second "not found"
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

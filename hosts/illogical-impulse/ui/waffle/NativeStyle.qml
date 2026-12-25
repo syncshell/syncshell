@@ -57,6 +57,7 @@ QtObject {
     }
     property Component choice: NativeChoice {}
     property Component button: NativeButton {}
+    property Component symbol: NativeSymbol {}
     property Component field: WTextField {
         selectByMouse: true
     }

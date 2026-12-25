@@ -379,3 +379,20 @@ test("the numbers in the header end at the right edge in every shell", () => {
   for (const label of ["Folders", "Devices", "Tracked"])
     assert.match(header, new RegExp(`valueAlignment: Text\\.AlignRight\\s+label: "${label}"`), label);
 });
+
+test("without Syncthing the installation row shows a sign and a dash in every shell", () => {
+  const rows = {
+    omarchy: /installationStatusColor\(\)[^]*?text: root\.executablePath \|\| "—"/,
+    "dux-shell": /name: "info"[^]*?Theme\.success : Theme\.warning[^]*?text: root\.installation\.executablePath \|\| "—"/,
+    caelestia: /text: "info"[^]*?"success" : "warning"[^]*?text: root\.installation\.executablePath \|\| "—"/,
+    "illogical-impulse": /name: "info"[^]*?"success" : "warning"[^]*?text: root\.installation\.executablePath \|\| "—"/,
+    noctalia: /name = "info-circle"[^]*?roles\.success or Palette\.roles\.warning[^]*?installation\.executablePath or "—"/,
+  };
+  for (const [host, row] of Object.entries(rows))
+    assert.match(read(`hosts/${host}/ui/BodyMore.${host === "noctalia" ? "luau" : "qml"}`), row, host);
+  // Both of Illogical's families bring the sign.
+  for (const family of ["ii", "waffle"]) {
+    assert.match(read(`hosts/illogical-impulse/ui/${family}/NativeStyle.qml`), /Component symbol: NativeSymbol {}/);
+    assert.match(read(`hosts/illogical-impulse/ui/${family}/NativeSymbol.qml`), /info/);
+  }
+});

@@ -93,11 +93,15 @@ ColumnLayout {
                 style: root.style
                 text: "Installation"
             }
+            SharedWidgetNativeSymbol {
+                style: root.style
+                name: "info"
+                tone: root.installation.available ? "success" : "warning"
+            }
             SharedWidgetDetailLine {
                 style: root.style
                 muted: false
-                tone: root.installation.available ? "foreground" : "warning"
-                text: root.installation.executablePath || "Syncthing executable not found"
+                text: root.installation.executablePath || "—"
                 elide: Text.ElideMiddle
                 tooltip: root.installation.available ? "Existing installation found: " + root.installation.executablePath : "Syncthing executable not found"
             }
