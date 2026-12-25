@@ -57,6 +57,11 @@ Item {
         trigger.forceActiveFocus();
     }
 
+    function closeDetails() {
+        detailsOpen = false;
+        list.forceActiveFocus();
+    }
+
     function setSearch(text) {
         if (searchOwner)
             searchOwner[searchKey] = text;
@@ -69,10 +74,9 @@ Item {
     function handleKey(event, editing) {
         var last = filteredOptions.length - 1;
         if (event.key === Qt.Key_Escape || !editing && event.text === "q") {
-            if (detailsOpen) {
-                detailsOpen = false;
-                list.forceActiveFocus();
-            } else if (editing || searchText !== "") {
+            if (detailsOpen)
+                closeDetails();
+            else if (editing || searchText !== "") {
                 setSearch("");
                 list.forceActiveFocus();
             } else
@@ -206,9 +210,11 @@ Item {
         property real originY: 0
         visible: root.opened
         color: "transparent"
+        // A click beside takes away what lies on top: first the details, then
+        // the list.
         MouseArea {
             anchors.fill: parent
-            onClicked: root.close()
+            onClicked: root.detailsOpen ? root.closeDetails() : root.close()
         }
         // The surface of Dux's own menus, with a line that stands out from the
         // panel below: both have the same color.
@@ -257,6 +263,10 @@ Item {
                         }
                         Keys.priority: Keys.BeforeItem
                         Keys.onPressed: event => root.handleKey(event, true)
+                        onFocusStateChanged: hasFocus => {
+                            if (hasFocus)
+                                root.detailsOpen = false;
+                        }
                         onAccepted: root.choose(Math.max(0, Math.min(list.currentIndex, root.filteredOptions.length - 1)))
                     }
                     // Only while something is hidden, as in Omarchy.
@@ -343,12 +353,12 @@ Item {
                     }
                 }
             }
-            // A click beside the details closes only them, as in Omarchy.
+            // Over the rows, so that such a click chooses no entry.
             MouseArea {
                 anchors.fill: parent
                 anchors.topMargin: searchRow.height + UiConstants.LIST_PADDING
                 visible: root.detailsOpen
-                onClicked: root.detailsOpen = false
+                onClicked: root.closeDetails()
             }
             ElevationShadow {
                 anchors.fill: detailsCard
