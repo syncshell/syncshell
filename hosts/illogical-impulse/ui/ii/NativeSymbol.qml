@@ -4,7 +4,9 @@ MaterialSymbol {
     property string name: ""
     property real size: 16
     text: ({
-            info: "info"
+            info: "info",
+            "chevron-down": "expand_more",
+            "chevron-up": "expand_less"
         })[name] || ""
     iconSize: size
 }

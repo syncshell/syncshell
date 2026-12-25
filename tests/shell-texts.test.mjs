@@ -407,3 +407,13 @@ test("the installation hint under More is quiet: the warning is at the top", () 
   assert.match(read("hosts/noctalia/ui/BodyMore.luau"), /Caption\.hint\("Install Syncthing[^"]+"\)/);
   assert.match(read("hosts/omarchy/ui/BodyMore.qml"), /Installs through Omarchy[^]*?color: root\.dim/);
 });
+
+test("More has an arrow in every shell", () => {
+  const arrows = {
+    "dux-shell/ui/BodyMore.qml": /iconAfter: true[^]*?moreOpen \? "expand_less" : "expand_more"/,
+    "caelestia/ui/SyncshellPanelPopup.qml": /id: moreToggle[^]*?view\.more \? "expand_less" : "expand_more"/,
+    "illogical-impulse/ui/BodyMore.qml": /trailingSymbol: root\.controller\.more \? "chevron-up" : "chevron-down"/,
+    "noctalia/ui/BodyMore.luau": /v\.more and "chevron-up" or "chevron-down"/,
+  };
+  for (const [file, arrow] of Object.entries(arrows)) assert.match(read(`hosts/${file}`), arrow, file);
+});

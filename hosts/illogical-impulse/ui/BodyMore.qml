@@ -21,6 +21,7 @@ ColumnLayout {
         style: root.style
         leftAlign: true
         text: root.controller.more ? "Less" : "More"
+        trailingSymbol: root.controller.more ? "chevron-up" : "chevron-down"
         help: root.controller.more ? "Hide details" : "Show details"
         onClicked: root.controller.more = !root.controller.more
     }

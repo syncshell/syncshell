@@ -9,6 +9,13 @@ Item {
     property color color: Looks.colors.fg
     implicitWidth: size
     implicitHeight: size
+    FluentIcon {
+        anchors.centerIn: parent
+        visible: root.name !== "info"
+        implicitSize: root.size
+        icon: visible ? root.name : ""
+        color: root.color
+    }
     Rectangle {
         anchors.fill: parent
         visible: root.name === "info"

@@ -11,6 +11,7 @@ RippleButton {
     property bool destructive: false
     property string selectionState: ""
     property string label: ""
+    property string trailingSymbol: ""
     property bool busy: false
     property real pixelSize: Appearance.font.pixelSize.small
     property bool leftAlign: false
@@ -57,13 +58,23 @@ RippleButton {
             }
         }
         StyledText {
-            Layout.fillWidth: true
+            Layout.fillWidth: root.trailingSymbol === ""
             font.pixelSize: root.pixelSize
             color: root.toggled ? Appearance.colors.colOnPrimary : root.contentColor
             text: root.label
             textFormat: Text.PlainText
             horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter
             elide: Text.ElideRight
+        }
+        NativeSymbol {
+            visible: root.trailingSymbol !== ""
+            name: root.trailingSymbol
+            size: root.pixelSize
+            color: root.contentColor
+        }
+        Item {
+            visible: root.trailingSymbol !== ""
+            Layout.fillWidth: true
         }
     }
     Rectangle {
