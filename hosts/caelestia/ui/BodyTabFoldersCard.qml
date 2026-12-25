@@ -105,7 +105,7 @@ SharedWidgetCard {
         implicitWidth: root.sideWidth
         busyCaption: paused ? "Forgetting..." : "Rescanning..."
         busy: root.controller.rescanning(root.folder)
-        help: !root.controller.fresh ? "Refresh current status before changing this folder" : paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
+        help: paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
         disabled: !root.folder || !root.controller.fresh || root.controller.busy
         onClicked: {
             if (!paused)

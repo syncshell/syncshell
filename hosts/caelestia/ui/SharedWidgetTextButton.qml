@@ -5,6 +5,7 @@ import Quickshell
 import qs.components.controls
 import qs.services
 import "."
+import "../models/PanelModel.js" as Model
 
 // Tonal by default like the other shell controls; `primary` fills the main
 // action. An optional icon leads the caption, as in Omarchy.
@@ -21,6 +22,9 @@ IconTextButton {
     // Hugs the current caption instead of reserving room for the busy one.
     property bool fitCaption: false
     property string busyCaption: "Working..."
+    // Omarchy's footer buttons turn to the warning colour while they work.
+    property bool warnsBusy: false
+    disabledOnColour: busy && warnsBusy ? Model.WARNING : Qt.alpha(Colours.palette.m3onSurface, 0.38)
     property string help: ""
     property string feedback: ""
     property string copyValue: ""

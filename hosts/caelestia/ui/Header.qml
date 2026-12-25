@@ -78,6 +78,13 @@ ColumnLayout {
                 root.controller.requestServiceToggle();
                 checked = Qt.binding(() => root.service.lifecycle.active === true);
             }
+            SharedWidgetToolTip {
+                visible: switchHover.hovered
+                text: root.service.lifecycle.active === true ? "Stop syncing" : "Start syncing"
+            }
+            HoverHandler {
+                id: switchHover
+            }
         }
     }
     StyledText {

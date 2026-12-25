@@ -13,8 +13,13 @@ QQC.ToolTip {
     delay: 500
     // Keep the tip inside the panel window instead of cutting it at the edge.
     margins: tokens.Tokens.padding.small
-    padding: tokens.Tokens.padding.medium
-    width: Math.min(tokens.Tokens.font.body.small.pointSize * 36, label.implicitWidth + padding * 2)
+    horizontalPadding: tokens.Tokens.padding.small
+    verticalPadding: tokens.Tokens.padding.extraSmall
+    // As wide as its longest line; it wraps only at the panel's own width.
+    width: {
+        const natural = Math.ceil(label.implicitWidth) + leftPadding + rightPadding;
+        return panel ? Math.min(natural, panel.width - margins * 2) : natural;
+    }
     // The popout clips to the panel, not the window: keep the tip inside it.
     x: {
         const centred = (parent.width - width) / 2;
@@ -44,10 +49,13 @@ QQC.ToolTip {
         text: root.text
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
+        font: root.tokens.Tokens.font.label.medium
     }
     background: StyledRect {
         visible: !root.suppressed
         color: Colours.palette.m3surfaceContainerHigh
-        radius: root.tokens.Tokens.rounding.medium
+        radius: root.tokens.Tokens.rounding.small
+        border.width: 1
+        border.color: Colours.palette.m3outlineVariant
     }
 }

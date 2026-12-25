@@ -46,8 +46,8 @@ IconTextButton {
         text: "Copied"
     }
     SharedWidgetToolTip {
-        visible: root.hovered || root.activeFocus
-        text: root.copied ? "Copied" : root.help
+        visible: root.hovered
+        text: root.help
     }
     Timer {
         id: reset

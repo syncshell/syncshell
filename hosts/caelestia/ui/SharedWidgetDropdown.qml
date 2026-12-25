@@ -7,6 +7,7 @@ import Caelestia.Config
 import qs.components
 import qs.components.controls
 import qs.components.containers
+import qs.components.effects
 import qs.services
 import "."
 import "../models/PanelModel.js" as Model
@@ -26,16 +27,18 @@ Item {
     property var options: []
     property string value: ""
     property string placeholder: "Select"
+    // What is selected, when a filter hides it from the list.
+    property string selectedLabel: ""
     property bool disabled: false
     property bool multiple: false
     property var selectedIds: []
-    property var searchOwner: null
+    // Omarchy's long lists open with a search row; the folder list adds its
+    // filters beside it.
+    property bool searchable: multiple
     property var filterController: null
-    property int totalCount: options.length
     property bool filtersOpen: false
     property string help: ""
-    property string localQuery: ""
-    readonly property string query: searchOwner ? searchOwner.view.search : localQuery
+    property string query: ""
     readonly property var filtered: options.filter(o => Model.matchesOption(o, query))
     // An open list does not outlive its field.
     onVisibleChanged: if (!visible)
@@ -51,7 +54,8 @@ Item {
         id: trigger
         anchors.fill: parent
         implicitWidth: triggerLabel.implicitWidth + chevron.implicitWidth + Tokens.padding.medium * 3
-        implicitHeight: Math.max(triggerLabel.implicitHeight, chevron.implicitHeight) + Tokens.padding.small * 2
+        // Even, like the shell's icon buttons, so the row has one height.
+        implicitHeight: 2 * Math.ceil((Math.max(triggerLabel.implicitHeight, chevron.implicitHeight) + Tokens.padding.small * 2) / 2)
         radius: Tokens.rounding.small
         color: root.disabled ? Colours.tPalette.m3surfaceContainer : Colours.palette.m3surfaceContainerHigh
         border.width: activeFocus ? 2 : 1
@@ -82,14 +86,27 @@ Item {
         StyledText {
             id: triggerLabel
             anchors.left: parent.left
-            anchors.right: chevron.left
+            anchors.right: triggerTrailing.visible ? triggerTrailing.left : chevron.left
             anchors.leftMargin: Tokens.padding.medium
             anchors.rightMargin: Tokens.padding.small
             anchors.verticalCenter: parent.verticalCenter
-            text: root.multiple ? (root.selectedIds.length ? root.selectedIds.length + " selected" : root.placeholder) : (root.options.find(o => o.value === root.value)?.label || root.placeholder)
+            text: root.multiple ? (root.selectedIds.length ? root.selectedIds.length + " selected" : root.placeholder) : (root.options.find(o => o.value === root.value)?.label || root.selectedLabel || root.placeholder)
             textFormat: Text.PlainText
             elide: Text.ElideRight
             color: root.disabled ? Colours.palette.m3outline : Colours.palette.m3onSurface
+        }
+        StyledText {
+            id: triggerTrailing
+            anchors.right: chevron.left
+            anchors.rightMargin: Tokens.padding.small
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, trigger.width * 0.45)
+            visible: text !== ""
+            text: root.multiple ? "" : root.options.find(o => o.value === root.value)?.trailing || ""
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            font: Tokens.font.label.medium
+            color: Colours.palette.m3onSurfaceVariant
         }
         MaterialIcon {
             id: chevron
@@ -122,61 +139,111 @@ Item {
         padding: root.Tokens.padding.medium
         modal: true
         focus: true
-        closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
-        onOpened: {
-            search.forceActiveFocus();
-            list.currentIndex = Math.max(0, root.filtered.findIndex(o => o.value === root.value));
+        // Escape goes through handleKey: it leaves the search first.
+        closePolicy: QQC.Popup.CloseOnPressOutside
+        function leaveFilters() {
+            root.filtersOpen = false;
+            list.forceActiveFocus();
         }
-        onClosed: if (root.alive && root.visible)
-            trigger.forceActiveFocus()
-        background: StyledRect {
-            color: Colours.palette.m3surfaceContainerHigh
+        // Omarchy's keys: the list has them first, "/" searches.
+        function handleKey(event, editing) {
+            const key = event.text.toLowerCase();
+            if (event.key === Qt.Key_Escape || !editing && key === "q") {
+                if (root.filtersOpen)
+                    leaveFilters();
+                else if (editing || root.query !== "") {
+                    root.query = "";
+                    list.forceActiveFocus();
+                } else
+                    close();
+            } else if (!editing && root.searchable && event.text === "/")
+                search.forceActiveFocus();
+            else if (!editing && root.filterController && (event.key === Qt.Key_Right || key === "l")) {
+                root.filtersOpen = true;
+                viewOptions.focusFirst();
+            } else if (event.key === Qt.Key_Down || !editing && key === "j")
+                list.currentIndex = Math.min(list.count - 1, list.currentIndex + 1);
+            else if (event.key === Qt.Key_Up || !editing && key === "k")
+                list.currentIndex = Math.max(0, list.currentIndex - 1);
+            else if ([Qt.Key_Return, Qt.Key_Enter].includes(event.key) || !editing && event.key === Qt.Key_Space) {
+                const row = root.filtered[list.currentIndex];
+                if (row && !event.isAutoRepeat)
+                    root.select(row.value);
+            } else
+                return;
+            event.accepted = true;
+        }
+        onOpened: {
+            root.query = "";
+            list.currentIndex = Math.max(0, root.filtered.findIndex(o => o.value === root.value));
+            list.forceActiveFocus();
+        }
+        onClosed: {
+            root.query = "";
+            root.filtersOpen = false;
+            if (root.alive && root.visible)
+                trigger.forceActiveFocus();
+        }
+        // Raised like the shell's own menus. Those float over other windows;
+        // this one lies on its panel, so the outline of the fields marks it.
+        background: Elevation {
             radius: root.Tokens.rounding.medium
+            level: 2
+            StyledRect {
+                anchors.fill: parent
+                radius: parent.radius
+                color: Colours.palette.m3surfaceContainerHigh
+                border.width: 1
+                border.color: Colours.palette.m3outline
+            }
         }
         contentItem: ColumnLayout {
             id: contentColumn
+            spacing: root.Tokens.spacing.small
             RowLayout {
                 Layout.fillWidth: true
+                visible: root.searchable
+                spacing: root.Tokens.spacing.small
                 SharedWidgetFormField {
                     id: search
                     Layout.fillWidth: true
-                    hint: "Search"
+                    Layout.preferredHeight: filterButton.implicitHeight
+                    topPadding: 0
+                    bottomPadding: 0
+                    hint: activeFocus ? "" : "To search press '/'"
                     text: root.query
-                    onTextEdited: {
-                        if (root.searchOwner)
-                            root.searchOwner.update({
-                                search: text
-                            });
-                        else
-                            root.localQuery = text;
-                    }
-                    Keys.onDownPressed: {
-                        list.forceActiveFocus();
+                    onTextChanged: {
+                        root.query = text;
                         list.currentIndex = 0;
                     }
-                    // Enter takes the highlighted match, as in Omarchy's search.
-                    onAccepted: {
-                        const row = root.filtered[Math.max(0, Math.min(list.currentIndex, root.filtered.length - 1))];
-                        if (row)
-                            root.select(row.value);
-                    }
+                    Keys.priority: Keys.BeforeItem
+                    Keys.onPressed: event => menu.handleKey(event, true)
                 }
                 SharedWidgetIconButton {
+                    id: filterButton
                     visible: !!root.filterController
-                    icon: "filter_list"
-                    help: "Folder filters and sort order"
-                    onClicked: root.filtersOpen = !root.filtersOpen
+                    icon: "tune"
+                    help: "Filter and sort folders"
+                    // Marked while folders may be hidden or in another order.
+                    isToggle: true
+                    checked: !!root.filterController && !Model.defaultView(root.filterController.view)
+                    onClicked: {
+                        root.filtersOpen = !root.filtersOpen;
+                        if (root.filtersOpen)
+                            viewOptions.focusFirst();
+                        else
+                            list.forceActiveFocus();
+                        // The shell's button flips by itself; the view decides.
+                        Qt.callLater(() => filterButton.internalChecked = filterButton.checked);
+                    }
                 }
             }
-            StyledText {
-                Layout.fillWidth: true
-                text: root.filtered.length + " of " + root.totalCount + " results"
-                color: Colours.palette.m3onSurfaceVariant
-            }
             BodyTabFoldersViewOptions {
+                id: viewOptions
                 Layout.fillWidth: true
                 visible: !!root.filterController && root.filtersOpen
                 controller: root.filterController
+                onClosed: menu.leaveFilters()
             }
             // An empty list kept its last height, which pushed "No matches"
             // below the menu's background.
@@ -193,13 +260,12 @@ Item {
                 QQC.ScrollBar.vertical: StyledScrollBar {
                     flickable: list
                 }
-                // DMS-like rows: name, dim detail line, state on the right.
+                // Omarchy's rows: one line, the state as a dot, its words on hover.
                 delegate: StyledRect {
                     id: row
                     required property var modelData
                     required property int index
                     readonly property bool picked: root.multiple && root.selectedIds.includes(modelData.value)
-                    readonly property string role: Model.folderStateRole(modelData.status || "") !== "muted" ? Model.folderStateRole(modelData.status || "") : Model.deviceStateRole(modelData.status || "")
                     width: ListView.view.width
                     implicitHeight: rowContent.implicitHeight + root.Tokens.padding.small * 2
                     radius: root.Tokens.rounding.small
@@ -214,8 +280,8 @@ Item {
                         }
                     }
                     SharedWidgetToolTip {
-                        visible: rowHover.hovered && !!(row.modelData.help || row.modelData.detail)
-                        text: row.modelData.help || row.modelData.detail || ""
+                        visible: rowHover.hovered && !!row.modelData.help
+                        text: row.modelData.help || ""
                     }
                     HoverHandler {
                         id: rowHover
@@ -234,42 +300,37 @@ Item {
                             color: row.picked ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
                             fontStyle: root.Tokens.font.icon.medium
                         }
-                        ColumnLayout {
+                        StyledText {
                             Layout.fillWidth: true
-                            spacing: 0
-                            StyledText {
-                                Layout.fillWidth: true
-                                text: row.modelData.label
-                                textFormat: Text.PlainText
-                                elide: Text.ElideRight
-                            }
-                            StyledText {
-                                Layout.fillWidth: true
-                                visible: !!row.modelData.detail
-                                text: row.modelData.detail || ""
-                                textFormat: Text.PlainText
-                                elide: Text.ElideMiddle
-                                font: root.Tokens.font.label.medium
-                                color: Colours.palette.m3onSurfaceVariant
-                            }
+                            text: row.modelData.label
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
                         }
                         StyledText {
-                            visible: !!row.modelData.status
-                            text: row.modelData.status || ""
+                            Layout.maximumWidth: row.width * 0.45
+                            visible: !!row.modelData.trailing
+                            text: row.modelData.trailing || ""
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
                             font: root.Tokens.font.label.medium
-                            color: Model.statusColour(Colours.palette, row.role)
+                            color: Colours.palette.m3onSurfaceVariant
+                        }
+                        Rectangle {
+                            visible: !!row.modelData.status
+                            implicitWidth: 7
+                            implicitHeight: 7
+                            radius: 3.5
+                            color: Model.statusColour(Colours.palette, row.modelData.role)
                         }
                     }
                 }
-                Keys.onPressed: event => {
-                    if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
-                        event.accepted = true;
-                        if (!event.isAutoRepeat && root.filtered[currentIndex])
-                            root.select(root.filtered[currentIndex].value);
-                    }
-                }
+                Keys.priority: Keys.BeforeItem
+                Keys.onPressed: event => menu.handleKey(event, false)
             }
             StyledText {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                color: Colours.palette.m3onSurfaceVariant
                 visible: !root.filtered.length
                 text: "No matches"
             }

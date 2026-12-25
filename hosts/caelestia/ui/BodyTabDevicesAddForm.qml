@@ -13,8 +13,8 @@ ColumnLayout {
     required property var controller
     readonly property var nearby: root.controller.service.nearbyDevices.map(d => ({
                 value: d.id,
-                label: d.name || d.id,
-                detail: [d.id, (d.addresses || []).join(", ")].filter(Boolean).join(" · ")
+                label: d.name || String(d.id).split("-")[0],
+                trailing: String((d.addresses || [])[0] || "")
             }))
     BodyFormHeader {
         Layout.fillWidth: true
@@ -30,8 +30,7 @@ ColumnLayout {
         placeholder: "Custom device ID"
         options: [{
                 value: "",
-                label: "Custom device ID",
-                detail: "Enter the ID below"
+                label: "Custom device ID"
             }].concat(root.nearby)
         value: root.nearby.some(o => o.value === root.controller.view.draft.deviceId) ? root.controller.view.draft.deviceId : ""
         onChosen: id => root.controller.draft({

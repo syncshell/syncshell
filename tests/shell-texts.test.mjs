@@ -483,7 +483,7 @@ test("without folders More follows the one line, without the card's empty space"
     /StackLayout {[^}]*?preferredHeight: currentIndex === 0 && foldersTab\.empty \? foldersTab\.implicitHeight : -1/);
   assert.match(read("hosts/dux-shell/ui/BodyTabFolders.qml"), /Item {\s+visible: !root\.empty\s+Layout\.fillHeight: true/);
   assert.match(read("hosts/caelestia/ui/SyncshellPanelPopup.qml"),
-    /visible: !root\.noFolders \|\| [^\n]*pendingFolderOffers\(\)\.length > 0\s+Layout\.fillWidth: true\s+implicitHeight: root\.noFolders \? folderPage\.implicitHeight : /);
+    /visible: !root\.noFolders \|\| [^\n]*pendingFolderOffers\(\)\.length > 0\s+Layout\.fillWidth: true\s+implicitHeight: folders \? folderPage\.implicitHeight : /);
   // Illogical unloads its cards, but a hidden Loader alone gives up its space.
   for (const tab of ["BodyTabFolders", "BodyTabDevices"])
     assert.match(read(`hosts/illogical-impulse/ui/${tab}.qml`), /active: root\.controller\.\w+ !== null\s+\/\/[^\n]*\s+visible: active\n/, tab);
