@@ -46,6 +46,7 @@ ColumnLayout {
                     visible: value !== ""
                     value: root.service.knownDeviceId
                     notice: "Device ID copied"
+                    help: "Copy device ID"
                 }
                 // Omarchy's chip names what the glyph copies.
                 SharedWidgetCaption {
@@ -68,6 +69,10 @@ ColumnLayout {
             visible: root.canControl
             active: visible
             sourceComponent: root.style.toggle
+            SharedWidgetHoverHelp {
+                style: root.style
+                text: root.service.lifecycle.active === true ? "Stop syncing" : "Start syncing"
+            }
             Binding {
                 target: serviceSwitch.item
                 property: "checked"

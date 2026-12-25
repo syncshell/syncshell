@@ -15,40 +15,11 @@ Shared.AdapterService {
         })
     core.desiredRunning: active
 
-    property bool recovering: false
     property Timer noticeTimer: Timer {
         interval: 10000
         onTriggered: root.actionNotice = ""
     }
     onActionNoticeChanged: if (actionNotice) noticeTimer.restart()
-
-    function refreshStatus() {
-        if (busy || refreshing) return false;
-        actionError = "";
-        actionNotice = "";
-        if (!core.protocolReady) {
-            recovering = core.restart();
-            if (recovering) actionNotice = "Restarting the Syncshell core";
-            return recovering;
-        }
-        if (online && Model.diagnostics(folders, connection.fresh).length)
-            return runAction("folder.recheck-errors", {}, "Status refreshed and folder errors rechecked", "");
-        _refreshRequest = core.refresh(function (ok, data, failure) {
-            root._refreshRequest = "";
-            if (ok) root.actionNotice = "Syncthing status refreshed";
-            else root.actionError = root.errorText(failure, "Status refresh failed");
-        });
-        return _refreshRequest !== "";
-    }
-    property Connections recovery: Connections {
-        target: root.core
-        function onProtocolReadyChanged() {
-            if (root.recovering && root.core.protocolReady) {
-                root.recovering = false;
-                Qt.callLater(root.refreshStatus);
-            }
-        }
-    }
 
     function folderArguments(value) {
         var path = Paths.resolveFolderPath(value.path, homePath);

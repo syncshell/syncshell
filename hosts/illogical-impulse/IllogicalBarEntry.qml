@@ -17,7 +17,7 @@ Item {
             style: root.host.style
             text: ""
             accessibleLabel: "Syncshell"
-            help: root.host.service.summaryText + " · Left/right click to open Syncshell"
+            help: Model.barTooltip(root.host.service)
             selected: root.host.opened
             onClicked: root.host.toggle(root)
             onAlternate: root.host.toggle(root)

@@ -37,13 +37,27 @@ WButton {
     contentItem: RowLayout {
         id: nativeContent
         spacing: 8
+        opacity: root.enabled ? 1 : 0.4
         NativeSelectionMark {
             selection: root.selectionState
             visible: root.selectionState !== ""
         }
+        FluentIcon {
+            visible: root.busy
+            icon: "arrow-sync"
+            implicitSize: 16
+            color: root.contentColor
+            RotationAnimator on rotation {
+                running: root.busy
+                from: 0
+                to: 360
+                duration: 1200
+                loops: Animation.Infinite
+            }
+        }
         WText {
             Layout.fillWidth: root.trailingSymbol === ""
-            color: root.contentColor
+            color: root.checked ? Looks.colors.accentFg : root.contentColor
             text: root.label
             textFormat: Text.PlainText
             horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter

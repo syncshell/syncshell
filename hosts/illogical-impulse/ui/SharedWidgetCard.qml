@@ -13,6 +13,7 @@ Rectangle {
     property bool titleEnabled: true
     property string idValue: ""
     property string idNotice: "ID copied"
+    property string idHelp: "Copy ID"
     property string stateText: ""
     property string stateRole: "muted"
     default property alias details: detailSlot.data
@@ -58,6 +59,7 @@ Rectangle {
                 controller: root.controller
                 value: root.idValue
                 notice: root.idNotice
+                help: root.idHelp
             }
             Item {
                 Layout.fillWidth: true

@@ -20,7 +20,7 @@ ColumnLayout {
             style: root.style
             text: "Add folder"
             actionIcon: "add"
-            help: "Add an existing directory or accept a folder invitation"
+            help: "Add folder (locally)"
             enabled: root.controller.service.online && !root.controller.blocked
             onClicked: source => { root.controller.rememberTrigger(source); root.controller.addFolder(null); }
         }

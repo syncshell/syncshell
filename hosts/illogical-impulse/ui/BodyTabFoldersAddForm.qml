@@ -26,7 +26,6 @@ ColumnLayout {
         options: root.controller.offerRows
         visible: options.length > 0 || root.accepting
         enabled: !root.controller.blocked
-        help: "Choose the exact folder and offering device. Encrypted offers require the Web UI."
         onChosen: id => root.controller.chooseFolderOffer(id)
     }
     SharedWidgetTextButton {
@@ -58,7 +57,7 @@ ColumnLayout {
             style: root.style
             text: "Browse"
             actionIcon: "browse"
-            help: "Browse for directory"
+            help: "Choose an existing local directory"
             enabled: !root.controller.blocked
             onClicked: root.controller.browse()
         }
@@ -92,7 +91,7 @@ ColumnLayout {
             style: root.style
             text: "New ID"
             actionIcon: "refresh"
-            help: "Generate a new folder ID"
+            help: "Generate a new Syncthing folder ID"
             busy: root.controller.preparing
             busyText: "Preparing ID"
             enabled: root.service.online && !root.controller.blocked
@@ -126,7 +125,7 @@ ColumnLayout {
         label: Model.selectionSummary(options, selectedIds, "Local only")
         selectedIds: root.controller.draft.deviceIds || []
         options: root.service.shareableDevices().map(device => ({
-            id: device.id, label: device.name || device.id, description: device.id
+            id: device.id, label: device.name || device.id
         }))
         enabled: !root.controller.blocked
         onChanged: ids => root.controller.edit("deviceIds", ids)

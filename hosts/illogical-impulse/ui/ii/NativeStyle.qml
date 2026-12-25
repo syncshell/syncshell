@@ -68,6 +68,7 @@ QtObject {
     property Component field: MaterialTextField {
         selectByMouse: true
     }
+    property Component searchField: ToolbarTextField {}
     property Component text: StyledText {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
@@ -76,4 +77,5 @@ QtObject {
     property Component tabs: NativeTabs {}
     property Component scrollBar: StyledScrollBar { implicitHeight: 40 }
     property Component surfaceComponent: NativeSurface {}
+    property Component menuSurface: NativeMenuSurface {}
 }

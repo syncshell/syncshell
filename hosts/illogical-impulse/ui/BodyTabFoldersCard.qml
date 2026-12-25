@@ -20,14 +20,14 @@ SharedWidgetCard {
     onTitleClicked: Quickshell.execDetached(["xdg-open", folder.path])
     idValue: folder.id
     idNotice: "Folder ID copied"
-    stateText: Model.folderStatus(folder, fresh, service.currentActivity && service.currentActivity.folderId === folder.id, rescanning)
+    idHelp: "Copy folder ID"
+    stateText: controller.folderState(folder)
     stateRole: Model.folderStateRole(stateText)
     actionName: paused ? "forget" : "rescan"
     actionText: paused ? "Forget" : "Rescan"
     actionBusyText: paused ? "Forgetting" : "Rescanning"
     actionTone: paused ? "danger" : "foreground"
-    actionHelp: !fresh ? "Refresh current status before changing this folder"
-        : paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
+    actionHelp: paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
     actionBusy: rescanning || service.busy && service._actionName === "folder.forget" && service._actionTargetId === folder.id
     actionEnabled: fresh && !controller.blocked
     onActionClicked: source => {
