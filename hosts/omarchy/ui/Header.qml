@@ -137,7 +137,7 @@ Column {
         color: root.controller.managedStop || (root.syncthing && ["core-starting", "starting"].indexOf(root.syncthing.phase) >= 0) ? Qt.darker(root.foreground, 1.4) : root.warning
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
     }
 
     Text {
@@ -148,7 +148,7 @@ Column {
         color: root.urgent
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
     }
 
     Text {
@@ -160,7 +160,7 @@ Column {
         color: root.success
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
 
         Behavior on opacity {
             NumberAnimation {
