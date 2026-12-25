@@ -27,7 +27,7 @@ Scope {
         height: sidePane.implicitHeight + style.margin * 2 + 12,
         visible: sideVisible,
         offset: controller.formOffset
-    }, host.edge, 10, 12, root.cardInset * 2)
+    }, host.edge, style.barGap - root.cardInset, 12, root.cardInset * 2)
 
     function registerFocus() {
         if (host.family !== "ii")
@@ -63,6 +63,8 @@ Scope {
         WlrLayershell.margins.top: root.bounds.main.y
         implicitWidth: root.bounds.main.width
         implicitHeight: root.bounds.main.height
+        // The geometry already leaves the bar out.
+        exclusionMode: ExclusionMode.Ignore
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "quickshell:syncshell"
@@ -98,6 +100,8 @@ Scope {
         WlrLayershell.margins.top: root.bounds.side.y
         implicitWidth: root.bounds.side.width
         implicitHeight: root.bounds.side.height
+        // The geometry already leaves the bar out.
+        exclusionMode: ExclusionMode.Ignore
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "quickshell:syncshell-form"

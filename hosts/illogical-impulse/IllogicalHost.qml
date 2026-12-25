@@ -6,6 +6,7 @@ import qs.services
 import qs.modules.common
 import qs.syncshell as Syncshell
 import "controllers"
+import "models/PanelModel.js" as Model
 import "ui/ii" as Material
 import "ui/waffle" as Waffle
 
@@ -45,9 +46,12 @@ Scope {
         if (!window || !window.screen)
             return;
         invokingScreen = window.screen;
-        var point = item.mapToGlobal(0, 0);
-        anchorRect = Qt.rect(point.x - invokingScreen.x, point.y - invokingScreen.y, item.width, item.height);
         edge = family === "waffle" ? (Config.options.waffles.bar.bottom ? "bottom" : "top") : Config.options.bar.vertical ? (Config.options.bar.bottom ? "right" : "left") : Config.options.bar.bottom ? "bottom" : "top";
+        // ii's bar window is larger than its bar, for the round corners.
+        var thickness = family === "waffle" ? window.height : Config.options.bar.vertical ? Appearance.sizes.verticalBarWidth : Appearance.sizes.barHeight;
+        var point = item.QsWindow.mapFromItem(item, 0, 0);
+        var anchor = Model.anchorOnBar(edge, Qt.rect(point.x, point.y, item.width, item.height), thickness, invokingScreen.width, invokingScreen.height);
+        anchorRect = Qt.rect(anchor.x, anchor.y, anchor.width, anchor.height);
         trigger = item;
         var nativePanelOpen = family === "waffle" && (GlobalStates.sidebarLeftOpen || GlobalStates.sidebarRightOpen);
         if (family === "waffle") {

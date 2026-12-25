@@ -54,6 +54,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - mute the line for an empty folder tab in the Illogical Impulse panel
 - dim the keys r, w and p in the last line of every panel while Syncthing is not
   installed
+- hang the Illogical Impulse panel as close to the bar as the shell's own popups;
+  the bar was counted twice
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

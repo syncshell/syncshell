@@ -10,6 +10,8 @@ QtObject {
     readonly property color accent: Looks.colors.accent
     readonly property color danger: Looks.colors.danger
     readonly property int margin: 12
+    // Between the bar and a card, as in the shell's own panels.
+    readonly property int barGap: 12
     readonly property int spacing: 8
     readonly property int panelWidth: 410
     readonly property int formWidth: 340

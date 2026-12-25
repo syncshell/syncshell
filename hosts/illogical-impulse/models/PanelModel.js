@@ -83,6 +83,15 @@ function bytes(value) {
 // Each pane is bounded separately; opening a form never moves the main pane.
 // `gap` keeps the panes off the bar; the side card itself touches the main pane:
 // `overlap` is the transparent room both windows keep around their cards.
+// The trigger along the bar, the whole bar across it: the panel keeps its
+// distance from the bar and not from the icon inside.
+function anchorOnBar(edge, item, thickness, screenWidth, screenHeight) {
+    var vertical = edge === "left" || edge === "right";
+    return {x: vertical ? (edge === "right" ? screenWidth - thickness : 0) : item.x,
+        y: vertical ? item.y : edge === "bottom" ? screenHeight - thickness : 0,
+        width: vertical ? thickness : item.width, height: vertical ? item.height : thickness};
+}
+
 function geometry(screenWidth, screenHeight, anchor, mainSize, sideSize, edge, gap, padding, overlap) {
     overlap = overlap || 0;
     var left = edge === "left" ? anchor.x + anchor.width + gap : padding;

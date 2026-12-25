@@ -48,3 +48,30 @@ test("the bar gap stays", () => {
   const g = model.geometry(1920, 1080, { x: 100, y: 0, width: 40, height: 40 }, main, side(360, 400), "top", gap, padding, overlap);
   assert.equal(g.main.y, 40 + gap);
 });
+
+const source = file => readFileSync(new URL(`../hosts/illogical-impulse/${file}`, import.meta.url), "utf8");
+
+test("the panel keeps the shell's own distance from the bar on every edge", () => {
+  // The bar is 40 thick; its icons are smaller and sit inside.
+  const inset = 6, own = 10, item = { x: 1200, y: 4, width: 32, height: 32 };
+  const gaps = {
+    top: g => g.y + inset - 40, bottom: g => 1080 - 40 - (g.y + g.height - inset),
+    left: g => g.x + inset - 40, right: g => 1920 - 40 - (g.x + g.width - inset),
+  };
+  for (const [edge, gapOf] of Object.entries(gaps)) {
+    const anchor = model.anchorOnBar(edge, item, 40, 1920, 1080);
+    const g = model.geometry(1920, 1080, anchor, main, side(360, 400), edge, own - inset, 12, inset * 2);
+    assert.equal(gapOf(g.main), own, edge);
+    // Below or above its icon, right edges in line.
+    if (edge === "top" || edge === "bottom") assert.equal(g.main.x + g.main.width, item.x + item.width, edge);
+  }
+});
+
+test("the bar is counted once: the compositor adds nothing to the panel's place", () => {
+  const panel = source("IllogicalPanel.qml");
+  assert.equal(panel.split("PanelWindow {").length - 1, 2);
+  assert.equal(panel.split("exclusionMode: ExclusionMode.Ignore").length - 1, 2);
+  assert.match(panel, /host\.edge, style\.barGap - root\.cardInset, /);
+  assert.match(source("ui/ii/NativeStyle.qml"), /barGap: Appearance\.sizes\.elevationMargin/);
+  assert.match(source("ui/waffle/NativeStyle.qml"), /barGap: 12/);
+});
