@@ -221,6 +221,8 @@ QtObject {
     function confirm(action, args, about) {
         if (busy || view.confirmation)
             return;
+        // A question starts without the error of an earlier action.
+        error = service.actionError = "";
         update({
             confirmation: Object.assign(Model.question(action, about || {}), {
                 action: action,
