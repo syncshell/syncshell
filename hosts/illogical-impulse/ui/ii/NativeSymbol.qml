@@ -5,6 +5,8 @@ MaterialSymbol {
     property real size: 16
     text: ({
             info: "info",
+            folder: "folder",
+            computer: "computer",
             "chevron-down": "expand_more",
             "chevron-up": "expand_less"
         })[name] || ""

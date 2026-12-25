@@ -65,9 +65,8 @@ QtObject {
     property Component choice: NativeChoice {}
     property Component button: NativeButton {}
     property Component symbol: NativeSymbol {}
-    property Component field: MaterialTextField {
-        selectByMouse: true
-    }
+    property Component field: NativeField {}
+    property Component select: NativeSelect {}
     property Component searchField: ToolbarTextField {}
     property Component text: StyledText {
         textFormat: Text.PlainText

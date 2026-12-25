@@ -49,6 +49,7 @@ ColumnLayout {
         SharedWidgetTextButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
+            Layout.preferredHeight: root.style.smallControlHeight
             Layout.horizontalStretchFactor: 46
             compact: true
             style: root.style
@@ -64,6 +65,7 @@ ColumnLayout {
         SharedWidgetTextButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
+            Layout.preferredHeight: root.style.smallControlHeight
             Layout.horizontalStretchFactor: 54
             compact: true
             objectName: "refresh"

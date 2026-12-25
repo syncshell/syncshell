@@ -14,6 +14,7 @@ SharedWidgetCard {
     readonly property bool paused: folder.paused === true
     readonly property bool errors: Model.hasErrors(folder)
 
+    icon: "folder"
     title: Model.folderName(folder)
     titleHelp: folder.path ? "Open " + folder.path : "Folder unavailable"
     titleEnabled: !!folder.path

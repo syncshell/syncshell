@@ -96,3 +96,27 @@ test("the hover texts are Omarchy's", () => {
       for (const [text] of line.matchAll(/"[^"]+"/g)) assert.ok(theirs.includes(text), `${name}: ${text}`);
   assert.match(ui("Header"), /=== true \? "Stop syncing" : "Start syncing"/);
 });
+
+test("a list's field looks like one: a surface, an arrow and who sent an invitation", () => {
+  assert.match(ui("SharedWidgetDropdown"), /field: true\s+detail: root\.detail/);
+  assert.match(ui("BodyPendingRequests"), /detail: root\.folders && root\.controller\.selectedOffer \? root\.controller\.selectedOffer\.trailing/);
+  assert.match(model.offerOptions([{ folderId: "a", deviceId: "D" }], () => "Phone")[0].trailing, /^\(by Phone\)$/);
+  assert.match(ui("ii/NativeSelect"), /colBackground: Appearance\.colors\.colSecondaryContainer[^]*keyboard_arrow_down/);
+  assert.match(ui("waffle/NativeSelect"), /border\.width: 1[^]*"chevron-up" : "chevron-down"/);
+  for (const family of families) assert.match(ui(`${family}/NativeField`), /border\.width: /);
+});
+
+test("the rates on the device card have a width of their own", () => {
+  // An eliding text without one asks for none and stays empty.
+  assert.match(ui("SharedWidgetDetailLine"), /elide: fill \? Text\.ElideRight : Text\.ElideNone/);
+  assert.equal(ui("BodyTabDevicesCard").match(/fill: false/g).length, 2);
+});
+
+test("cards name their kind and the header's words stand on one line", () => {
+  assert.match(ui("BodyTabFoldersCard"), /icon: "folder"/);
+  assert.match(ui("BodyTabDevicesCard"), /icon: "computer"/);
+  for (const family of families) assert.match(ui(`${family}/NativeButton`), /name: root\.leadingSymbol/);
+  assert.equal(ui("SharedWidgetInfoPair").match(/Layout\.alignment: Qt\.AlignBaseline/g).length, 2);
+  // Low rows drop their padding, so the panel actions name their height.
+  assert.equal(ui("FooterActions").match(/Layout\.preferredHeight: root\.style\.smallControlHeight/g).length, 2);
+});

@@ -21,6 +21,7 @@ Item {
     }
     implicitWidth: item ? item.implicitWidth : 0
     implicitHeight: item ? item.implicitHeight : 0
+    baselineOffset: item ? item.baselineOffset : 0
     Binding {
         target: root.item
         property: "text"

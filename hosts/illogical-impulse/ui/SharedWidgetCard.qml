@@ -8,6 +8,7 @@ Rectangle {
     id: root
     required property var style
     required property var controller
+    property string icon: ""
     property string title: ""
     property string titleHelp: ""
     property bool titleEnabled: true
@@ -48,6 +49,7 @@ Rectangle {
                 objectName: "card-title"
                 Layout.maximumWidth: content.width - copy.width - root.sideWidth - 16
                 style: root.style
+                leadingSymbol: root.icon
                 text: root.title
                 help: root.titleHelp
                 enabled: root.titleEnabled

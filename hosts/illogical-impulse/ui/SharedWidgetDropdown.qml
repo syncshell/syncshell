@@ -12,6 +12,7 @@ Item {
     property string selectorKey: "folder"
     property string label: "Choose"
     property string help: ""
+    property string detail: ""
     property var options: []
     property string selectedId: ""
     property bool multiple: false
@@ -153,7 +154,8 @@ Item {
         style: root.style
         help: root.help
         selected: root.expanded
-        leftAlign: true
+        field: true
+        detail: root.detail
         text: root.multiple && root.showSummary ? root.label + " · " + root.selectedIds.filter(id => root.options.some(row => row.id === id)).length + " selected" : root.label
         onClicked: if (Date.now() - root.closedAt > 250) root.controller.openSelector(root.selectorKey)
     }
