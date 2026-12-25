@@ -18,6 +18,8 @@ var SELECTOR_GAP = 12;
 var LIST_GAP = 4;
 var LIST_PADDING = 6;
 var STATUS_DOT = 7;
+// What the pointer has to hit for the dot's tooltip.
+var STATUS_TARGET = 15;
 // The view options over a short list may reach below it.
 var VIEW_OPTIONS_ROOM = 340;
 // One card detail line, icon or not; cards reserve room for three.

@@ -329,12 +329,10 @@ Item {
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideRight
                             }
-                            Rectangle {
-                                visible: !!option.modelData.statusRole
+                            // Room for the dot, which lies above the row's mouse area.
+                            Item {
+                                visible: statusDot.visible
                                 implicitWidth: UiConstants.STATUS_DOT
-                                implicitHeight: UiConstants.STATUS_DOT
-                                radius: width / 2
-                                color: Theme[option.modelData.statusRole || "onSurfaceVariant"]
                             }
                         }
                         MouseArea {
@@ -345,10 +343,31 @@ Item {
                             onPositionChanged: list.currentIndex = option.index
                             onClicked: root.choose(option.index)
                         }
-                        DTooltipHost {
-                            text: option.modelData.help || null
-                            target: option
-                            hoverArea: optionMouse
+                        // The dot alone is too small to hit.
+                        Item {
+                            id: statusDot
+                            visible: !!option.modelData.statusRole
+                            width: UiConstants.STATUS_TARGET
+                            height: UiConstants.STATUS_TARGET
+                            anchors.right: parent.right
+                            anchors.rightMargin: Theme.spacingS - (UiConstants.STATUS_TARGET - UiConstants.STATUS_DOT) / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: UiConstants.STATUS_DOT
+                                height: UiConstants.STATUS_DOT
+                                radius: width / 2
+                                color: Theme[option.modelData.statusRole || "onSurfaceVariant"]
+                            }
+                            HoverHandler {
+                                onHoveredChanged: hovered ? statusTip.schedule() : statusTip.dismiss()
+                            }
+                            DTooltipHost {
+                                id: statusTip
+                                text: option.modelData.help || null
+                                target: statusDot
+                                side: "top"
+                            }
                         }
                     }
                 }

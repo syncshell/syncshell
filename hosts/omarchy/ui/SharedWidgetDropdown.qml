@@ -464,12 +464,6 @@ Item {
                                 color: root.optionStatusColor(option.modelData)
                             }
 
-                            SharedWidgetToolTip {
-                                visible: optionMouse.containsMouse && root.optionStatusHelpText(option.modelData) !== ""
-                                text: root.optionStatusHelpText(option.modelData)
-                                fontFamily: root.fontFamily
-                            }
-
                             MouseArea {
                                 id: optionMouse
                                 anchors.fill: parent
@@ -479,6 +473,24 @@ Item {
                                 onClicked: {
                                     optionList.currentIndex = option.index;
                                     optionList.selectCurrent();
+                                }
+                            }
+
+                            // The dot alone is too small to hit. A tooltip
+                            // sits above its parent.
+                            Item {
+                                anchors.centerIn: optionStatus
+                                width: Style.space(15)
+                                height: width
+                                visible: optionStatus.visible
+
+                                HoverHandler {
+                                    id: optionStatusHover
+                                }
+                                SharedWidgetToolTip {
+                                    visible: optionStatusHover.hovered && root.optionStatusHelpText(option.modelData) !== ""
+                                    text: root.optionStatusHelpText(option.modelData)
+                                    fontFamily: root.fontFamily
                                 }
                             }
                         }
