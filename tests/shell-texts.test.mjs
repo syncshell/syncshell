@@ -237,19 +237,19 @@ test("without folders the keyboard stays on something visible", () => {
 function rows(host, state) {
   const counts = { folderCount: 0, connectedDeviceCount: 0, deviceCount: 0 };
   const service = { ...counts, ...state }, tracked = { files: 0, bytes: 0 };
-  const count = String, bytes = value => `${value} B`;
+  const count = String, fileCount = value => `${value} ${value === 1 ? "file" : "files"}`, bytes = value => `${value} B`;
   if (host === "noctalia") {
     const header = read("hosts/noctalia/ui/Header.luau");
-    const values = { connection: { online: state.online }, counts: {}, total: tracked, tostring: String, Model: { count, bytes } };
+    const values = { connection: { online: state.online }, counts: {}, total: tracked, tostring: String, Model: { count, fileCount, bytes } };
     values.known = run(lua(one(header, /local known = (.+)/)), values);
     return ["Folders", "Devices", "Tracked"].map(label =>
       String(run(lua(one(header, new RegExp(`InfoPair\\.render\\("${label}", ([^]+?)\\)\\)\\n`))), values)));
   }
   const header = read(`hosts/${host}/ui/Header.qml`);
-  const root = { service, syncthing: service, totals: tracked, controller: { tracked, trackedFiles: 0, trackedBytes: 0, formatCount: count, formatBytes: bytes } };
+  const root = { service, syncthing: service, totals: tracked, controller: { tracked, trackedFiles: tracked.files, trackedBytes: tracked.bytes, fileCount, formatBytes: bytes } };
   root.connected = run(header.match(/property bool connected: (.+)/)?.[1] ?? "undefined", { service, syncthing: service });
   return ["Folders", "Devices", "Tracked"].map(label => run(
-    one(header, new RegExp(`label: "${label}"\\n\\s+value: (.+)`)), { root, Model: { formatCount: count, bytes } }));
+    one(header, new RegExp(`label: "${label}"\\n\\s+value: (.+)`)), { root, Model: { fileCount, bytes } }));
 }
 
 test("without a connection the header claims no numbers", () => {

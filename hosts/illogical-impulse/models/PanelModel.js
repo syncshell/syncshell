@@ -319,11 +319,13 @@ function folderStateRole(state) {
     return "muted";
 }
 
+function fileCount(value) { return (value || 0) + (Number(value) === 1 ? " file" : " files"); }
+
 function folderMeta(folder, fresh, localDeviceId, rescanning) {
     if (!folder) return "";
     var s = folder.status || {};
     var suffix = folder.label && folder.label !== folderName(folder) ? " · " + folder.label : "";
-    if (!fresh) return "Last reported: " + (s.globalFiles || 0) + " files · " + bytes(s.globalBytes) + suffix;
+    if (!fresh) return "Last reported: " + fileCount(s.globalFiles) + " · " + bytes(s.globalBytes) + suffix;
     if (hasErrors(folder))
         return (s.error || ((s.errors || [])[0] || {}).error || "Folder needs attention") + suffix;
     if (folder.paused) return "Syncing paused" + suffix;
@@ -332,7 +334,7 @@ function folderMeta(folder, fresh, localDeviceId, rescanning) {
         return s.needTotalItems + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining"
             + (s.needBytes > 0 ? " · " + bytes(s.needBytes) : "") + suffix;
     var localOnly = !(folder.devices || []).some(d => d.id && d.id !== localDeviceId);
-    return (s.globalFiles || 0) + " files · " + (localOnly ? "local only" : bytes(s.globalBytes));
+    return fileCount(s.globalFiles) + " · " + (localOnly ? "local only" : bytes(s.globalBytes));
 }
 
 function deviceStatus(device, fresh) {

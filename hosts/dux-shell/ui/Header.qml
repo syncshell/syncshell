@@ -145,7 +145,7 @@ ColumnLayout {
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Tracked"
-        value: root.connected ? Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes) : "—"
+        value: root.connected ? Model.fileCount(root.totals.files) + " · " + Model.bytes(root.totals.bytes) : "—"
     }
 
 }

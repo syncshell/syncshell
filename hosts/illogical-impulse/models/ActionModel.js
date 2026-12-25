@@ -13,7 +13,7 @@ function successText(action, args, target) {
         "device.remove": "Removed " + label + "; files were kept",
         "device.pause": "Paused " + label,
         "device.resume": "Resumed " + label,
-        "device.remove-folder-shares": "Removed " + (args.folderIds || []).length + " shares from " + label + "; files were kept",
+        "device.remove-folder-shares": "Removed " + (args.folderIds || []).length + ((args.folderIds || []).length === 1 ? " share" : " shares") + " from " + label + "; files were kept",
         "device.dismiss-pending": "Dismissed invitation from " + label,
         "folder.dismiss-pending": "Dismissed " + label + " from " + (args.pendingDeviceId || ""),
         "webui.remove-profile": "Restored default UI; owned profiles removed",

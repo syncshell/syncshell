@@ -176,6 +176,10 @@ Panel {
         return PanelModel.formatCount(value);
     }
 
+    function fileCount(value) {
+        return PanelModel.fileCount(value);
+    }
+
     function formatBytes(value) {
         return PanelModel.formatBytes(value);
     }

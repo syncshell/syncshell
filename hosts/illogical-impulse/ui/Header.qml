@@ -130,6 +130,6 @@ ColumnLayout {
         objectName: "tracked-totals"
         valueAlignment: Text.AlignRight
         label: "Tracked"
-        value: root.service.online ? root.controller.tracked.files + " files · " + Model.bytes(root.controller.tracked.bytes) : "—"
+        value: root.service.online ? Model.fileCount(root.controller.tracked.files) + " · " + Model.bytes(root.controller.tracked.bytes) : "—"
     }
 }

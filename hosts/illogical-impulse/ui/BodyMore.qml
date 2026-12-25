@@ -82,7 +82,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     visible: diagnostic.modelData.shown < diagnostic.modelData.total
                     text: "Showing " + diagnostic.modelData.shown + " of " + diagnostic.modelData.total
-                        + (root.fresh ? " current errors" : " last reported errors") + ". Open Web UI for the full list."
+                        + (root.fresh ? " current error" : " last reported error") + (diagnostic.modelData.total === 1 ? "" : "s") + ". Open Web UI for the full list."
                 }
             }
         }
