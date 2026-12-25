@@ -216,7 +216,7 @@ Plugins.PluginSettings {
                 color: Theme.onSurfaceVariant
             }
             DButton {
-                text: "Prepare plugin removal"
+                text: "Restore Syncthing's default Web UI"
                 enabled: !!root.host && !!root.host.service && root.host.service.online && !root.host.theme.busy
                 onClicked: root.confirmCleanup = true
             }
