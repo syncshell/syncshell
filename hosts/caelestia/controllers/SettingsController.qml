@@ -23,8 +23,9 @@ QtObject {
             return "Unsupported Web UI selection";
         if (s.desiredServiceState !== undefined && !["enabled", "disabled"].includes(s.desiredServiceState))
             return "Unsupported service state";
-        if (s.lifecycleAuthorized && (!/^[A-Za-z0-9_.@:-]+\.service$/.test(s.lifecycleUnit) || !s.lifecycleConfig.startsWith("/")))
-            return "Service control requires an exact unit and absolute configuration path";
+        // A packaged service names no path; the core then takes only its default one.
+        if (s.lifecycleAuthorized && (!/^[A-Za-z0-9_.@:-]+\.service$/.test(s.lifecycleUnit) || s.lifecycleConfig && !s.lifecycleConfig.startsWith("/")))
+            return "Service control requires an exact unit; a configuration path must be absolute";
         return "";
     }
     function values() {
