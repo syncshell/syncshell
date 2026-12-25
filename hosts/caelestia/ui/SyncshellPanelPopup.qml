@@ -365,7 +365,9 @@ FocusScope {
                 controller: root.controller
                 onSettingsRequested: trigger => root.form("settings", null, trigger)
             }
-            FooterShortcutHint {}
+            FooterShortcutHint {
+                service: root.controller.service
+            }
         }
     }
     // A form replaces the main page, as Caelestia's Wi-Fi password does.

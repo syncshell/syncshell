@@ -117,7 +117,7 @@ FocusScope {
             active: visible
             sourceComponent: ColumnLayout {
                 FooterActions { host: root.host; Layout.fillWidth: true }
-                FooterShortcutHint { style: root.style; Layout.fillWidth: true }
+                FooterShortcutHint { style: root.style; service: root.host.service; Layout.fillWidth: true }
             }
         }
     }

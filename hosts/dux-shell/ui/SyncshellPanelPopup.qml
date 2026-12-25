@@ -307,6 +307,7 @@ FocusScope {
                 onSettingsOpening: root.closePopout()
             }
             FooterShortcutHint {
+                service: root.controller.service
                 Layout.fillWidth: true
             }
             StyledText {

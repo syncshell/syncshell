@@ -101,7 +101,7 @@ local function render()
     -- Omarchy's forms open beside the panel, its view options and long lists over the footer;
     -- this fixed surface lends them the footer's space.
     local bottom = (v.form or (controller.dropdownList and (v.filtersOpen or controller.dropdownLong))) and {}
-        or { Layout.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render() }
+        or { Layout.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render(controller) }
     -- Retained native nodes keep an omitted prop, so opacity is always explicit.
     local opacity = v.confirm and 0.35 or 1
     -- The host insets a scroll's content, so the edges above and below follow it.

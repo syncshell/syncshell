@@ -51,7 +51,7 @@ function sharedShell(host) {
 
 function omarchyService(state) {
   const source = read("hosts/omarchy/OmarchyService.qml"), controllable = state.lifecycle.canControl || state.lifecycle.canStart;
-  const values = { installationState: state.installation.available ? "existing" : "missing", core: { protocolReady: true },
+  const values = { installationState: state.connection.online || state.installation.available ? "existing" : "missing", core: { protocolReady: true },
     lifecyclePresentation: { available: state.lifecycle.targetMatch && controllable, controllable } };
   values.syncthingMissing = run(source.match(/property bool syncthingMissing: (.+)/)?.[1] ?? "false", values);
   for (const name of ["serviceAvailable", "canControlService"])
@@ -437,4 +437,42 @@ test("the line for an empty folder tab is quiet in every shell", () => {
     "noctalia/ui/BodyTabFolders.luau": /"Folder status is unavailable\.", color = "on_surface_variant"/,
   };
   for (const [file, pattern] of Object.entries(quiet)) assert.match(read(`hosts/${file}`), pattern, file);
+});
+
+test("r, w and p are dimmed only while Syncthing is not installed", () => {
+  const colors = {
+    omarchy: { dim: "off", warning: "on" }, "dux-shell": { onSurfaceVariant: "off", warning: "on" },
+    caelestia: { m3onSurfaceVariant: "off" }, "illogical-impulse": {},
+  };
+  const keys = {
+    noctalia(state) {
+      const hint = read("hosts/noctalia/ui/FooterShortcutHint.luau"), values = { missing: noctaliaSwitch(state).missing, s: state,
+        controller: { status: {} }, Model: { syncthingMissing: (status, of) => !of.installation.available } };
+      const off = run(lua(one(hint, /local missing = (.+)/).replace("{}", "null")), values);
+      const color = run(one(hint, /text\("\[" .. key .. "\]", (.+?)\)/).replace(" and ", " && ").replace(" or ", " || "),
+        { off, Palette: { roles: { warning: "on" } } }) === "on" ? "on" : "off";
+      return Object.fromEntries([...hint.matchAll(/shortcut\("(\w)", "[^"]+"(, missing)?\)/g)].map(([, key, dims]) => [key, dims ? color : "on"]));
+    },
+  };
+  for (const [host, palette] of Object.entries(colors)) keys[host] = state => {
+    const hint = read(`hosts/${host}/ui/FooterShortcutHint.qml`), root = {
+      service: { online: state.connection.online, installation: state.installation }, controller: { ...palette, syncthing: omarchyService(state) } };
+    const Model = vm.createContext({});
+    if (host !== "omarchy") vm.runInContext(read(`hosts/${host}/models/PanelModel.js`).replace(/^\.pragma library\n/, ""), Model);
+    root.syncthingMissing = run(one(hint, /property bool syncthingMissing: (.+)/), { root, Model, service: root.service });
+    return Object.fromEntries(["r", "w", "p", "s"].map(key => {
+      const color = run(one(hint, /(?:color|tone): (root\.syncthingMissing.+)/), { root, shortcut: { modelData: [key] }, Theme: palette,
+        Colours: { palette }, Model: { WARNING: "on" } });
+      return [key, { muted: "off", warning: "on" }[color] ?? color];
+    }));
+  };
+  assert.deepEqual(Object.keys(keys).sort(), Object.keys(shells).sort());
+  const all = value => ({ r: value, w: value, p: value, s: "on" });
+  const online = { ...starting, connection: { phase: "online", online: true } };
+  for (const [host, look] of Object.entries(keys)) {
+    for (const state of [missing, leftoverService]) assert.deepEqual(look(state), all("off"), host);
+    // A remote Syncthing needs no program here.
+    for (const state of [stoppedService, starting, online, { ...online, installation: { available: false } }])
+      assert.deepEqual(look(state), all("on"), host);
+  }
 });
