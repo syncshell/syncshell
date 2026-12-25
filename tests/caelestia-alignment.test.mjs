@@ -69,6 +69,19 @@ test("the filter button is marked only while the view is not the usual one", () 
   assert.equal(model.defaultView({ ...view, filters: ["ready"] }), false);
 });
 
+test("the view options lie over the list, with checkboxes and radio buttons", () => {
+  const options = ui("BodyTabFoldersViewOptions"), list = ui("SharedWidgetDropdown"), choice = ui("SharedWidgetChoice");
+  assert.match(options, /id: allChoice[^]*?mixed: !root\.all && root\.count > 0/);
+  assert.equal(options.match(/radio: true/g).length, 1);
+  assert.match(options, /Layout\.alignment: Qt\.AlignRight[^]*?caption: "Reset defaults"/);
+  assert.match(choice, /"indeterminate_check_box" : root\.checked \? "check_box" : "check_box_outline_blank"/);
+  assert.match(list, /id: filtersLayer\s+anchors\.fill: parent\s+visible: !!root\.filterController && root\.filtersOpen/);
+  // The menu grows below a short list, or the last lines would take no click.
+  assert.match(list, /height: listHeight \+ room/);
+  // The count shows only while something is hidden, as in Omarchy.
+  assert.match(list, /visible: root\.filtered\.length < root\.totalCount/);
+});
+
 test("every tab is as high as its own content", () => {
   const panel = ui("SyncshellPanelPopup");
   assert.match(panel, /implicitHeight: folders \? folderPage\.implicitHeight : devicePage\.implicitHeight/);

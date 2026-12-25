@@ -36,6 +36,7 @@ Item {
     // filters beside it.
     property bool searchable: multiple
     property var filterController: null
+    property int totalCount: options.length
     property bool filtersOpen: false
     property string help: ""
     property string query: ""
@@ -129,14 +130,20 @@ Item {
                 return;
             }
             const top = trigger.mapToItem(root.boundary, 0, 0).y;
-            y = Math.max(-top, Math.min(trigger.height, root.boundary.height - top - height));
+            y = Math.max(-top, Math.min(trigger.height, root.boundary.height - top - listHeight));
         }
         onAboutToShow: place()
-        onHeightChanged: if (visible)
+        onListHeightChanged: if (visible)
             place()
         width: trigger.width
-        height: Math.min(root.boundary?.height || 540, 540, contentColumn.implicitHeight + padding * 2)
+        readonly property real listHeight: Math.min(root.boundary?.height || 540, 540, contentColumn.implicitHeight + padding * 2)
+        // Clicks reach only the menu's own area: it grows, unseen, below a
+        // short list as far as the filters over it.
+        readonly property real room: root.filtersOpen ? Math.max(0, padding + filtersCard.y + filtersCard.height - listHeight) : 0
+        height: listHeight + room
         padding: root.Tokens.padding.medium
+        bottomPadding: padding + room
+        bottomInset: room
         modal: true
         focus: true
         // Escape goes through handleKey: it leaves the search first.
@@ -197,147 +204,196 @@ Item {
                 border.color: Colours.palette.m3outline
             }
         }
-        contentItem: ColumnLayout {
-            id: contentColumn
-            spacing: root.Tokens.spacing.small
-            RowLayout {
-                Layout.fillWidth: true
-                visible: root.searchable
+        contentItem: Item {
+            ColumnLayout {
+                id: contentColumn
+                anchors.fill: parent
                 spacing: root.Tokens.spacing.small
-                SharedWidgetFormField {
-                    id: search
+                RowLayout {
+                    id: searchRow
                     Layout.fillWidth: true
-                    Layout.preferredHeight: filterButton.implicitHeight
-                    topPadding: 0
-                    bottomPadding: 0
-                    hint: activeFocus ? "" : "To search press '/'"
-                    text: root.query
-                    onTextChanged: {
-                        root.query = text;
-                        list.currentIndex = 0;
+                    visible: root.searchable
+                    spacing: root.Tokens.spacing.small
+                    SharedWidgetFormField {
+                        id: search
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: filterButton.implicitHeight
+                        topPadding: 0
+                        bottomPadding: 0
+                        hint: activeFocus ? "" : "To search press '/'"
+                        text: root.query
+                        onTextChanged: {
+                            root.query = text;
+                            list.currentIndex = 0;
+                        }
+                        Keys.priority: Keys.BeforeItem
+                        Keys.onPressed: event => menu.handleKey(event, true)
+                    }
+                    // Only while something is hidden, as in Omarchy.
+                    SharedWidgetCaption {
+                        visible: root.filtered.length < root.totalCount
+                        text: "(" + root.filtered.length + " of " + root.totalCount + ")"
+                    }
+                    SharedWidgetIconButton {
+                        id: filterButton
+                        visible: !!root.filterController
+                        icon: "tune"
+                        help: "Filter and sort folders"
+                        // Marked while folders may be hidden or in another order.
+                        isToggle: true
+                        checked: !!root.filterController && !Model.defaultView(root.filterController.view)
+                        onClicked: {
+                            root.filtersOpen = !root.filtersOpen;
+                            if (root.filtersOpen)
+                                viewOptions.focusFirst();
+                            else
+                                list.forceActiveFocus();
+                            // The shell's button flips by itself; the view decides.
+                            Qt.callLater(() => filterButton.internalChecked = filterButton.checked);
+                        }
+                    }
+                }
+                // An empty list kept its last height, which pushed "No matches"
+                // below the menu's background.
+                StyledListView {
+                    id: list
+                    visible: root.filtered.length > 0
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    implicitHeight: Math.min(220, contentHeight)
+                    clip: true
+                    model: root.filtered
+                    spacing: root.Tokens.spacing.extraSmall
+                    keyNavigationEnabled: true
+                    QQC.ScrollBar.vertical: StyledScrollBar {
+                        flickable: list
+                    }
+                    // Omarchy's rows: one line, the state as a dot, its words on hover.
+                    delegate: StyledRect {
+                        id: row
+                        required property var modelData
+                        required property int index
+                        readonly property bool picked: root.multiple && root.selectedIds.includes(modelData.value)
+                        width: ListView.view.width
+                        implicitHeight: rowContent.implicitHeight + root.Tokens.padding.small * 2
+                        radius: root.Tokens.rounding.small
+                        color: ListView.isCurrentItem ? Colours.palette.m3secondaryContainer : "transparent"
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: modelData.label
+                        StateLayer {
+                            color: Colours.palette.m3onSurface
+                            onClicked: {
+                                list.currentIndex = row.index;
+                                root.select(row.modelData.value);
+                            }
+                        }
+                        SharedWidgetToolTip {
+                            visible: rowHover.hovered && !!row.modelData.help
+                            text: row.modelData.help || ""
+                        }
+                        HoverHandler {
+                            id: rowHover
+                        }
+                        RowLayout {
+                            id: rowContent
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: root.Tokens.padding.medium
+                            anchors.rightMargin: root.Tokens.padding.medium
+                            spacing: root.Tokens.spacing.small
+                            MaterialIcon {
+                                visible: root.multiple
+                                text: row.picked ? "check_box" : "check_box_outline_blank"
+                                color: row.picked ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                fontStyle: root.Tokens.font.icon.medium
+                            }
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: row.modelData.label
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                            }
+                            StyledText {
+                                Layout.maximumWidth: row.width * 0.45
+                                visible: !!row.modelData.trailing
+                                text: row.modelData.trailing || ""
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                font: root.Tokens.font.label.medium
+                                color: Colours.palette.m3onSurfaceVariant
+                            }
+                            Rectangle {
+                                visible: !!row.modelData.status
+                                implicitWidth: 7
+                                implicitHeight: 7
+                                radius: 3.5
+                                color: Model.statusColour(Colours.palette, row.modelData.role)
+                            }
+                        }
                     }
                     Keys.priority: Keys.BeforeItem
-                    Keys.onPressed: event => menu.handleKey(event, true)
+                    Keys.onPressed: event => menu.handleKey(event, false)
                 }
-                SharedWidgetIconButton {
-                    id: filterButton
-                    visible: !!root.filterController
-                    icon: "tune"
-                    help: "Filter and sort folders"
-                    // Marked while folders may be hidden or in another order.
-                    isToggle: true
-                    checked: !!root.filterController && !Model.defaultView(root.filterController.view)
-                    onClicked: {
-                        root.filtersOpen = !root.filtersOpen;
-                        if (root.filtersOpen)
-                            viewOptions.focusFirst();
-                        else
-                            list.forceActiveFocus();
-                        // The shell's button flips by itself; the view decides.
-                        Qt.callLater(() => filterButton.internalChecked = filterButton.checked);
-                    }
+                StyledText {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    color: Colours.palette.m3onSurfaceVariant
+                    visible: !root.filtered.length
+                    text: "No matches"
                 }
-            }
-            BodyTabFoldersViewOptions {
-                id: viewOptions
-                Layout.fillWidth: true
+                SharedWidgetTextButton {
+                    visible: root.multiple
+                    caption: "Done"
+                    onClicked: menu.close()
+                }
+                }
+            // Omarchy's small window over the list, below its button. It stays
+            // inside the menu's item, or the menu would take its clicks.
+            Item {
+                id: filtersLayer
+                anchors.fill: parent
                 visible: !!root.filterController && root.filtersOpen
-                controller: root.filterController
-                onClosed: menu.leaveFilters()
-            }
-            // An empty list kept its last height, which pushed "No matches"
-            // below the menu's background.
-            StyledListView {
-                id: list
-                visible: root.filtered.length > 0
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                implicitHeight: Math.min(220, contentHeight)
-                clip: true
-                model: root.filtered
-                spacing: root.Tokens.spacing.extraSmall
-                keyNavigationEnabled: true
-                QQC.ScrollBar.vertical: StyledScrollBar {
-                    flickable: list
+                // A press on the list beside them closes only the filters.
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: menu.leaveFilters()
+                    onWheel: event => event.accepted = true
                 }
-                // Omarchy's rows: one line, the state as a dot, its words on hover.
-                delegate: StyledRect {
-                    id: row
-                    required property var modelData
-                    required property int index
-                    readonly property bool picked: root.multiple && root.selectedIds.includes(modelData.value)
-                    width: ListView.view.width
-                    implicitHeight: rowContent.implicitHeight + root.Tokens.padding.small * 2
-                    radius: root.Tokens.rounding.small
-                    color: ListView.isCurrentItem ? Colours.palette.m3secondaryContainer : "transparent"
-                    Accessible.role: Accessible.ListItem
-                    Accessible.name: modelData.label
-                    StateLayer {
-                        color: Colours.palette.m3onSurface
-                        onClicked: {
-                            list.currentIndex = row.index;
-                            root.select(row.modelData.value);
-                        }
+                Elevation {
+                    id: filtersCard
+                    readonly property int inset: root.Tokens.padding.small
+                    width: Math.min(parent.width, viewOptions.implicitWidth + inset * 2)
+                    height: viewOptions.implicitHeight + inset * 2
+                    x: parent.width - width
+                    y: {
+                        const below = searchRow.height + contentColumn.spacing;
+                        if (!root.boundary || !filtersLayer.visible)
+                            return below;
+                        const top = filtersLayer.mapToItem(root.boundary, 0, 0).y;
+                        return Math.min(below, root.boundary.height - top - height - inset);
                     }
-                    SharedWidgetToolTip {
-                        visible: rowHover.hovered && !!row.modelData.help
-                        text: row.modelData.help || ""
+                    radius: root.Tokens.rounding.medium
+                    level: 2
+                    MouseArea {
+                        anchors.fill: parent
                     }
-                    HoverHandler {
-                        id: rowHover
+                    StyledRect {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: Colours.palette.m3surfaceContainerHigh
+                        border.width: 1
+                        border.color: Colours.palette.m3outline
                     }
-                    RowLayout {
-                        id: rowContent
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: root.Tokens.padding.medium
-                        anchors.rightMargin: root.Tokens.padding.medium
-                        spacing: root.Tokens.spacing.small
-                        MaterialIcon {
-                            visible: root.multiple
-                            text: row.picked ? "check_box" : "check_box_outline_blank"
-                            color: row.picked ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-                            fontStyle: root.Tokens.font.icon.medium
-                        }
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: row.modelData.label
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                        }
-                        StyledText {
-                            Layout.maximumWidth: row.width * 0.45
-                            visible: !!row.modelData.trailing
-                            text: row.modelData.trailing || ""
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            font: root.Tokens.font.label.medium
-                            color: Colours.palette.m3onSurfaceVariant
-                        }
-                        Rectangle {
-                            visible: !!row.modelData.status
-                            implicitWidth: 7
-                            implicitHeight: 7
-                            radius: 3.5
-                            color: Model.statusColour(Colours.palette, row.modelData.role)
-                        }
+                    BodyTabFoldersViewOptions {
+                        id: viewOptions
+                        anchors.fill: parent
+                        anchors.margins: filtersCard.inset
+                        controller: root.filterController
+                        onClosed: menu.leaveFilters()
                     }
                 }
-                Keys.priority: Keys.BeforeItem
-                Keys.onPressed: event => menu.handleKey(event, false)
-            }
-            StyledText {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                color: Colours.palette.m3onSurfaceVariant
-                visible: !root.filtered.length
-                text: "No matches"
-            }
-            SharedWidgetTextButton {
-                visible: root.multiple
-                caption: "Done"
-                onClicked: menu.close()
             }
         }
     }

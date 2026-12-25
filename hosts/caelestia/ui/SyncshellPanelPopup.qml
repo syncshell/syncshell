@@ -209,6 +209,7 @@ FocusScope {
                         visible: !root.noFolders
                         Layout.fillWidth: true
                         searchable: true
+                        totalCount: root.controller.view.tab === "folders" ? root.controller.service.folders.length : options.length
                         help: root.controller.view.tab === "folders" ? "Select a configured folder,\nincluding unshared folders" : ""
                         filterController: root.controller.view.tab === "folders" ? root.controller : null
                         options: root.controller.view.tab === "folders" ? root.controller.folderOptions : root.controller.deviceOptions
