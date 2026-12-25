@@ -86,11 +86,6 @@ ColumnLayout {
                 }
             }
         }
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 1
-            color: root.style.palette.border
-        }
         RowLayout {
             Layout.fillWidth: true
             spacing: 8

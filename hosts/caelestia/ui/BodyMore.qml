@@ -69,11 +69,6 @@ ColumnLayout {
             }
         }
     }
-    StyledRect {
-        Layout.fillWidth: true
-        implicitHeight: 1
-        color: Colours.palette.m3outlineVariant
-    }
     RowLayout {
         Layout.fillWidth: true
         spacing: Tokens.spacing.small

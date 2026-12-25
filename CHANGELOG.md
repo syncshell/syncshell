@@ -35,6 +35,9 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - notice a new Syncthing installation within 15 seconds instead of up to 60
 - say "Syncthing started" in the Dux Shell, Caelestia and Illogical Impulse
   panels only once Syncthing is connected, no longer beside "is starting"
+- rule off the header and the footer in the Caelestia panel, and drop the line
+  inside "More" in the Dux Shell, Caelestia and Illogical Impulse panels, as in
+  Omarchy
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

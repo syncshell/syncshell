@@ -318,3 +318,22 @@ test("no Syncthing: exclamation mark, no switch and a dead p in every shell", ()
     assert.deepEqual(look(stoppedService), ["pause", true, 1], host);
   }
 });
+
+// A rule means "new section": one under the header, one above the footer.
+const rules = {
+  omarchy: { main: "PanelSeparator {", footer: "PanelSeparator {" },
+  "dux-shell": { main: "implicitHeight: Theme.outlineWidth", footer: "implicitHeight: Theme.outlineWidth" },
+  "illogical-impulse": { footer: "implicitHeight: 1\n" },
+  caelestia: { main: "        SectionRule {" },
+};
+
+test("the panels rule off the header and the footer, and nothing inside More", () => {
+  const count = (host, file, mark) => read(`hosts/${host}/ui/${file}.qml`).split(mark).length - 1;
+  for (const [host, { main, footer }] of Object.entries(rules)) {
+    if (main) assert.equal(count(host, "SyncshellPanelPopup", main), footer ? 1 : 2, host);
+    if (footer) assert.equal(count(host, "FooterActions", footer), 1, host);
+    // Omarchy's one rule in More parts several broken folders.
+    if (host !== "omarchy")
+      for (const mark of ["implicitHeight: 1\n", "implicitHeight: Theme.outlineWidth", "SectionRule"]) assert.equal(count(host, "BodyMore", mark), 0, host);
+  }
+});

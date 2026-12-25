@@ -78,11 +78,6 @@ ColumnLayout {
                 }
             }
         }
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: Theme.outlineWidth
-            color: Theme.outlineVariant
-        }
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingS

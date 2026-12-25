@@ -31,7 +31,7 @@ FocusScope {
         restore("main")
     // Tooltips stay hidden while a confirmation covers the panel.
     readonly property bool modalOpen: !!controller.view.confirmation
-    readonly property real mainNaturalHeight: header.implicitHeight + bodyContent.implicitHeight + footer.implicitHeight + gap * 2
+    readonly property real mainNaturalHeight: header.implicitHeight + bodyContent.implicitHeight + footer.implicitHeight + headerRule.implicitHeight + footerRule.implicitHeight + gap * 4
     readonly property var geometry: Model.geometry(mainWidth, hasForm ? sideContent.implicitHeight : mainNaturalHeight, availableWidth, availableHeight, anchorCenter, gap)
     signal dismissed
     implicitWidth: Math.max(1, geometry.width)
@@ -88,6 +88,11 @@ FocusScope {
     }
     Item {
         id: keySink
+    }
+    component SectionRule: StyledRect {
+        Layout.fillWidth: true
+        implicitHeight: 1
+        color: Colours.palette.m3outlineVariant
     }
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
@@ -151,6 +156,10 @@ FocusScope {
             Layout.fillWidth: true
             controller: root.controller
             brandedIcon: root.owner.settings?.icon === "branded"
+        }
+        // Header, body and footer are ruled off, as in Omarchy's panel.
+        SectionRule {
+            id: headerRule
         }
         StyledFlickable {
             id: bodyScroll
@@ -334,6 +343,9 @@ FocusScope {
                     visible: root.controller.view.more
                 }
             }
+        }
+        SectionRule {
+            id: footerRule
         }
         ColumnLayout {
             id: footer
