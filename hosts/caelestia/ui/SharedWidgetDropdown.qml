@@ -299,8 +299,9 @@ Item {
                                 root.select(row.modelData.value);
                             }
                         }
+                        // A state explains itself at its dot.
                         SharedWidgetToolTip {
-                            visible: rowHover.hovered && !!row.modelData.help
+                            visible: rowHover.hovered && !!row.modelData.help && !row.modelData.status
                             text: row.modelData.help || ""
                         }
                         HoverHandler {
@@ -341,6 +342,21 @@ Item {
                                 implicitHeight: 7
                                 radius: 3.5
                                 color: Model.statusColour(Colours.palette, row.modelData.role)
+                                // The dot alone is too small to hit.
+                                Item {
+                                    id: statusTarget
+                                    // The row's handler decides: one in here
+                                    // would take the highlight from the row.
+                                    readonly property bool hovered: rowHover.hovered && contains(mapFromItem(row, rowHover.point.position))
+                                    objectName: "statusTarget"
+                                    anchors.centerIn: parent
+                                    width: 15
+                                    height: 15
+                                    SharedWidgetToolTip {
+                                        visible: statusTarget.hovered && !!row.modelData.help
+                                        text: row.modelData.help || ""
+                                    }
+                                }
                             }
                         }
                     }
