@@ -10,6 +10,8 @@ ColumnLayout {
     required property var controller
     property string iconStyle: "themed"
     readonly property var service: controller.service
+    // Not `fresh`: that drops for a moment whenever one request fails.
+    readonly property bool connected: !!service && service.online
     readonly property var totals: Model.totals(service ? service.folders : [])
     readonly property bool serviceStopped: Model.serviceStopped(service)
     readonly property string statusError: Model.serviceError(service)
@@ -129,17 +131,17 @@ ColumnLayout {
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Folders"
-        value: root.service ? String(root.service.folderCount) : "-"
+        value: root.connected ? String(root.service.folderCount) : "—"
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Devices"
-        value: root.controller.fresh ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "Connection unknown"
+        value: root.connected ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "—"
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Tracked"
-        value: Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes)
+        value: root.connected ? Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes) : "—"
     }
 
 }

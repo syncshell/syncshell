@@ -176,3 +176,33 @@ test("without folders the keyboard stays on something visible", () => {
     assert.deepEqual(seen, empty ? ["panel", "panel"] : ["list", "list"]);
   }
 });
+
+// The three rows under the title, as each shell writes them.
+function rows(host, state) {
+  const counts = { folderCount: 0, connectedDeviceCount: 0, deviceCount: 0 };
+  const service = { ...counts, ...state }, tracked = { files: 0, bytes: 0 };
+  const count = String, bytes = value => `${value} B`;
+  if (host === "noctalia") {
+    const header = read("hosts/noctalia/ui/Header.luau");
+    const js = lua => lua.replace(/\band\b/g, "&&").replace(/\bor\b/g, "||").replace(/\.\./g, "+").replace(/==/g, "===");
+    const values = { connection: { online: state.online }, counts: {}, total: tracked, tostring: String, Model: { count, bytes } };
+    values.known = run(js(one(header, /local known = (.+)/)), values);
+    return ["Folders", "Devices", "Tracked"].map(label =>
+      String(run(js(one(header, new RegExp(`InfoPair\\.render\\("${label}", ([^]+?)\\)\\)\\n`))), values)));
+  }
+  const header = read(`hosts/${host}/ui/Header.qml`);
+  const root = { service, syncthing: service, totals: tracked, controller: { tracked, trackedFiles: 0, trackedBytes: 0, formatCount: count, formatBytes: bytes } };
+  root.connected = run(header.match(/property bool connected: (.+)/)?.[1] ?? "undefined", { service, syncthing: service });
+  return ["Folders", "Devices", "Tracked"].map(label => run(
+    one(header, new RegExp(`label: "${label}"\\n\\s+value: (.+)`)), { root, Model: { formatCount: count, bytes } }));
+}
+
+test("without a connection the header claims no numbers", () => {
+  for (const host of Object.keys(shells)) {
+    assert.deepEqual(rows(host, { online: false }), ["—", "—", "—"], host);
+    // Connected with nothing set up, and one failed request in between.
+    for (const fresh of [true, false])
+      assert.deepEqual(rows(host, { online: true, connection: { fresh } }),
+        ["0", "0 of 0 connected", "0 files · 0 B"], host);
+  }
+});

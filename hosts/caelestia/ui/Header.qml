@@ -146,17 +146,17 @@ ColumnLayout {
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Folders"
-        value: String(root.service.folderCount)
+        value: root.service.online ? String(root.service.folderCount) : "—"
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Devices"
-        value: root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected"
+        value: root.service.online ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "—"
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Tracked"
-        value: Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes)
+        value: root.service.online ? Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes) : "—"
     }
 
 }

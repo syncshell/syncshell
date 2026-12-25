@@ -24,6 +24,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   error
 - replace the empty list and card in the Dux Shell and Caelestia panels with one
   line while there are no folders, as in the other shells
+- show a dash instead of zeros or old numbers for folders, devices and tracked
+  files in every panel while Syncthing is not connected
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

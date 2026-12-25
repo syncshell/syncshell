@@ -10,7 +10,6 @@ ColumnLayout {
     required property var style
     required property var controller
     readonly property var service: controller.service
-    readonly property bool fresh: service.online && service.connection.fresh
     readonly property bool canControl: service.canControlService === true
     spacing: 4
     RowLayout {
@@ -108,20 +107,19 @@ ColumnLayout {
         style: root.style
         Layout.fillWidth: true
         label: "Folders"
-        value: String(root.service.folderCount)
+        value: root.service.online ? String(root.service.folderCount) : "—"
     }
     SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
         label: "Devices"
-        value: root.fresh ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "Connection unknown"
+        value: root.service.online ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "—"
     }
     SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
         objectName: "tracked-totals"
         label: "Tracked"
-        value: root.controller.tracked.files + " files · " + Model.bytes(root.controller.tracked.bytes)
-            + (root.fresh ? "" : " (last reported)")
+        value: root.service.online ? root.controller.tracked.files + " files · " + Model.bytes(root.controller.tracked.bytes) : "—"
     }
 }

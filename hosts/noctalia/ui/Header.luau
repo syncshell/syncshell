@@ -109,10 +109,12 @@ function Header.render(controller, compact)
     -- Omarchy sets status rows off from the counts.
     if #children > 1 and not compact then table.insert(children, ui.box({ height = 2, fill = "#00000000" })) end
     if not compact then
-        table.insert(children, InfoPair.render("Folders", counts.folders or 0))
-        table.insert(children, InfoPair.render("Devices", tostring(counts.connectedDevices or 0)
-            .. " of " .. tostring(counts.devices or 0) .. " connected"))
-        table.insert(children, InfoPair.render("Tracked", Model.count(total.files) .. " files · " .. Model.bytes(total.bytes)))
+        -- Zeros would claim that nothing is set up.
+        local known = connection.online == true
+        table.insert(children, InfoPair.render("Folders", known and tostring(counts.folders or 0) or "—"))
+        table.insert(children, InfoPair.render("Devices", known and (tostring(counts.connectedDevices or 0)
+            .. " of " .. tostring(counts.devices or 0) .. " connected") or "—"))
+        table.insert(children, InfoPair.render("Tracked", known and (Model.count(total.files) .. " files · " .. Model.bytes(total.bytes)) or "—"))
     end
     return ui.column({ gap = 4 }, children)
 end

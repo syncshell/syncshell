@@ -11,6 +11,8 @@ Column {
 
     property var controller
     property var syncthing
+    // Not `fresh`: that drops for a moment whenever one request fails.
+    readonly property bool connected: !!syncthing && syncthing.online
     property color foreground: Commons.Color.foreground
     property color urgent: Commons.Color.urgent
     required property color warning
@@ -176,19 +178,19 @@ Column {
 
         SharedWidgetInfoPair {
             label: "Folders"
-            value: root.syncthing ? String(root.syncthing.folderCount) : "—"
+            value: root.connected ? String(root.syncthing.folderCount) : "—"
             foreground: root.foreground
             fontFamily: root.fontFamily
         }
         SharedWidgetInfoPair {
             label: "Devices"
-            value: root.syncthing ? root.syncthing.connectedDeviceCount + " of " + root.syncthing.deviceCount + " connected" : "—"
+            value: root.connected ? root.syncthing.connectedDeviceCount + " of " + root.syncthing.deviceCount + " connected" : "—"
             foreground: root.foreground
             fontFamily: root.fontFamily
         }
         SharedWidgetInfoPair {
             label: "Tracked"
-            value: root.controller.formatCount(root.controller.trackedFiles) + " files · " + root.controller.formatBytes(root.controller.trackedBytes)
+            value: root.connected ? root.controller.formatCount(root.controller.trackedFiles) + " files · " + root.controller.formatBytes(root.controller.trackedBytes) : "—"
             foreground: root.foreground
             fontFamily: root.fontFamily
         }
