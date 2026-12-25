@@ -65,15 +65,17 @@ function options(rows, search, filters, sort, fresh, presentation) {
             || a.id.localeCompare(b.id);
     }).map(row => {
         var state = filters === null ? deviceStatus(row, fresh) : presentation ? presentation(row) : folderStatus(row, fresh);
+        // The detail is only searched, not shown.
         return { value: row.id, label: label(row), detail: (row.path || row.address || "") + " · " + row.id,
-            status: state, help: filters === null ? state : stateHelp(state), group: filters === null ? "" : folderState(row, fresh) };
+            status: state, role: filters === null ? deviceStateRole(state) : folderStateRole(state),
+            help: filters === null ? deviceStateHelp(state) : stateHelp(state), group: filters === null ? "" : folderState(row, fresh) };
     });
 }
 function selectedId(rows, id) {
     return byId(rows, id) ? id : rows.length ? rows[0].id : "";
 }
 function initialView() {
-    return { tab: "folders", anchorCenter: 0, folderId: "", deviceId: "", search: "", filters: ["active", "errors", "paused", "ready", "unknown"],
+    return { tab: "folders", anchorCenter: 0, folderId: "", deviceId: "", filters: ["active", "errors", "paused", "ready", "unknown"],
         sort: "name", more: false, form: "", draft: {}, confirmation: null,
         settingsDraft: null };
 }
@@ -107,6 +109,7 @@ function formatCount(value) {
     return String(Math.round(count));
 }
 function plural(count, noun) { return count + " " + noun + (count === 1 ? "" : "s"); }
+function defaultView(view) { return view.sort === "name" && initialView().filters.every(group => view.filters.includes(group)); }
 function toggle(ids, id) { return ids.includes(id) ? ids.filter(x => x !== id) : ids.concat([id]); }
 
 
@@ -165,6 +168,11 @@ function folderStateRole(state) {
 
 function deviceStateRole(state) {
     return state === "CONNECTED" ? "success" : state === "PAUSED" ? "warning" : "muted";
+}
+
+function deviceStateHelp(state) {
+    return state === "CONNECTED" ? "CONNECTED · Available" : state === "PAUSED" ? "PAUSED · Connections disabled"
+        : state === "UNKNOWN" ? stateHelp(state) : state;
 }
 
 // Omarchy's activity colours: info while syncing, error removing, success upload.

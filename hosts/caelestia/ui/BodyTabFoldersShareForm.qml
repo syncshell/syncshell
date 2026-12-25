@@ -12,8 +12,7 @@ ColumnLayout {
     required property var controller
     readonly property var options: root.controller.service.shareableDevices().map(d => ({
                 value: d.id,
-                label: d.name || d.id,
-                detail: d.id
+                label: d.name || d.id
             }))
     BodyFormHeader {
         Layout.fillWidth: true

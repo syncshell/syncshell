@@ -16,10 +16,12 @@ ColumnLayout {
     readonly property bool hasShares: (controller.view.draft.originalFolderIds || []).length > 0
     readonly property color warning: Model.statusColour(Colours.palette, "warning")
     function options(confirmed) {
-        return shares.filter(f => ["valid", "paused"].includes(Model.remoteShare(f, device || {}, controller.fresh)) === confirmed).map(f => ({
+        const share = f => Model.remoteShare(f, device || {}, controller.fresh);
+        // Omarchy names the share's state only when it is not plainly shared.
+        return shares.filter(f => ["valid", "paused"].includes(share(f)) === confirmed).map(f => ({
                     value: f.id,
                     label: Model.label(f),
-                    detail: [f.path, f.id, Model.remoteShareDescription(Model.remoteShare(f, device || {}, controller.fresh))].filter(Boolean).join(" · ")
+                    trailing: share(f) === "valid" ? "" : Model.remoteShareDescription(share(f))
                 }));
     }
     BodyFormHeader {

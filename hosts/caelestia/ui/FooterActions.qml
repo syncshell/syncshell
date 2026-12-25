@@ -13,7 +13,6 @@ ColumnLayout {
         SharedWidgetTextButton {
             caption: "Web UI"
             icon: "open_in_new"
-            help: "Open the Syncthing Web UI"
             disabled: !root.controller.service.online || root.controller.busy
             onClicked: root.controller.service.openWebUi()
         }
@@ -38,9 +37,10 @@ ColumnLayout {
             caption: "Rescan all folders"
             icon: "refresh"
             busyCaption: "Rescanning..."
-            busy: root.controller.service.busy && root.controller.service._actionName === "folder.rescan-all"
-            help: !root.controller.fresh ? "Refresh current status before rescanning" : "Rescan all folders for local changes."
-            disabled: !root.controller.fresh || root.controller.busy || !root.controller.service.folders.some(f => !f.paused)
+            busy: root.controller.service.rescanAllShown
+            warnsBusy: true
+            help: "Rescan all folders for local changes."
+            disabled: root.controller.service.rescanAllShown || !root.controller.fresh || root.controller.busy || !root.controller.service.folders.some(f => !f.paused)
             onClicked: root.controller.service.rescanAllFolders()
         }
         SharedWidgetTextButton {
@@ -49,15 +49,15 @@ ColumnLayout {
             icon: "monitor_heart"
             busyCaption: "Rechecking Syncthing"
             help: "Request latest Syncthing state.\nActive folders with current errors\nrescanned and errors rechecked."
-            busy: root.controller.service.refreshing || root.controller.service.busy && root.controller.service._actionName === "folder.recheck-errors"
-            disabled: !root.controller.service.online || root.controller.service.busy
-            // Omarchy rechecks folder errors instead of a plain refresh when any exist.
-            onClicked: root.controller.service.folderProblemCount > 0 ? root.controller.service.recheckErrors() : root.controller.service.refresh()
+            busy: root.controller.service.refreshShown
+            warnsBusy: true
+            disabled: root.controller.service.refreshShown || !root.controller.service.online || root.controller.service.busy
+            onClicked: root.controller.service.refreshByHand()
         }
         SharedWidgetIconButton {
             id: settingsButton
             icon: "settings"
-            help: "Syncshell settings"
+            help: "Settings"
             disabled: root.controller.busy
             onClicked: root.settingsRequested(settingsButton)
         }
