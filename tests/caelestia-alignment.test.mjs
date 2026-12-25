@@ -76,8 +76,9 @@ test("the view options lie over the list, with checkboxes and radio buttons", ()
   assert.match(options, /Layout\.alignment: Qt\.AlignRight[^]*?caption: "Reset defaults"/);
   assert.match(choice, /"indeterminate_check_box" : root\.checked \? "check_box" : "check_box_outline_blank"/);
   assert.match(list, /id: filtersLayer\s+anchors\.fill: parent\s+visible: !!root\.filterController && root\.filtersOpen/);
-  // The menu grows below a short list, or the last lines would take no click.
-  assert.match(list, /height: listHeight \+ room/);
+  // A press beside them closes only them: the menu covers the panel meanwhile.
+  assert.match(list, /covers: root\.filtersOpen && !!root\.boundary/);
+  assert.match(list, /onClicked: event => {[^]*?menu\.leaveFilters\(\);\s+if \(searching\)\s+search\.forceActiveFocus\(\);/);
   // The count shows only while something is hidden, as in Omarchy.
   assert.match(list, /visible: root\.filtered\.length < root\.totalCount/);
 });
