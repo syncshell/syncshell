@@ -5,5 +5,5 @@ return {
     -- The dialog message wraps at the widest dialog's inner width: the dialog
     -- may be 353 px wide in the panel's content column, minus 12 padding and the
     -- 1 px border on each side. Wider, a fitted dialog runs into its padding.
-    dialogText = 326, smallControl = 18, heroIcon = 34,
+    dialogText = 326, smallControl = 18, heroIcon = 34, statusDot = 7,
 }

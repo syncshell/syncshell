@@ -6,6 +6,31 @@ local Model = require("../models/PanelModel.luau")
 local Dropdown = {}
 local pageSize = 6
 
+-- The host's own menu surface: this list has no overlay, so its fill and line
+-- must set it off from the panel.
+function Dropdown.surface(key, children, extra)
+    local props = { key = key, gap = 6, padding = 4, radius = 9, fill = "surface_container", border = "outline_variant", borderWidth = 1 }
+    for name, value in extra or {} do props[name] = value end
+    return Layout.column(props, children)
+end
+
+-- Each focus change needs a new key: the host grants focus once per node.
+local function focus(state, searching)
+    state.searching, state.focusRevision = searching, (state.focusRevision or 0) + 1
+end
+
+-- Enter and "/" reach a panel only through a focused field, so an unseen one
+-- holds the keyboard while the list has it.
+local function keyCatcher(controller, state, name, activate)
+    return ui.row({ height = 1, opacity = 0, clip = true }, { ui.input({ key = name, focus = true, width = 1, height = 1, frameVisible = false,
+        onChange = function(text)
+            local before = state.typedIn == name and state.typed or 0
+            state.typedIn, state.typed = name, #text
+            local key = string.sub(text, -1)
+            if #text > before then controller.press(key == " " and "space" or key) end
+        end, onSubmit = activate }) })
+end
+
 -- A native button has one glyph on its left; Omarchy's selector chevron sits right.
 function Dropdown.trigger(key, text, callback, enabled, muted, help, trailing, inert)
     local cells = { ui.label({ text = text, color = muted and "on_surface_variant" or "on_surface", fontSize = Ui.body, maxLines = 1, flexGrow = 1 }) }
@@ -29,16 +54,16 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         if options.openable == false or (options.openable == nil and #rows <= 1) then return end
         state.open = not state.open
         if state.open then
-            state.opens = (state.opens or 0) + 1
             -- Omarchy clears the search with each opening.
             state.query, state.cursor, state.first = "", nil, nil
+            focus(state, false)
             if options.onSearch then options.onSearch("") end
             if options.onOpen then options.onOpen() end
             owner.disclosures = {}
             for other, item in owner.selectors do if other ~= key then item.open = false end end
         end
         controller:save()
-    end, true, false, options.help, chosen and chosen.trailing, options.openable == false or (options.openable == nil and #rows <= 1))
+    end, true, false, not state.open and options.help or nil, chosen and chosen.trailing, options.openable == false or (options.openable == nil and #rows <= 1))
     if not state.open then return trigger end
     local query = options.query or state.query
     local matches = {}
@@ -56,9 +81,20 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
             state.open = false; choose(row.id); controller:save()
         end
     end
-    controller.navigation = function(chord)
-        if chord == "Alt+Left" then close(); return true end
+    local function search(text)
+        state.query, state.cursor, state.first, state.searchEdited = text, nil, nil, true
+        if options.onSearch then options.onSearch(text) end
+    end
+    controller.navigation = function(chord, raw)
+        if chord == "Alt+Left" then
+            -- As Omarchy's Escape, which this host keeps for closing the panel.
+            if not state.searching and query == "" then close(); return true end
+            search(""); focus(state, false); controller:save()
+            return true
+        end
         if chord == "Alt+Return" then activate(); return true end
+        if raw == "/" then focus(state, true); controller:save(); return true end
+        if raw == "cursor-right" and options.onRight then options.onRight(); return true end
         local delta = chord == "Alt+Down" and 1 or (chord == "Alt+Up" and -1 or 0)
         if delta == 0 then return false end
         -- Omarchy's list stops at both ends.
@@ -67,29 +103,22 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         if matches[nextIndex] then state.cursor = matches[nextIndex].id; controller:save() end
         return true
     end
-    -- The host grants focus once per key, so each opening needs its own.
-    -- A focused field would take the letters an open popup needs, so it steps aside.
-    local searching = not (options.holdsKeys and options.holdsKeys())
-    local search = ui.input({ key = "search-" .. key .. "-" .. tostring(state.opens or 0) .. (searching and "" or "-held"), value = query, focus = searching, height = Ui.control, fontSize = Ui.body, flexGrow = 1,
-        placeholder = options.placeholder or "Search names, paths or IDs",
+    -- An open popup owns the letters, and the list gets them back after it.
+    local held = options.holdsKeys ~= nil and options.holdsKeys() == true
+    if held ~= (state.held == true) then state.held = held; focus(state, false) end
+    local revision = tostring(state.focusRevision or 0)
+    local field = ui.input({ key = "search-" .. key .. "-" .. revision, value = query, focus = state.searching == true, height = Ui.control, fontSize = Ui.body, flexGrow = 1,
+        placeholder = state.searching and "" or "To search press '/'",
         onChange = function(text)
-            -- The field already has focus, so the key the placeholder names only clears it.
-            if text == "/" then
-                text, state.opens = "", (state.opens or 0) + 1
-            end
-            state.query, state.cursor, state.first, state.searchEdited = text, nil, nil, true
-            if options.onSearch then options.onSearch(text) end
-            controller:save()
+            -- A click into the field starts the search as well.
+            state.searching = true
+            search(text); controller:save()
         end, onSubmit = activate })
-    -- Omarchy offers search only in the folder selector.
-    local children = {}
-    if options.searchable then
-        table.insert(children, ui.row({ gap = 6, align = "center", paddingH = 6, paddingV = 6 }, options.accessory and { search, options.accessory() } or { search }))
+    local head = { ui.row({ gap = 6, align = "center" }, options.accessory and { field, options.accessory() } or { field }) }
+    if not state.searching then
+        table.insert(head, keyCatcher(controller, state, "keys-" .. key .. "-" .. revision, function() controller.press("Alt+Return") end))
     end
-    if options.below then
-        local extra = options.below()
-        if extra then table.insert(children, ui.column({ paddingH = 6 }, { extra })) end
-    end
+    local children = { ui.column({ gap = 0 }, head) }
     -- Moves only as far as the current row needs, as Omarchy's list scrolls; a page
     -- tied to the cursor would jump under a hovering pointer.
     local first = state.first or math.max(1, cursor - pageSize + 1)
@@ -102,16 +131,16 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         -- Omarchy's highlight is a band across the row, status dot included.
         local enabled = row.enabled ~= false and not controller:busy()
         local cells = { ui.label({ text = row.trailing and (row.label .. " " .. row.trailing) or row.label, fontSize = Ui.body, maxLines = 1, flexGrow = 1 }) }
-        if row.role then table.insert(cells, ui.box({ width = 8, height = 8, radius = 4, fill = Palette.roles[row.role], tooltip = row.description })) end
-        table.insert(list, ui.row({ key = "option-" .. key .. "-" .. row.id, gap = 8, align = "center", height = Ui.control, paddingH = 12, radius = 0,
-            fill = (index == cursor or row.id == selected) and "on_surface/0.18" or "#00000000", opacity = enabled and 1 or 0.5,
+        if row.role then table.insert(cells, ui.box({ width = Ui.statusDot, height = Ui.statusDot, radius = Ui.statusDot / 2, fill = Palette.roles[row.role] })) end
+        table.insert(list, ui.row({ key = "option-" .. key .. "-" .. row.id, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 5, tooltip = row.role and row.description or nil,
+            fill = index == cursor and "on_surface/0.18" or "#00000000", opacity = enabled and 1 or 0.5,
             onClick = enabled and function() state.open = false; choose(row.id); controller:save() end or nil,
             onHover = enabled and function(hovered)
                 if hovered and state.cursor ~= row.id then state.cursor = row.id; controller:save() end
             end or nil }, cells))
     end
     if #matches == 0 then
-        table.insert(list, ui.row({ paddingH = 6 }, { Caption.hint(options.empty or (#rows == 0 and "No available items" or "No matching items")) }))
+        table.insert(list, ui.row({ paddingH = 6 }, { Caption.hint(options.empty or "No matches") }))
     end
     table.insert(children, ui.column({ key = "results-" .. key, gap = 2 }, list))
     if #matches > pageSize then
@@ -129,7 +158,7 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
                 end }),
         }))
     end
-    local tree = Layout.column({ key = "list-" .. key, gap = 6, radius = 0, border = "on_surface_variant", borderWidth = 1 }, children)
+    local tree = Dropdown.surface("list-" .. key, children)
     -- Omarchy's list floats over the card. This host has no overlay, so a
     -- detached list takes the card's place instead.
     if options.detached then controller.dropdownList = tree; return trigger end

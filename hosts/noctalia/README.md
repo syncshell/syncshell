@@ -112,10 +112,11 @@ Unsubmitted drafts are never written to disk.
 
 | View         | Owned keys                                               |
 | ------------ | -------------------------------------------------------- |
-| Overview     | r rescan, w Web UI, p service, s settings, q close, / find |
+| Overview     | r rescan, w Web UI, p service, s settings, q close       |
 | Action rows  | Up/Down, j/k or h/l selects; Space activates             |
-| Selection    | Alt+Up/Down selects; Enter in search chooses or toggles  |
-| Selection    | Alt+Enter activates; Alt+Left returns                    |
+| Selection    | Up/Down or j/k selects; Enter or Space chooses; / search |
+| Selection    | q or Alt+Left clears the search, then closes the list    |
+| Folder list  | l opens the view options                                 |
 | Directory    | Enter in location goes there; Alt+Enter opens selection  |
 | Confirmation | Up/Down or j/k chooses; Space activates; default No      |
 | Nested view  | q or Alt+Left returns or cancels                         |

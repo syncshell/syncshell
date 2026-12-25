@@ -18,6 +18,7 @@ function Card.render(controller, folder)
     local scanning = Model.folderRescanning(controller.snapshot, folder, rescan)
     local enabled = online and not controller:busy()
     local problem = state == "ERROR"
+    local canOpen = type(folder.path) == "string" and folder.path ~= ""
     local color = state == "UNKNOWN" and (Palette.roles.muted .. "/0.6") or Palette.roles[Model.folderStateRole(state)]
     local action
     if folder.paused then
@@ -50,7 +51,7 @@ function Card.render(controller, folder)
         key = "folder-" .. folder.id,
         chip = TextButton.chip("open-folder-" .. folder.id, "folder-filled", Model.folderLabel(folder), function()
             controller:openPath(folder.path)
-        end, type(folder.path) == "string" and folder.path ~= "", "Open " .. (folder.path or "folder")),
+        end, canOpen, canOpen and "Open " .. folder.path or "Folder unavailable"),
         copy = IdCopyButton.render(controller, folder.id, "copy-folder-" .. folder.id, "Copy folder ID", "Folder ID copied"),
         state = StateChip.render("folder-state-" .. folder.id, state, color),
         rows = {

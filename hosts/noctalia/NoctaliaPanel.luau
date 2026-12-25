@@ -9,6 +9,7 @@ local TextButton = require("./hosts/noctalia/ui/SharedWidgetTextButton.luau")
 local Layout = require("./hosts/noctalia/ui/SharedWidgetLayout.luau")
 local Header = require("./hosts/noctalia/ui/Header.luau")
 local BodyTabFolders = require("./hosts/noctalia/ui/BodyTabFolders.luau")
+local ViewOptions = require("./hosts/noctalia/ui/BodyTabFoldersViewOptions.luau")
 local BodyTabDevices = require("./hosts/noctalia/ui/BodyTabDevices.luau")
 local BodyPendingRequests = require("./hosts/noctalia/ui/BodyPendingRequests.luau")
 local BodyMore = require("./hosts/noctalia/ui/BodyMore.luau")
@@ -47,7 +48,7 @@ local function render()
     local v = controller.view
     Palette.refresh(noctalia)
     controller.dropdownLong = nil
-    controller.navigation, controller.actionNavigation, controller.dropdownList = nil, nil, nil
+    controller.navigation, controller.actionNavigation, controller.dropdownList, controller.viewOptions = nil, nil, nil, nil
     panel.setWantsSecondTicks(controller:needsTicks())
     panel.setNeedsFrameTick(snapshotsStepping or controller:animating() or controller:syncing())
     if v.details then
@@ -87,7 +88,7 @@ local function render()
             table.insert(body, BodyTabDevices.render(controller))
         end
         -- Omarchy's list floats over the card and leaves these in view.
-        if not (controller.dropdownList and (v.filtersOpen or controller.dropdownLong)) then
+        if not (controller.dropdownList and controller.dropdownLong) then
             local invitations = BodyPendingRequests.render(controller)
             if invitations then table.insert(body, invitations) end
             table.insert(body, BodyMore.render(controller))
@@ -98,9 +99,9 @@ local function render()
     -- Omarchy's settings menu replaces the whole panel.
     local top = (v.form and v.form.kind == "settings") and {} or { Header.render(controller, v.form ~= nil) }
     if #top > 0 then table.insert(top, Layout.separator()) end
-    -- Omarchy's forms open beside the panel, its view options and long lists over the footer;
+    -- Omarchy's forms open beside the panel, its long lists over the footer;
     -- this fixed surface lends them the footer's space.
-    local bottom = (v.form or (controller.dropdownList and (v.filtersOpen or controller.dropdownLong))) and {}
+    local bottom = (v.form or (controller.dropdownList and controller.dropdownLong)) and {}
         or { Layout.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render(controller) }
     -- Retained native nodes keep an omitted prop, so opacity is always explicit.
     local opacity = v.confirm and 0.35 or 1
@@ -147,11 +148,10 @@ local function render()
     -- The host scrolls any new scroll area given a revision, so only opening More passes one.
     local scrollRevision = v.scrollPending and v.scrollRevision or nil
     v.scrollPending = nil
-    local tree = ui.column({ flexGrow = 1, padding = 12, gap = 8 }, {
-        top_,
-        ui.scroll({ key = bodyKey, flexGrow = 1, gap = 8, padding = 0, scrollToBottomRev = scrollRevision }, body),
-        bottom_,
-    })
+    local scroll = ui.scroll({ key = bodyKey, flexGrow = 1, gap = 8, padding = 0, scrollToBottomRev = scrollRevision }, body)
+    local tree = ui.column({ flexGrow = 1, padding = 12, gap = 8 }, controller.viewOptions
+        and { top_, ViewOptions.float(controller, { scroll, bottom_ }, controller.viewOptions) }
+        or { top_, scroll, bottom_ })
     Navigation.decorate(controller, tree)
     panel.render(tree)
 end
@@ -169,6 +169,7 @@ noctalia.state.watch("snapshot", function(value) snapshots.select(value) end)
 function onConfigChanged() render() end
 function onFrameTick()
     snapshots.step()
+    controller:tick()
     if controller:animating() or controller:advanceActivity() then render()
     elseif not controller:syncing() then panel.setNeedsFrameTick(snapshotsStepping) end
 end
@@ -236,3 +237,6 @@ function onKey(chord, pressed)
     elseif chord == "p" then controller:toggleService()
     end
 end
+
+-- A field that holds the keyboard for a list hands its keys on.
+controller.press = function(chord) onKey(chord, true) end
