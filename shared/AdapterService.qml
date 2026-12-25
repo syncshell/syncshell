@@ -76,6 +76,14 @@ QtObject {
     // systemd reports the start before Syncthing answers: said once connected.
     property string _startedNotice: ""
 
+    // As on Omarchy, a click on Refresh or Rescan all stays visible for a
+    // moment, however fast the answer comes.
+    readonly property int feedbackMinimum: 1500
+    readonly property bool refreshShown: _shownAction === "refresh" && (_shownTimer.running || refreshing || _actionName === "folder.recheck-errors")
+    readonly property bool rescanAllShown: _actionName === "folder.rescan-all" || _shownAction === "folder.rescan-all" && _shownTimer.running
+    property string _shownAction: ""
+    readonly property string _offlineError: "Syncthing must be online"
+
     signal actionFinished(string action, bool ok, var data, var error)
 
     function summary() {
@@ -221,11 +229,29 @@ QtObject {
         return _refreshRequest !== "";
     }
 
+    // The panel's Refresh button: rechecks folder errors when there are any.
+    function refreshByHand() {
+        actionNotice = "";
+        if (!(folderProblemCount > 0 ? runAction("folder.recheck-errors", {}, "", "") : refresh()))
+            return false;
+        _shownAction = "refresh";
+        _shownTimer.restart();
+        return true;
+    }
+
+    function finishShownRefresh() {
+        if (_shownAction !== "refresh" || _shownTimer.running || refreshing || _actionName === "folder.recheck-errors")
+            return;
+        _shownAction = "";
+        if (!actionError)
+            actionNotice = "Syncthing status refreshed";
+    }
+
     function runAction(name, args, notice, targetId) {
         var lifecycleAction = name.indexOf("lifecycle.") === 0;
         var available = core.protocolReady && (online || lifecycleAction && canStartService);
         if (!available || busy || refreshing) {
-            actionError = available ? "Another operation is already running" : "Syncthing must be online";
+            actionError = available ? "Another operation is already running" : _offlineError;
             return false;
         }
         if (lifecycleAction && !canControlService) {
@@ -346,7 +372,11 @@ QtObject {
     }
 
     function rescanAllFolders() {
-        return runAction("folder.rescan-all", {}, "", "");
+        if (!runAction("folder.rescan-all", {}, "", ""))
+            return false;
+        _shownAction = "folder.rescan-all";
+        _shownTimer.restart();
+        return true;
     }
 
     function forgetFolder(folderId) {
@@ -508,18 +538,28 @@ QtObject {
     onDesiredServiceStateChanged: configureCore()
     onFoldersChanged: rescanTracker.reconcile(scanningFolderIds())
     onStateChanged: rememberIdentity(state)
+    onRefreshingChanged: finishShownRefresh()
+    on_ActionNameChanged: finishShownRefresh()
     onPhaseChanged: if (phase === "error" || phase.indexOf("core-") === 0)
         _startedNotice = ""
     onOnlineChanged: {
         if (online && _startedNotice)
             actionNotice = _startedNotice;
         _startedNotice = "";
+        // It is online again, so this no longer holds.
+        if (online && actionError === _offlineError)
+            actionError = "";
         if (!online && busy && (_actionName === "folder.rescan" || _actionName === "folder.rescan-all") && rescanTracker.runningFolderIds.length > 0) {
             finishAction(false, null, {
                 code: "offline",
                 message: "Could not confirm rescan completion because Syncthing became unavailable"
             });
         }
+    }
+
+    property Timer _shownTimer: Timer {
+        interval: root.feedbackMinimum
+        onTriggered: root.finishShownRefresh()
     }
 
     property RescanTracker rescanTracker: RescanTracker {
