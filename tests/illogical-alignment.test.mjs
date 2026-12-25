@@ -37,7 +37,7 @@ test("a list has one search row, one line per entry and a visible frame", () => 
     assert.match(ui(`${family}/NativeStyle`), /menuSurface: NativeMenuSurface {}/);
     assert.match(ui(`${family}/NativeChoice`), /visible: root\.dot\s+implicitWidth: 7\s+implicitHeight: 7/);
     assert.match(ui(`${family}/NativeIconButton`), /filter: "/);
-    assert.doesNotMatch(ui(`${family}/NativeIconButton`), /folder_shared|people-team/);
+    assert.doesNotMatch(ui(`${family}/NativeIconButton`), /folder_shared|people-team|image-copy/);
   }
   assert.match(ui("ii/NativeMenuSurface"), /border\.color: Appearance\.colors\.colOutline/);
 });

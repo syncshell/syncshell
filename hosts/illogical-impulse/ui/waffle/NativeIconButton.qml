@@ -22,7 +22,7 @@ WToolbarIconButton {
             browse: "open",
             share: "people",
             link: "arrow-sync",
-            copy: "image-copy",
+            copy: "copy",
             delete: "dismiss",
             check: "checkmark",
             folders: "folders",
@@ -34,8 +34,8 @@ WToolbarIconButton {
         FluentIcon {
             anchors.centerIn: parent
             icon: root.icon.name
-            // Waffle's set has no folder.
-            source: icon === "folders" ? Qt.resolvedUrl("folders.svg") : `${Looks.iconsPath}/${icon}.svg`
+            // Waffle's set has no folder, and only a picture gallery to copy.
+            source: icon === "folders" || icon === "copy" ? Qt.resolvedUrl(`${icon}.svg`) : `${Looks.iconsPath}/${icon}.svg`
             implicitSize: 18
             color: root.fgColor
         }
