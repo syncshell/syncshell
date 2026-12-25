@@ -47,22 +47,30 @@ FocusScope {
     // popout releases it, so it does while a form is open, like DMS's own
     // surface modals. The form claims the keyboard with a brief exclusive
     // request (exclusive layers also take all pointer input), then stays
-    // on-demand so the panel and the dismiss catcher keep their clicks.
+    // on-demand so the panel and the dismiss catcher keep their clicks. A
+    // question over an open form claims it for the popout in the same way;
+    // otherwise typing still goes to the form behind it.
     property bool claimingKeyboard: false
     function claimKeyboard() {
+        claimingKeyboard = sideWindow.visible;
         releasePopoutKeyboard();
-        claimingKeyboard = sideWindow.visible && !confirming;
         if (claimingKeyboard)
             keyboardClaim.restart();
     }
     function releasePopoutKeyboard() {
         if (parentPopout)
-            parentPopout.customKeyboardFocus = sideWindow.visible && !confirming ? WlrKeyboardFocus.None : null;
+            parentPopout.customKeyboardFocus = !sideWindow.visible ? null : !confirming ? WlrKeyboardFocus.None : claimingKeyboard ? WlrKeyboardFocus.Exclusive : null;
     }
     Timer {
         id: keyboardClaim
         interval: 300
-        onTriggered: root.claimingKeyboard = false
+        onTriggered: {
+            root.claimingKeyboard = false;
+            root.releasePopoutKeyboard();
+            // The answers show their focus only once the popout has it.
+            if (root.confirming)
+                root.restoreFocus();
+        }
     }
 
     function closeInner() {

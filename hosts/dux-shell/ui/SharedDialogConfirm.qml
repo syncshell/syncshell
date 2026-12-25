@@ -20,6 +20,8 @@ FocusScope {
     focus: true
     function selectCancel() {
         selectedButton = 1;
+        // The ring follows the reason, which a focused button does not take.
+        cancelButton.focus = false;
         cancelButton.forceActiveFocus(Qt.TabFocusReason);
     }
     function activate(button) {
