@@ -171,6 +171,23 @@ ShellRoot {
                 restart();
                 return;
             }
+            // A restarted core knows nothing for a moment; who we are stays.
+            service.core.snapshot = {
+                identity: {
+                    deviceId: "LOCAL"
+                },
+                devices: [
+                    {
+                        id: "LOCAL",
+                        name: "Desk"
+                    }
+                ]
+            };
+            service.core.snapshot = ({});
+            if (service.localDeviceId !== "" || service.knownDeviceId !== "LOCAL" || service.knownDeviceName !== "Desk") {
+                root.fail("this device was forgotten with the core's state");
+                return;
+            }
             console.log("adapter service tests passed");
             Qt.exit(0);
         }

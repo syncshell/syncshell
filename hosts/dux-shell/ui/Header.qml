@@ -34,14 +34,15 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 SharedWidgetCaption {
-                    text: root.service ? root.service.deviceName(root.service.localDeviceId) : "Starting"
+                    text: root.service && root.service.knownDeviceName || "This device"
                     wrapMode: Text.NoWrap
                     Layout.preferredWidth: implicitWidth
                     Layout.minimumWidth: 0
                     elide: Text.ElideRight
                 }
                 SharedWidgetIdCopyButton {
-                    value: root.service ? root.service.localDeviceId : ""
+                    visible: value !== ""
+                    value: root.service ? root.service.knownDeviceId : ""
                     caption: "device ID"
                     helpText: "Copy device ID"
                     onCopySucceeded: root.controller.showNotice("Device ID copied", 5000)

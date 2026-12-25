@@ -57,6 +57,11 @@ QtObject {
     readonly property string summaryText: summary()
     readonly property string baseUrl: String(webUi.url || "")
 
+    // As in Omarchy: who this device is stays known when Syncthing or the core
+    // stops. Empty until it answered once.
+    property string knownDeviceId: ""
+    property string knownDeviceName: ""
+
     property string actionError: ""
     property string actionNotice: ""
     property string folderIdSuggestion: ""
@@ -85,6 +90,17 @@ QtObject {
         if (syncingFolderCount > 0)
             return syncingFolderCount + " folder" + (syncingFolderCount === 1 ? "" : "s") + " syncing";
         return folderCount === 0 ? "No folders configured" : "Up to date";
+    }
+
+    // From the new state itself: the bindings on it may not have followed yet.
+    function rememberIdentity(next) {
+        var id = String((next.identity || {}).deviceId || "");
+        if (!id)
+            return;
+        var own = (next.devices || []).filter(value => value.id === id)[0];
+        if (own && own.name || knownDeviceId !== id)
+            knownDeviceName = String(own && own.name || "");
+        knownDeviceId = id;
     }
 
     function errorText(error, fallback) {
@@ -483,6 +499,7 @@ QtObject {
     onRefreshIntervalSecondsChanged: configureCore()
     onDesiredServiceStateChanged: configureCore()
     onFoldersChanged: rescanTracker.reconcile(scanningFolderIds())
+    onStateChanged: rememberIdentity(state)
     onOnlineChanged: {
         if (!online && busy && (_actionName === "folder.rescan" || _actionName === "folder.rescan-all") && rescanTracker.runningFolderIds.length > 0) {
             finishAction(false, null, {

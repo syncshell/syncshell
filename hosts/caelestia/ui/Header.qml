@@ -54,14 +54,15 @@ ColumnLayout {
                 StyledText {
                     Layout.preferredWidth: implicitWidth
                     Layout.minimumWidth: 0
-                    text: root.service.device(root.service.localDeviceId)?.name || "This device"
+                    text: root.service.knownDeviceName || "This device"
                     textFormat: Text.PlainText
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.medium
                     elide: Text.ElideRight
                 }
                 SharedWidgetIdCopyButton {
-                    value: root.service.localDeviceId
+                    visible: value !== ""
+                    value: root.service.knownDeviceId
                     caption: "device ID"
                     help: "Copy device ID"
                     onCopySucceeded: root.controller.showNotice("Device ID copied", 5000)

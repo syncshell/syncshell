@@ -26,6 +26,9 @@ Notable changes to Syncshell and its shell adapters are documented here.
   line while there are no folders, as in the other shells
 - show a dash instead of zeros or old numbers for folders, devices and tracked
   files in every panel while Syncthing is not connected
+- keep this device's name and its ID button in the Dux Shell, Caelestia and
+  Illogical Impulse panels while Syncthing is stopped, and show "This device"
+  without a button until the ID is known
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
 

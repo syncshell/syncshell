@@ -206,3 +206,31 @@ test("without a connection the header claims no numbers", () => {
         ["0", "0 of 0 connected", "0 files · 0 B"], host);
   }
 });
+
+test("the device has its name and ID button once they are known, connected or not", () => {
+  const lift = read("shared/AdapterService.qml").match(/^    function rememberIdentity\([^]*?^    }/m)[0];
+  const service = vm.createContext({ knownDeviceId: "", knownDeviceName: "" });
+  vm.runInContext(lift, service);
+  const header = host => {
+    const source = read(`hosts/${host}/ui/Header.qml`), chip = source.slice(source.indexOf("SharedWidgetIdCopyButton {"));
+    const value = run(one(chip, /\bvalue: (.+)/), { root: { service } });
+    const button = run(one(chip, /\bvisible: (.+)/), { value });
+    // Illogical's caption beside the glyph goes with it.
+    if (host === "illogical-impulse")
+      assert.match(chip, /visible: ownId\.visible\s+style: root\.style\s+text: "device ID"/);
+    return [run(one(source, /text: (.+"This device")/), { root: { service } }), button, value];
+  };
+  const hosts = ["dux-shell", "caelestia", "illogical-impulse"];
+  for (const host of hosts) assert.deepEqual(header(host), ["This device", false, ""], host);
+  service.rememberIdentity({ identity: { deviceId: "ME" }, devices: [{ id: "OTHER", name: "phone" }, { id: "ME", name: "desk" }] });
+  // Stopped, restarted or crashed: the core knows nothing for a while.
+  service.rememberIdentity({ identity: {}, devices: [] });
+  service.rememberIdentity({});
+  for (const host of hosts) assert.deepEqual(header(host), ["desk", true, "ME"], host);
+  // Another instance does not inherit the name.
+  service.rememberIdentity({ identity: { deviceId: "NEW" }, devices: [] });
+  for (const host of hosts) assert.deepEqual(header(host), ["This device", true, "NEW"], host);
+  // The two that did this before.
+  assert.match(read("hosts/omarchy/ui/Header.qml"), /visible: root\.syncthing && root\.syncthing\.displayDeviceId !== ""/);
+  assert.match(read("hosts/noctalia/ui/Header.luau"), /v\.knownDeviceName or "This device"[^]*visible = deviceId ~= nil/);
+});
