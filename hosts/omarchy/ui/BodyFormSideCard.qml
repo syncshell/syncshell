@@ -26,6 +26,7 @@ Popup {
     y: 0
     width: panel.width
     margins: Style.space(8)
+    bottomMargin: Math.max(Style.space(8), panel.barBelow || 0)
     padding: Style.space(8)
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent

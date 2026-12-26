@@ -336,6 +336,8 @@ KeyboardPanel {
     // frame lies on the panel's and the seam is one frame wide, not two.
     Item {
         id: sideCardAnchor
+        // A form may grow down to where the panel ends, not into a bar there.
+        readonly property real barBelow: root.barPos === "bottom" ? root.barThickness + root.gap : 0
         parent: keyCatcher
         x: -root.padding
         width: keyCatcher.width
