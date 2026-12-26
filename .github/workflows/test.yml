@@ -62,11 +62,11 @@ jobs:
         run: |
           bash integrations/dux-shell/assemble.sh "$GITHUB_WORKSPACE/dist/dux-shell"
           bash tests/dux-shell-adapter.test.sh
-      - name: Device sharing form contracts
-        run: node --test tests/device-sharing.test.mjs
-      - name: Portable adapter contracts and Caelestia package
+      # All of them: a list by name leaves out the next new file.
+      - name: Portable adapter contracts
+        run: node --test tests/*.test.mjs
+      - name: Caelestia package
         run: |
-          node --test tests/adapter-contract.test.mjs tests/shell-texts.test.mjs tests/service-switch.test.mjs tests/package-lists.test.mjs tests/caelestia-*.test.mjs
           bash integrations/caelestia/assemble.sh "$RUNNER_TEMP/caelestia-one"
           bash integrations/caelestia/assemble.sh "$RUNNER_TEMP/caelestia-two"
           diff -qr "$RUNNER_TEMP/caelestia-one" "$RUNNER_TEMP/caelestia-two"
