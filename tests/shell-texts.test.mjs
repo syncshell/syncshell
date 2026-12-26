@@ -514,3 +514,24 @@ test("accepting a device is a request in the title, on the button and on the che
     assert.doesNotMatch(source + read(`hosts/${host}/ui/${list}`), /accept remote device connection/i, host);
   }
 });
+
+test("a request for a folder that is already here has an info sign with Omarchy's words", () => {
+  const words = one(read("hosts/omarchy/models/PanelModel.js"), /helpText: existing \? "([^"]+)" \+ name \+ "\." : ""/);
+  assert.equal(words, "This folder already exists here.\\nAccepting shares it with ");
+  const lists = { caelestia: ["BodyPendingRequests", "BodyTabFoldersAddForm"], "dux-shell": ["BodyTabFolders", "BodyTabFoldersAddForm"] };
+  for (const host of ["caelestia", "dux-shell", "illogical-impulse"]) {
+    const model = vm.createContext({});
+    vm.runInContext(read(`hosts/${host}/models/PanelModel.js`).replace(/^\.\w.*$/gm, ""), model);
+    assert.equal(model.offerHelp({ existing: true }, "phone"), JSON.parse(`"${words}phone."`), host);
+    assert.equal(model.offerHelp({ existing: false }, "phone"), "", host);
+    for (const file of lists[host] ?? []) assert.match(read(`hosts/${host}/ui/${file}.qml`), /info: Model\.offerHelp\(offer, /, `${host} ${file}`);
+    assert.doesNotMatch(read(`hosts/${host}/ui/BodyPendingRequests.qml`), /already here, by/, host);
+  }
+  assert.ok(read("hosts/noctalia/models/PanelModel.luau").includes(`"${words}" .. by .. "."`));
+  // In the warning color, on the closed field and in the list.
+  for (const [file, sign] of [["caelestia/ui/SharedWidgetDropdown.qml", /text: "info"\s+fill: 1\s+color: Model\.WARNING/g],
+    ["dux-shell/ui/SharedWidgetDropdown.qml", /name: "info"\s+filled: true\s+size: 14\s+color: Theme\.warning/g],
+    ["illogical-impulse/ui/SharedWidgetDropdown.qml", /property: "infoColor"; value: root\.style\.colorFor\("warning"\)/g],
+    ["noctalia/ui/SharedWidgetDropdown.luau", /table\.insert\(cells, infoGlyph\(\)\)/g]])
+    assert.equal(read(`hosts/${file}`).match(sign).length, file.startsWith("illogical") ? 1 : 2, file);
+});

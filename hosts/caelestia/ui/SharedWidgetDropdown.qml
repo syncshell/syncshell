@@ -39,6 +39,10 @@ Item {
     property int totalCount: options.length
     property bool filtersOpen: false
     property string help: ""
+    // An option's `info` puts an info sign before its trailing text and
+    // explains it on hover, as Omarchy does for a folder that is already here.
+    readonly property var chosen: multiple ? null : options.find(o => o.value === value) || null
+    readonly property string triggerHelp: help || chosen?.info || ""
     property string query: ""
     readonly property var filtered: options.filter(o => Model.matchesOption(o, query))
     // An open list does not outlive its field.
@@ -77,17 +81,17 @@ Item {
             onClicked: menu.open()
         }
         SharedWidgetToolTip {
-            visible: triggerHover.hovered && !!root.help && !menu.visible
-            text: root.help
+            visible: triggerHover.hovered && !!root.triggerHelp && !menu.visible
+            text: root.triggerHelp
         }
         HoverHandler {
             id: triggerHover
-            enabled: !!root.help
+            enabled: !!root.triggerHelp
         }
         StyledText {
             id: triggerLabel
             anchors.left: parent.left
-            anchors.right: triggerTrailing.visible ? triggerTrailing.left : chevron.left
+            anchors.right: triggerInfo.visible ? triggerInfo.left : triggerTrailing.visible ? triggerTrailing.left : chevron.left
             anchors.leftMargin: Tokens.padding.medium
             anchors.rightMargin: Tokens.padding.small
             anchors.verticalCenter: parent.verticalCenter
@@ -96,6 +100,17 @@ Item {
             elide: Text.ElideRight
             color: root.disabled ? Colours.palette.m3outline : Colours.palette.m3onSurface
         }
+        MaterialIcon {
+            id: triggerInfo
+            anchors.right: triggerTrailing.left
+            anchors.rightMargin: Tokens.padding.extraSmall
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !!root.chosen?.info
+            text: "info"
+            fill: 1
+            color: Model.WARNING
+            fontStyle: Tokens.font.icon.small
+        }
         StyledText {
             id: triggerTrailing
             anchors.right: chevron.left
@@ -103,7 +118,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, trigger.width * 0.45)
             visible: text !== ""
-            text: root.multiple ? "" : root.options.find(o => o.value === root.value)?.trailing || ""
+            text: root.chosen?.trailing || ""
             textFormat: Text.PlainText
             elide: Text.ElideRight
             font: Tokens.font.label.medium
@@ -301,8 +316,8 @@ Item {
                         }
                         // A state explains itself at its dot.
                         SharedWidgetToolTip {
-                            visible: rowHover.hovered && !!row.modelData.help && !row.modelData.status
-                            text: row.modelData.help || ""
+                            visible: rowHover.hovered && !!text && !row.modelData.status
+                            text: row.modelData.info || row.modelData.help || ""
                         }
                         HoverHandler {
                             id: rowHover
@@ -326,6 +341,13 @@ Item {
                                 text: row.modelData.label
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
+                            }
+                            MaterialIcon {
+                                visible: !!row.modelData.info
+                                text: "info"
+                                fill: 1
+                                color: Model.WARNING
+                                fontStyle: root.Tokens.font.icon.small
                             }
                             StyledText {
                                 Layout.maximumWidth: row.width * 0.45

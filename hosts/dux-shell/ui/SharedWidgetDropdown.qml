@@ -29,6 +29,9 @@ Item {
     readonly property var filteredOptions: options.filter(function (option) {
         return Model.matchesOption(option, root.searchText);
     })
+    // An option's `info` puts an info sign beside it and explains it on hover,
+    // as Omarchy does for a folder that is already here.
+    readonly property string info: multiple ? "" : (options.find(option => option.value === value) || {}).info || ""
     readonly property string displayText: {
         if (multiple) {
             // Up to three names, as in Omarchy.
@@ -194,15 +197,30 @@ Item {
                     Layout.fillWidth: true
                 }
                 DIcon {
+                    visible: root.info !== ""
+                    name: "info"
+                    filled: true
+                    size: 14
+                    color: Theme.warning
+                }
+                DIcon {
                     name: root.opened ? "expand_less" : "expand_more"
                     size: 16
                     color: Theme.onSurfaceVariant
                 }
             }
             StateLayer {
+                id: triggerMouse
                 anchors.fill: parent
                 disabled: !root.enabled
                 onClicked: root.open()
+            }
+            DTooltipHost {
+                text: root.info !== "" && !root.opened ? root.info : null
+                multiline: true
+                target: trigger
+                hoverArea: triggerMouse
+                side: "top"
             }
         }
     }
@@ -326,6 +344,13 @@ Item {
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideRight
                             }
+                            DIcon {
+                                visible: !!option.modelData.info
+                                name: "info"
+                                filled: true
+                                size: 14
+                                color: Theme.warning
+                            }
                             SharedWidgetCaption {
                                 visible: text !== ""
                                 text: option.modelData.trailing || ""
@@ -346,6 +371,13 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onPositionChanged: list.currentIndex = option.index
                             onClicked: root.choose(option.index)
+                        }
+                        DTooltipHost {
+                            text: option.modelData.info || null
+                            multiline: true
+                            target: option
+                            hoverArea: optionMouse
+                            side: "top"
                         }
                         // The dot alone is too small to hit.
                         Item {

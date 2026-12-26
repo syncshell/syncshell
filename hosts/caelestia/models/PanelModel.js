@@ -61,6 +61,12 @@ function question(action, about) {
     }
 }
 
+// Omarchy's words for a request whose folder is already here: accepting it
+// shares that folder instead of adding one.
+function offerHelp(offer, by) {
+    return offer.existing ? "This folder already exists here.\nAccepting shares it with " + by + "." : "";
+}
+
 function pathLabel(path) {
     var value = String(path || "").replace(/\/+$/, "");
     if (String(path || "").charAt(0) === "/" && value === "")

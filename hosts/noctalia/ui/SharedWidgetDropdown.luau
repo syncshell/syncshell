@@ -83,8 +83,15 @@ local function keyCatcher(controller, state, name, activate)
 end
 
 -- A native button has one glyph on its left; Omarchy's selector chevron sits right.
-function Dropdown.trigger(key, text, callback, enabled, muted, help, trailing, inert)
+-- An option's `info` puts an info sign beside it and explains it on hover, as
+-- Omarchy does for a folder that is already here.
+local function infoGlyph()
+    return ui.glyph({ name = "info-circle", size = Ui.bodySmall, color = Palette.roles.warning })
+end
+
+function Dropdown.trigger(key, text, callback, enabled, muted, help, trailing, inert, info)
     local cells = { ui.label({ text = text, color = muted and "on_surface_variant" or "on_surface", fontSize = Ui.body, maxLines = 1, flexGrow = 1, minWidth = 0 }) }
+    if info then table.insert(cells, infoGlyph()) end
     -- The sender gives way first: two long names would run over the buttons.
     if trailing then table.insert(cells, ui.label({ text = trailing, color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1, maxWidth = 90 })) end
     -- Omarchy dims the chevron of a selector with nothing else to choose.
@@ -115,7 +122,8 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
             for other, item in owner.selectors do if other ~= key then item.open = false end end
         end
         controller:save()
-    end, true, false, not state.open and options.help or nil, chosen and chosen.trailing, options.openable == false or (options.openable == nil and #rows <= 1))
+    end, true, false, not state.open and (options.help or chosen and chosen.info) or nil, chosen and chosen.trailing, options.openable == false or (options.openable == nil and #rows <= 1),
+        chosen and chosen.info)
     if not state.open then return trigger end
     controller.openList = { list = "list-" .. key, trigger = "select-" .. key }
     local query = options.query or state.query
@@ -183,12 +191,13 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         local hover = enabled and function(hovered)
             if hovered == "true" and state.cursor ~= row.id then state.cursor, state.reveal = row.id, false; controller:save() end
         end or nil
+        if row.info then table.insert(cells, infoGlyph()) end
         -- The square takes the row's hover, so it marks the row as well.
         if row.role then table.insert(cells, statusDot("dot-" .. row.id, Palette.roles[row.role], row.description, hover)) end
         return ui.row({ key = "option-" .. key .. "-" .. row.id, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 5,
             fill = index == cursor and "on_surface/0.18" or "#00000000", opacity = enabled and 1 or 0.5,
             onClick = enabled and function() state.open = false; choose(row.id); controller:save() end or nil,
-            onHover = hover }, cells)
+            onHover = hover, tooltip = row.info }, cells)
     end
     table.insert(children, #matches == 0 and ui.row({ paddingH = 6 }, { Caption.hint(options.empty or "No matches") })
         or Dropdown.results(controller, state, "results-" .. key, #matches, build, 8, Ui.control, cursor))

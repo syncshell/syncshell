@@ -9,6 +9,8 @@ RippleButton {
     property bool selected: false
     property string help: ""
     property string statusText: ""
+    property bool info: false
+    property color infoColor: "transparent"
     // Omarchy's rows: one line, the state as a dot, its words on hover.
     property bool dot: false
     property bool multiple: false
@@ -51,6 +53,12 @@ RippleButton {
             textFormat: Text.PlainText
             elide: Text.ElideRight
             font.bold: root.current
+        }
+        NativeSymbol {
+            visible: root.info
+            name: "info"
+            size: 14
+            color: root.infoColor
         }
         StyledText {
             visible: text !== ""

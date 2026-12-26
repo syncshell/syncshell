@@ -221,11 +221,18 @@ function offerKey(offer) {
     return JSON.stringify([String(offer.folderId), String(offer.deviceId)]);
 }
 
+// Omarchy's words for a request whose folder is already here: accepting it
+// shares that folder instead of adding one.
+function offerHelp(offer, by) {
+    return offer.existing ? "This folder already exists here.\nAccepting shares it with " + by + "." : "";
+}
+
 function offerOptions(offers, deviceName) {
     return (offers || []).map(offer => ({id: offerKey(offer),
         label: offer.label || offer.folderId,
         description: offer.folderId,
-        trailing: (offer.existing ? "(already here, by " : "(by ") + deviceName(offer.deviceId) + ")", offer: offer}));
+        trailing: "(by " + deviceName(offer.deviceId) + ")",
+        info: offerHelp(offer, deviceName(offer.deviceId)), offer: offer}));
 }
 
 function escapeStyled(value) {

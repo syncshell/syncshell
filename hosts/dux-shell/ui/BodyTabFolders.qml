@@ -70,7 +70,8 @@ ColumnLayout {
         options: root.offers.map(offer => ({
                     value: offer.folderId + "\n" + offer.deviceId,
                     label: offer.label,
-                    trailing: (offer.existing ? "(already here, by " : "(by ") + root.controller.service.deviceName(offer.deviceId) + ")",
+                    trailing: "(by " + root.controller.service.deviceName(offer.deviceId) + ")",
+                    info: Model.offerHelp(offer, root.controller.service.deviceName(offer.deviceId)),
                     description: offer.folderId
                 }))
         enabled: root.controller.fresh && !root.controller.busy

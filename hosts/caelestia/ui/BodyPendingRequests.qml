@@ -17,7 +17,8 @@ ColumnLayout {
     readonly property var rows: folders ? controller.service.pendingFolderOffers().map(offer => ({
                 value: offer.folderId + "\n" + offer.deviceId,
                 label: offer.label || offer.folderId,
-                trailing: (offer.existing ? "(already here, by " : "(by ") + controller.service.deviceName(offer.deviceId) + ")",
+                trailing: "(by " + controller.service.deviceName(offer.deviceId) + ")",
+                info: Model.offerHelp(offer, controller.service.deviceName(offer.deviceId)),
                 offer: offer
             })) : controller.service.pendingDevices.map(device => ({
                 value: device.id,

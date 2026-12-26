@@ -31,7 +31,8 @@ test("an offer for a folder that is already here asks to share it", () => {
   // The row says the folder is here, and the checkmark asks instead of
   // opening the Add form.
   const rows = model.offerOptions([offer, { folderId: "new", deviceId: "OPTI" }], () => "optiplex");
-  assert.deepEqual(Array.from(rows, row => row.trailing), ["(already here, by optiplex)", "(by optiplex)"]);
+  assert.deepEqual(Array.from(rows, row => row.trailing), ["(by optiplex)", "(by optiplex)"]);
+  assert.deepEqual(Array.from(rows, row => row.info), ["This folder already exists here.\nAccepting shares it with optiplex.", ""]);
   panel.addFolder(offer);
   assert.equal(opened, false);
   assert.equal(panel.confirmation.title, "Share the folder <b>books</b> with optiplex?");

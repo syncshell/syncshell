@@ -193,6 +193,12 @@ function Model.deviceLabel(device)
     return device.name ~= nil and device.name ~= "" and device.name or ("Device " .. Model.shortDeviceId(device.id))
 end
 
+-- Omarchy's words for a request whose folder is already here: accepting it
+-- shares that folder instead of adding one.
+function Model.offerHelp(snapshot, folderId, by)
+    return Model.find(snapshot.folders, folderId) and "This folder already exists here.\nAccepting shares it with " .. by .. "." or nil
+end
+
 -- Omarchy resolves "~", "~/x" and relative paths against the home directory.
 function Model.resolvePath(path, home)
     if path == "~" then return home end

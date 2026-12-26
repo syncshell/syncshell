@@ -66,8 +66,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - accept a folder request for a folder that is already configured: the panel
   asks whether to share the existing folder with the offering device and does
   so on Share, instead of opening an Add form that could only fail with "folder
-  ID is already configured"; such requests are marked, in Omarchy with a
-  yellow info glyph whose hover text explains it
+  ID is already configured"; such requests are marked with a yellow info glyph
+  whose hover text explains it
 - let a failed action's message expire after 10 seconds in the Omarchy and
   Illogical Impulse panels, like a notice, instead of staying until the next
   action

@@ -331,6 +331,12 @@ function confirmText(action, target) {
 function escapeStyled(value) {
     return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
+// Omarchy's words for a request whose folder is already here: accepting it
+// shares that folder instead of adding one.
+function offerHelp(offer, by) {
+    return offer.existing ? "This folder already exists here.\nAccepting shares it with " + by + "." : "";
+}
+
 function folderPrompt(verb, label) {
     return verb + " the folder <b>" + escapeStyled(label) + "</b>?";
 }

@@ -8,6 +8,8 @@ NativeButton {
     id: root
     // Beside the choice, for example whom an invitation is from.
     property string detail: ""
+    property bool info: false
+    property color infoColor: "transparent"
     onAccent: false
     implicitWidth: content.implicitWidth + leftPadding + rightPadding
     implicitHeight: 34
@@ -29,6 +31,12 @@ NativeButton {
             textFormat: Text.PlainText
             elide: Text.ElideRight
             font: root.font
+        }
+        NativeSymbol {
+            visible: root.info
+            name: "info"
+            size: 14
+            color: root.infoColor
         }
         WText {
             visible: root.detail !== ""

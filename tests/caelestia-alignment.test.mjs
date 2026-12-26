@@ -120,7 +120,7 @@ test("the hover texts are Omarchy's", () => {
 test("a state explains itself above its dot, and the row keeps its highlight there", () => {
   const list = ui("SharedWidgetDropdown"), dot = list.slice(list.indexOf("id: statusTarget"));
   assert.match(dot, /width: 15\s+height: 15\s+SharedWidgetToolTip {\s+visible: statusTarget\.hovered/);
-  assert.match(list, /visible: rowHover\.hovered && !!row\.modelData\.help && !row\.modelData\.status/);
+  assert.match(list, /visible: rowHover\.hovered && !!text && !row\.modelData\.status/);
   // A handler inside the square would take the hover from the row's click area.
   assert.match(dot, /readonly property bool hovered: rowHover\.hovered && contains\(/);
   assert.equal(list.match(/HoverHandler {\s+id: rowHover/g).length, 1);
