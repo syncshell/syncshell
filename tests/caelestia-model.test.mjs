@@ -30,7 +30,7 @@ test("duplicate labels, mixed filters, path search and priority sorting preserve
   assert.equal(model.selectedId(folders.slice().reverse(), "a"), "a");
 });
 test("stale state never reports current folder or device status", () => {
-  assert.ok(folders.every(f => model.folderState(f, false) === "unknown"));
+  assert.ok(folders.every(f => model.folderGroup(f, false) === "unknown"));
   assert.equal(model.deviceStatus({ connected: true }, false), "UNKNOWN");
   assert.equal(model.selectedId([], "gone"), "");
 });
@@ -111,8 +111,8 @@ test("folder presentation preserves state precedence, local-only and remaining b
     "Local changes · revert in Web UI · Archive");
   assert.equal(model.folderMeta(folder({ state: "idle", needTotalItems: 2, outOfSync: "waiting" }), true, "local", false),
     "2 items remaining · no device has them · Archive");
-  assert.equal(model.folderState(folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true), "errors");
-  assert.equal(model.folderState(folder({ state: "idle", needTotalItems: 1, outOfSync: "waiting" }), true), "active");
+  assert.equal(model.folderGroup(folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true), "errors");
+  assert.equal(model.folderGroup(folder({ state: "idle", needTotalItems: 1, outOfSync: "waiting" }), true), "active");
   // Omarchy: the configured label joins only transient states; counts are compact.
   const steady = { id: "x", label: "Sync Test", path: "/home/a/Sync-Test", devices: [{ id: "remote" }],
     status: { state: "idle", globalFiles: 153400, globalBytes: 138 } };

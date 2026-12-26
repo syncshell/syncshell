@@ -103,7 +103,7 @@ function bytes(value) {
     while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
     return (i ? n.toFixed(1) : String(Math.round(n))) + " " + units[i];
 }
-function folderState(folder, fresh) {
+function folderGroup(folder, fresh) {
     if (!fresh) return "unknown";
     if (folder.paused) return "paused";
     var s = folder.status || {};
@@ -116,9 +116,9 @@ function options(rows, search, filters, sort, fresh, presentation) {
     var query = String(search || "").toLowerCase();
     return (rows || []).filter(row => {
         return matchesSearch([label(row), row.path, row.id, row.address].join(" "), query)
-            && (filters === null || filters.includes(folderState(row, fresh)));
+            && (filters === null || filters.includes(folderGroup(row, fresh)));
     }).slice().sort((a, b) => {
-        var rank = row => sort === "name" || folderState(row, fresh) === sort ? 0 : 1;
+        var rank = row => sort === "name" || folderGroup(row, fresh) === sort ? 0 : 1;
         return rank(a) - rank(b) || label(a).toLowerCase().localeCompare(label(b).toLowerCase())
             || a.id.localeCompare(b.id);
     }).map(row => {
@@ -126,7 +126,7 @@ function options(rows, search, filters, sort, fresh, presentation) {
         // The detail is only searched, not shown.
         return { value: row.id, label: label(row), detail: (row.path || row.address || "") + " · " + row.id,
             status: state, role: filters === null ? deviceStateRole(state) : folderStateRole(state),
-            help: filters === null ? deviceStateHelp(state) : stateHelp(state), group: filters === null ? "" : folderState(row, fresh) };
+            help: filters === null ? deviceStateHelp(state) : stateHelp(state), group: filters === null ? "" : folderGroup(row, fresh) };
     });
 }
 function selectedId(rows, id) {
