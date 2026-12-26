@@ -11,10 +11,32 @@ ColumnLayout {
     id: root
     required property var controller
     required property var owner
+    // Set, not bound: a page edits its draft while it is built, and a binding
+    // would then choose the page again in the middle of that.
+    property string page: ""
+    function choosePage() {
+        var view = controller.view;
+        page = !view.form ? "" : view.picking ? "picker" : view.form;
+    }
+    Component.onCompleted: choosePage()
+    Connections {
+        target: root.controller
+        function onViewChanged() {
+            root.choosePage();
+        }
+    }
     Loader {
-        active: !!root.controller.view.form
+        active: root.page !== ""
         Layout.fillWidth: true
-        sourceComponent: root.controller.view.picking ? picker : root.controller.view.form === "settings" ? settings : root.controller.view.form === "add-folder" ? folder : root.controller.view.form === "share-folder" ? sharing : root.controller.view.form === "device-folders" ? deviceFolders : root.controller.view.form === "accept-device" ? acceptDevice : device
+        sourceComponent: ({
+                "picker": picker,
+                "settings": settings,
+                "add-folder": folder,
+                "share-folder": sharing,
+                "device-folders": deviceFolders,
+                "accept-device": acceptDevice,
+                "add-device": device
+            })[root.page] ?? null
     }
     StyledText {
         Layout.fillWidth: true
