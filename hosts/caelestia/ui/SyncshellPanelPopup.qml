@@ -305,40 +305,11 @@ FocusScope {
                         }
                     }
                 }
-                // A disclosure, as in Omarchy: chevron plus More/Less.
-                IconTextButton {
-                    id: moreToggle
-                    type: TextButton.Text
-                    // Word first, chevron after, as in Omarchy's More/Less.
-                    LayoutMirroring.enabled: true
-                    LayoutMirroring.childrenInherit: true
-                    icon: root.controller.view.more ? "expand_less" : "expand_more"
-                    text: root.controller.view.more ? "Less" : "More"
-                    activeFocusOnTab: true
-                    border.width: activeFocus ? 2 : 0
-                    border.color: Colours.palette.m3primary
-                    Accessible.role: Accessible.Button
-                    Accessible.name: root.controller.view.more ? "Hide details" : "Show details"
-                    onClicked: {
-                        root.controller.update({
-                            more: !root.controller.view.more
-                        });
-                        // A capped panel scrolls; bring the opened details into view.
-                        if (root.controller.view.more)
-                            Qt.callLater(() => bodyScroll.contentY = Math.max(0, bodyScroll.contentHeight - bodyScroll.height));
-                    }
-                    Keys.onPressed: event => {
-                        if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
-                            event.accepted = true;
-                            if (!event.isAutoRepeat)
-                                clicked();
-                        }
-                    }
-                }
                 BodyMore {
                     Layout.fillWidth: true
                     controller: root.controller
-                    visible: root.controller.view.more
+                    // A capped panel scrolls; bring the opened details into view.
+                    onOpened: Qt.callLater(() => bodyScroll.contentY = Math.max(0, bodyScroll.contentHeight - bodyScroll.height))
                 }
             }
         }

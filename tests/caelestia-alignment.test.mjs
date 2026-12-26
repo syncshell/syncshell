@@ -95,7 +95,7 @@ test("the panel starts on a whole pixel, whatever its height and icon", () => {
 test("every tab is as high as its own content", () => {
   const panel = ui("SyncshellPanelPopup");
   assert.match(panel, /implicitHeight: folders \? folderPage\.implicitHeight : devicePage\.implicitHeight/);
-  assert.doesNotMatch(panel.slice(panel.indexOf("id: tabPages"), panel.indexOf("id: moreToggle")), /fillHeight/);
+  assert.doesNotMatch(panel.slice(panel.indexOf("id: tabPages"), panel.indexOf("BodyMore {")), /fillHeight/);
   assert.match(panel, /"share" : "folder_copy"/);
 });
 

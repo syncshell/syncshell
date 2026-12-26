@@ -411,7 +411,7 @@ test("the installation hint under More is quiet: the warning is at the top", () 
 test("More has an arrow in every shell", () => {
   const arrows = {
     "dux-shell/ui/BodyMore.qml": /iconAfter: true[^]*?moreOpen \? "expand_less" : "expand_more"/,
-    "caelestia/ui/SyncshellPanelPopup.qml": /id: moreToggle[^]*?view\.more \? "expand_less" : "expand_more"/,
+    "caelestia/ui/BodyMore.qml": /id: moreToggle[^]*?view\.more \? "expand_less" : "expand_more"/,
     "illogical-impulse/ui/BodyMore.qml": /trailingSymbol: root\.controller\.more \? "chevron-up" : "chevron-down"/,
     "noctalia/ui/BodyMore.luau": /v\.more and "chevron-up" or "chevron-down"/,
   };

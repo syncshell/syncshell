@@ -27,54 +27,9 @@ SharedWidgetCard {
     stateHelp: Model.stateHelp(stateCaption)
     onTitleClicked: Qt.openUrlExternally(Model.fileUrl(Paths.resolveFolderPath(folder.path, controller.service.homePath)))
     onIdCopied: controller.showNotice("Folder ID copied", 5000)
-    // Omarchy's activity line: "File syncing", dots that count to three and
-    // start over, then the file. The dots keep their width, so the file stays put.
-    RowLayout {
-        id: activityLabel
-        readonly property var activity: root.controller.service ? root.controller.service.currentActivity || ({}) : ({})
-        readonly property string detail: root.controller.folderActivity(root.folder) ? String(activity.detail || "") : ""
-        property int frame: 0
-        Layout.fillWidth: true
-        // A placeholder line, as on Omarchy: a sync never resizes the card.
-        opacity: detail !== "" ? 1 : 0
-        spacing: 0
-        StyledText {
-            text: "File syncing"
-            textFormat: Text.PlainText
-            font: Tokens.font.label.medium
-            color: Model.statusColour(Colours.palette, Model.activityRole(""))
-        }
-        Item {
-            implicitWidth: dotsProbe.implicitWidth
-            implicitHeight: dotsProbe.implicitHeight
-            StyledText {
-                text: ["", ".", "..", "..."][activityLabel.frame]
-                textFormat: Text.PlainText
-                font: Tokens.font.label.medium
-                color: Model.statusColour(Colours.palette, Model.activityRole(""))
-            }
-            StyledText {
-                id: dotsProbe
-                visible: false
-                text: "..."
-                font: Tokens.font.label.medium
-            }
-        }
-        StyledText {
-            Layout.fillWidth: true
-            text: " " + activityLabel.detail
-            textFormat: Text.PlainText
-            elide: Text.ElideMiddle
-            maximumLineCount: 1
-            font: Tokens.font.label.medium
-            color: Model.statusColour(Colours.palette, Model.activityRole(activityLabel.activity.action || ""))
-        }
-        Timer {
-            interval: 500
-            repeat: true
-            running: activityLabel.detail !== ""
-            onTriggered: activityLabel.frame = (activityLabel.frame + 1) % 4
-        }
+    BodyTabFoldersCardActivity {
+        controller: root.controller
+        folder: root.folder
     }
     StyledText {
         Layout.fillWidth: true
