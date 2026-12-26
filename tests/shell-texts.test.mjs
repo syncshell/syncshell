@@ -538,8 +538,16 @@ test("a hint names the tab that has the button it means", () => {
   for (const host of ["omarchy", "dux-shell", "caelestia", "illogical-impulse", "noctalia"])
     assert.ok(read(`hosts/${host}/ui/BodyTabFoldersShareForm.${host === "noctalia" ? "luau" : "qml"}`)
       .includes('"No remote devices available. Add one in the Devices tab."'), host);
-  for (const file of ["omarchy/ui/BodyTabDevices.qml", "noctalia/ui/BodyTabDevices.luau"])
-    assert.ok(read(`hosts/${file}`).includes('"No folders are shared. Share one in the Folders tab."'), file);
+  // Hidden while the form with the shared folders is open.
+  for (const [file, hidden] of [["omarchy/ui/BodyTabDevices.qml", "!root.foldersOpen"],
+    ["dux-shell/ui/BodyTabDevices.qml", 'form !== "device-folders"'],
+    ["caelestia/ui/SyncshellPanelPopup.qml", 'view.form !== "device-folders"'],
+    ["illogical-impulse/ui/BodyTabDevices.qml", 'view !== "device-folders"'],
+    ["noctalia/ui/BodyTabDevices.luau", 'view.form.kind == "deviceFolders"']]) {
+    const [before, after] = read(`hosts/${file}`).split('"No folders are shared. Share one in the Folders tab."');
+    assert.ok(after !== undefined, file);
+    assert.ok(before.slice(-450).includes(hidden), file);
+  }
 });
 
 test("without a remote device the share form shows only the hint", () => {

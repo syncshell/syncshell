@@ -297,6 +297,14 @@ FocusScope {
                             Layout.fillWidth: true
                             controller: root.controller
                         }
+                        SharedWidgetCaption {
+                            Layout.fillWidth: true
+                            visible: !!root.controller.device && root.controller.view.form !== "device-folders"
+                                && root.controller.service.folderIdsForDevice(root.controller.device.id).length === 0
+                            text: "No folders are shared. Share one in the Folders tab."
+                            color: Model.statusColour(Colours.palette, "warning")
+                            wrapMode: Text.Wrap
+                        }
                         BodyPendingRequests {
                             Layout.fillWidth: true
                             controller: root.controller

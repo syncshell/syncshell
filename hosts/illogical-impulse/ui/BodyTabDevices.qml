@@ -80,6 +80,15 @@ ColumnLayout {
             device: root.controller.device
         }
     }
+    SharedWidgetCaption {
+        style: root.style
+        Layout.fillWidth: true
+        visible: root.controller.device !== null && root.controller.view !== "device-folders"
+            && root.controller.service.folderIdsForDevice(root.controller.device.id).length === 0
+        muted: false
+        tone: "warning"
+        text: "No folders are shared. Share one in the Folders tab."
+    }
     // Omarchy's pending requests under the card.
     BodyPendingRequests {
         style: root.style

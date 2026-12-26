@@ -49,6 +49,13 @@ ColumnLayout {
         Layout.fillWidth: true
         controller: root.controller
     }
+    SharedWidgetCaption {
+        visible: !!root.controller.device && root.controller.form !== "device-folders"
+            && root.controller.service.folderIdsForDevice(root.controller.device.id).length === 0
+        Layout.fillWidth: true
+        text: "No folders are shared. Share one in the Folders tab."
+        color: Theme.warning
+    }
     // Omarchy's pending requests: one selector with accept and dismiss.
     BodyPendingRequests {
         title: "Pending device requests"

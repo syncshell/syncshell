@@ -18,7 +18,9 @@ Notable changes to Syncshell and its shell adapters are documented here.
   API key and another device still show as errors at once
 - name the tab that has the button in two hints: sharing a folder without any
   remote device, and a device without shared folders
-- show only that hint in the share form of Illogical Impulse and Noctalia while
+- show the hint for a device without shared folders in Dux Shell, Caelestia and
+  Illogical Impulse too, and hide it in Noctalia while its form is open
+- show only the hint in the share form of Illogical Impulse and Noctalia while
   there is no remote device, as in the other shells
 - turn off "Refresh Sync.status" in the Dux Shell, Caelestia and Illogical
   Impulse panels while Syncthing is not connected, as in Omarchy and Noctalia;

@@ -47,7 +47,7 @@ function Devices.render(controller)
     elseif device then
         table.insert(children, BodyTabDevicesCard.render(controller, device))
     end
-    if device then
+    if device and not (view.form and view.form.kind == "deviceFolders") then
         local shared = false
         for _, folder in controller.snapshot.folders or {} do shared = shared or Model.shares(folder, device.id) end
         if not shared then
