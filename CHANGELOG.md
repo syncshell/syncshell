@@ -20,6 +20,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   remote device, and a device without shared folders
 - show the hint for a device without shared folders in Dux Shell, Caelestia and
   Illogical Impulse too, and hide it in Noctalia while its form is open
+- show the sender of a folder request on the right in Noctalia's open list, as in
+  the closed one and in Omarchy
 - show only the hint in the share form of Illogical Impulse and Noctalia while
   there is no remote device, as in the other shells
 - turn off "Refresh Sync.status" in the Dux Shell, Caelestia and Illogical

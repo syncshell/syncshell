@@ -89,11 +89,15 @@ local function infoGlyph()
     return ui.glyph({ name = "info-circle", size = Ui.bodySmall, color = Palette.roles.warning })
 end
 
+-- The sender gives way first: two long names would run over the buttons.
+local function sender(text)
+    return ui.label({ text = text, color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1, maxWidth = 90 })
+end
+
 function Dropdown.trigger(key, text, callback, enabled, muted, help, trailing, inert, info)
     local cells = { ui.label({ text = text, color = muted and "on_surface_variant" or "on_surface", fontSize = Ui.body, maxLines = 1, flexGrow = 1, minWidth = 0 }) }
     if info then table.insert(cells, infoGlyph()) end
-    -- The sender gives way first: two long names would run over the buttons.
-    if trailing then table.insert(cells, ui.label({ text = trailing, color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1, maxWidth = 90 })) end
+    if trailing then table.insert(cells, sender(trailing)) end
     -- Omarchy dims the chevron of a selector with nothing else to choose.
     table.insert(cells, ui.glyph({ name = "chevron-down", size = Ui.bodySmall, color = inert and "on_surface/0.32" or "on_surface/0.8" }))
     return ui.row({ key = key, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 4, border = "outline_variant",
@@ -187,11 +191,12 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         local row = matches[index]
         -- Omarchy's highlight is a band across the row, status dot included.
         local enabled = row.enabled ~= false and not controller:busy()
-        local cells = { ui.label({ text = row.trailing and (row.label .. " " .. row.trailing) or row.label, fontSize = Ui.body, maxLines = 1, flexGrow = 1 }) }
+        local cells = { ui.label({ text = row.label, fontSize = Ui.body, maxLines = 1, flexGrow = 1, minWidth = 0 }) }
         local hover = enabled and function(hovered)
             if hovered == "true" and state.cursor ~= row.id then state.cursor, state.reveal = row.id, false; controller:save() end
         end or nil
         if row.info then table.insert(cells, infoGlyph()) end
+        if row.trailing then table.insert(cells, sender(row.trailing)) end
         -- The square takes the row's hover, so it marks the row as well.
         if row.role then table.insert(cells, statusDot("dot-" .. row.id, Palette.roles[row.role], row.description, hover)) end
         return ui.row({ key = "option-" .. key .. "-" .. row.id, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 5,
