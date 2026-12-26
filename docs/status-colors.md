@@ -129,7 +129,7 @@ still shows its nearest accent, so exact hues are not guaranteed.
 ### Waybar, TUI and Web UI
 
 - Waybar: states are CSS classes; the user's stylesheet colors them.
-- TUI: ANSI success, warning and danger roles and cyan/teal for information
-  (`syncshell-tui`).
+- TUI: the terminal's or theme's green, yellow, red and cyan, adjusted only
+  where they would be hard to read (`syncshell-tui`).
 - Web UI: the adapter's themed profile receives `success`, `warning`,
   `danger` and `info` from the host palette.
