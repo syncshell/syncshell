@@ -11,6 +11,7 @@ WButton {
     property string selectionState: ""
     property string label: ""
     property string leadingSymbol: ""
+    property int symbolGap: 8
     property string trailingSymbol: ""
     property bool busy: false
     property real pixelSize: Looks.font.pixelSize.normal
@@ -51,7 +52,7 @@ WButton {
     }
     contentItem: RowLayout {
         id: nativeContent
-        spacing: 8
+        spacing: root.symbolGap
         opacity: root.enabled ? 1 : 0.4
         NativeSelectionMark {
             selection: root.selectionState

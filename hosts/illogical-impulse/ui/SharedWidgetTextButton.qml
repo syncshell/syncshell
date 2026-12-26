@@ -29,6 +29,7 @@ Item {
     property string trailingSymbol: ""
     // Before the word, as on Omarchy's cards.
     property string leadingSymbol: ""
+    property int symbolGap: 8
     // The family's field for a list, with an arrow, and a dim word at its end.
     property bool field: false
     // "accent" for the action of a question, "tonal" for its safe answer.
@@ -97,6 +98,7 @@ Item {
     Binding { target: root.item; property: "horizontalPadding"; value: root.compactPadding; when: root.compact }
     Binding { target: root.item; property: "leftAlign"; value: root.leftAlign; when: !root.iconOnly }
     Binding { target: root.item; property: "leadingSymbol"; value: root.leadingSymbol; when: !root.iconOnly }
+    Binding { target: root.item; property: "symbolGap"; value: root.symbolGap; when: !root.iconOnly && !root.field }
     Binding { target: root.item; property: "detail"; value: root.detail; when: root.field }
     Binding { target: root.item; property: "info"; value: root.info; when: root.field }
     Binding { target: root.item; property: "infoColor"; value: root.style.colorFor("warning"); when: root.field }

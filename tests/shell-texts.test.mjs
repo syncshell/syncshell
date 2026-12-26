@@ -270,9 +270,8 @@ test("the device has its name and ID button once they are known, connected or no
     const source = read(`hosts/${host}/ui/Header.qml`), chip = source.slice(source.indexOf("SharedWidgetIdCopyButton {"));
     const value = run(one(chip, /\bvalue: (.+)/), { root: { service } });
     const button = run(one(chip, /\bvisible: (.+)/), { value });
-    // Illogical's caption beside the glyph goes with it.
-    if (host === "illogical-impulse")
-      assert.match(chip, /visible: ownId\.visible\s+style: root\.style\s+text: "device ID"/);
+    // One button of glyph and words, as on Omarchy.
+    if (host !== "caelestia") assert.match(chip, /^[^}]*caption: "device ID"/);
     return [run(one(source, /text: (.+"This device")/), { root: { service } }), button, value];
   };
   const hosts = ["dux-shell", "caelestia", "illogical-impulse"];

@@ -6,6 +6,8 @@ MaterialSymbol {
     text: ({
             info: "info",
             folder: "folder",
+            copy: "content_copy",
+            check: "check",
             computer: "computer",
             "chevron-down": "expand_more",
             "chevron-up": "expand_less"

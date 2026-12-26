@@ -12,6 +12,7 @@ RippleButton {
     property string selectionState: ""
     property string label: ""
     property string leadingSymbol: ""
+    property int symbolGap: 8
     property string trailingSymbol: ""
     property bool busy: false
     property real pixelSize: Appearance.font.pixelSize.small
@@ -59,7 +60,7 @@ RippleButton {
     }
     contentItem: RowLayout {
         id: nativeContent
-        spacing: 8
+        spacing: root.symbolGap
         NativeSelectionMark {
             selection: root.selectionState
             visible: root.selectionState !== ""

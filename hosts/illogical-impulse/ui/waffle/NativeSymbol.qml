@@ -1,7 +1,8 @@
 import QtQuick
 import qs.modules.waffle.looks
 
-// Waffle's icon set has no info sign and no folder, so they are drawn here.
+// Waffle's icon set has no info sign, no folder and only a picture gallery to
+// copy, so they are drawn here.
 Item {
     id: root
     property string name: ""
@@ -13,8 +14,8 @@ Item {
         anchors.centerIn: parent
         visible: root.name !== "info"
         implicitSize: root.size
-        icon: !visible ? "" : root.name === "computer" ? "desktop" : root.name
-        source: root.name === "folder" ? Qt.resolvedUrl("folder.svg") : icon ? `${Looks.iconsPath}/${icon}.svg` : ""
+        icon: !visible ? "" : root.name === "computer" ? "desktop" : root.name === "check" ? "checkmark" : root.name
+        source: root.name === "folder" || root.name === "copy" ? Qt.resolvedUrl(`${root.name}.svg`) : icon ? `${Looks.iconsPath}/${icon}.svg` : ""
         color: root.color
     }
     Rectangle {
