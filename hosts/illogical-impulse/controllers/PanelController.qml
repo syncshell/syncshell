@@ -3,6 +3,7 @@ import "../models/PanelModel.js" as Model
 import "../models/FormModel.js" as FormModel
 import "../models/ActionModel.js" as ActionModel
 import "../../../shared" as Shared
+import "../../../shared/Paths.js" as Paths
 
 QtObject {
     id: root
@@ -67,6 +68,16 @@ QtObject {
             return service.setServiceEnabled(item.value === "enabled");
         service.desiredStateChosen(item.value);
         return true;
+    }
+    function requestServiceToggle() {
+        var start = service.lifecycle.active !== true;
+        service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {},
+            start ? "Syncthing started" : "Syncthing stopped", "");
+    }
+    // Omarchy's switch waits for a folder action; its p key does not.
+    function requestServiceKey() {
+        if (service.busy && !service.lifecycleRunning()) service.queueServiceToggle();
+        else requestServiceToggle();
     }
     readonly property var tracked: Model.totals(service.folders)
     readonly property var diagnosticRows: Model.diagnostics(service.folders, service.online && service.connection.fresh)
@@ -330,11 +341,24 @@ QtObject {
         return true;
     }
 
+    function folderArguments(value) {
+        var path = Paths.resolveFolderPath(value.path, service.homePath);
+        return {
+            folderId: String(value.folderId || "").trim(),
+            path: path,
+            // Omarchy derives an empty label from the directory name.
+            label: String(value.label || "").trim() || Model.basename(path),
+            deviceIds: (value.deviceIds || []).slice(),
+            pendingDeviceId: String(value.pendingDeviceId || ""),
+            createDirectory: value.createDirectory === true
+        };
+    }
+
     function save() {
         if (blocked || validation || targetMissing || noSharingChange)
             return false;
         if (view === "add-folder")
-            return execute("folder.add-existing", service.folderArguments(draft), draftGeneration);
+            return execute("folder.add-existing", folderArguments(draft), draftGeneration);
         if (view === "add-device" || view === "accept-device")
             return execute("device.add", {deviceId: FormModel.normalizeDeviceId(draft.deviceId),
                 deviceName: String(draft.deviceName || "").trim()}, draftGeneration);

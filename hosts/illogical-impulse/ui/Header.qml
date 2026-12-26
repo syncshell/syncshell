@@ -85,11 +85,7 @@ ColumnLayout {
             }
             Connections {
                 target: serviceSwitch.item
-                function onToggled() {
-                    var start = root.service.lifecycle.active !== true;
-                    root.service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {},
-                        start ? "Syncthing started" : "Syncthing stopped", "");
-                }
+                function onToggled() { root.controller.requestServiceToggle(); }
             }
         }
     }

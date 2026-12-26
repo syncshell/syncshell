@@ -330,15 +330,13 @@ for (const host of ["dux-shell", "caelestia", "illogical-impulse"]) controls[hos
   const header = read(`hosts/${host}/ui/Header.qml`);
   const shown = run(one(header, /visible: (root\.canControl|.*root\.service\.canControlService)\n/),
     { root: { service: own, canControl: own.canControlService } });
-  if (host === "illogical-impulse")
-    run(one(read(`hosts/${host}/ui/SyncshellPanelPopup.qml`), /if (\(event\.key === Qt\.Key_P [^]*?\n        })/).replace(/^/, "if "),
-      { event: { key: 1 }, Qt: { Key_P: 1 }, host: { service: own } });
-  else {
-    const controller = read(`hosts/${host}/controllers/PanelController.qml`);
-    const lift = name => one(controller, new RegExp(`^    function ${name}\\([^]*?^    }`, "m"));
-    run(lift("requestServiceToggle") + lift("requestServiceKey") + "requestServiceKey()", { service: own, busy: false, form: "", confirmation: null,
-      submittedAction: "", view: {}, send: own.send });
-  }
+  const controller = read(`hosts/${host}/controllers/PanelController.qml`);
+  const lift = name => one(controller, new RegExp(`^    function ${name}\\([^]*?^    }`, "m"));
+  // Illogical's popup asks for the right to switch, the others' controller does.
+  const key = host !== "illogical-impulse" ? "requestServiceKey()" : "var controller = { requestServiceKey };\n"
+    + one(read(`hosts/${host}/ui/SyncshellPanelPopup.qml`), /if \(event\.key === Qt\.Key_P .+/);
+  run(lift("requestServiceToggle") + lift("requestServiceKey") + key, { service: own, busy: false, form: "", confirmation: null,
+    submittedAction: "", view: {}, send: own.send, event: { key: 1 }, Qt: { Key_P: 1 }, host: { service: own } });
   return [(model.statusVariant ?? model.iconVariant)(own), shown, started.length];
 };
 

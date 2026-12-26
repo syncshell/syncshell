@@ -1,7 +1,5 @@
 import QtQuick
 import "../../shared" as Shared
-import "../../shared/Paths.js" as Paths
-import "models/PanelModel.js" as Model
 
 Shared.AdapterService {
     id: root
@@ -27,19 +25,6 @@ Shared.AdapterService {
         onTriggered: root.actionError = ""
     }
     onActionErrorChanged: if (actionError) errorTimer.restart()
-
-    function folderArguments(value) {
-        var path = Paths.resolveFolderPath(value.path, homePath);
-        return {
-            folderId: String(value.folderId || "").trim(),
-            path: path,
-            // Omarchy derives an empty label from the directory name.
-            label: String(value.label || "").trim() || Model.basename(path),
-            deviceIds: (value.deviceIds || []).slice(),
-            pendingDeviceId: String(value.pendingDeviceId || ""),
-            createDirectory: value.createDirectory === true
-        };
-    }
 
     onActiveChanged: {
         if (active)
