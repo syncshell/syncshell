@@ -281,6 +281,7 @@ FocusScope {
                             visible: root.folderPlaceholder === ""
                             Layout.fillWidth: true
                             controller: root.controller
+                            onMoreToggled: more.toggle()
                         }
                         BodyPendingRequests {
                             Layout.fillWidth: true
@@ -317,6 +318,7 @@ FocusScope {
                     }
                 }
                 BodyMore {
+                    id: more
                     Layout.fillWidth: true
                     controller: root.controller
                     // A capped panel scrolls; bring the opened details into view.

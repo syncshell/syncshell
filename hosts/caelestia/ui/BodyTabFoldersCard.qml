@@ -16,6 +16,7 @@ SharedWidgetCard {
     id: root
     required property var controller
     readonly property var folder: controller.folder
+    signal moreToggled
     icon: "folder"
     title: folder ? Model.label(folder) : "No folder selected"
     titleHelp: folder?.path ? "Open " + folder.path : "Folder unavailable"
@@ -31,22 +32,57 @@ SharedWidgetCard {
         controller: root.controller
         folder: root.folder
     }
-    StyledText {
+    RowLayout {
         Layout.fillWidth: true
         // Empty rows stay as placeholders, so the card never reflows.
         opacity: root.folder ? 1 : 0
-        text: Model.folderMeta(root.folder, root.controller.fresh, root.controller.service.localDeviceId, root.controller.rescanning(root.folder))
-        textFormat: Text.PlainText
-        color: Model.hasErrors(root.folder) ? Model.statusColour(Colours.palette, "error") : Colours.palette.m3onSurfaceVariant
-        font: Tokens.font.label.medium
-        elide: Text.ElideRight
-        // The whole error on hover, as in Dux, instead of a taller card.
-        SharedWidgetToolTip {
-            visible: metaHover.hovered && !!text
-            text: Model.errorDetails(root.folder)
+        spacing: Tokens.spacing.extraSmall
+        StyledText {
+            Layout.fillWidth: true
+            text: Model.folderMeta(root.folder, root.controller.fresh, root.controller.service.localDeviceId, root.controller.rescanning(root.folder))
+            textFormat: Text.PlainText
+            color: seeMore.visible ? seeMore.color : Colours.palette.m3onSurfaceVariant
+            font: Tokens.font.label.medium
+            elide: Text.ElideRight
+            // The whole error on hover, as in Dux, instead of a taller card.
+            SharedWidgetToolTip {
+                visible: metaHover.hovered && !!text
+                text: Model.errorDetails(root.folder)
+            }
+            HoverHandler {
+                id: metaHover
+            }
         }
-        HoverHandler {
-            id: metaHover
+        // Text rather than a button, which would be higher than its line.
+        StyledText {
+            id: seeMore
+            visible: Model.hasErrors(root.folder)
+            text: '(see "More" below)'
+            textFormat: Text.PlainText
+            color: Model.statusColour(Colours.palette, "error")
+            font: Tokens.font.label.medium
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: "Show folder errors"
+            Keys.onPressed: event => {
+                if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
+                    event.accepted = true;
+                    if (!event.isAutoRepeat)
+                        root.moreToggled();
+                }
+            }
+            StateLayer {
+                color: seeMore.color
+                onClicked: root.moreToggled()
+            }
+            StyledRect {
+                anchors.fill: parent
+                visible: seeMore.activeFocus
+                color: "transparent"
+                radius: Tokens.rounding.small
+                border.width: 1
+                border.color: Colours.palette.m3primary
+            }
         }
     }
     SharedWidgetDetailLine {

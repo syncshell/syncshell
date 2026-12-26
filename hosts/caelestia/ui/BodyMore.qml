@@ -21,6 +21,13 @@ ColumnLayout {
     readonly property var installation: service.installation || ({})
     readonly property color dim: Colours.palette.m3onSurfaceVariant
     signal opened
+    function toggle() {
+        controller.update({
+            more: !controller.view.more
+        });
+        if (controller.view.more)
+            opened();
+    }
     spacing: Tokens.spacing.large
     // A disclosure, as in Omarchy: chevron plus More/Less.
     IconTextButton {
@@ -36,13 +43,7 @@ ColumnLayout {
         border.color: Colours.palette.m3primary
         Accessible.role: Accessible.Button
         Accessible.name: root.controller.view.more ? "Hide details" : "Show details"
-        onClicked: {
-            root.controller.update({
-                more: !root.controller.view.more
-            });
-            if (root.controller.view.more)
-                root.opened();
-        }
+        onClicked: root.toggle()
         Keys.onPressed: event => {
             if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
                 event.accepted = true;

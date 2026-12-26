@@ -56,9 +56,12 @@ SharedWidgetCard {
             visible: root.errors
             flat: true
             controlHeight: Theme.fontSizeSmall + 4
+            fontSize: Theme.fontSizeSmall
+            textColor: Theme.error
+            horizontalPadding: 0
             text: '(see "More" below)'
             help: "Show folder errors"
-            onClicked: root.controller.moreOpen = true
+            onClicked: root.controller.moreOpen = !root.controller.moreOpen
         }
     }
     SharedWidgetDetailLine {

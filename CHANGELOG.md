@@ -24,6 +24,9 @@ Notable changes to Syncshell and its shell adapters are documented here.
   the closed one and in Omarchy
 - show the hover text of a request in the Folders tab of the Caelestia panel also
   while a device request waits in the other tab
+- show the link to "More" in a broken folder's card in the color and size of the
+  error beside it in Dux Shell and Illogical Impulse, and add it in Caelestia; a
+  second click closes "More" again, as in Omarchy
 - show only the hint in the share form of Illogical Impulse and Noctalia while
   there is no remote device, as in the other shells
 - turn off "Refresh Sync.status" in the Dux Shell, Caelestia and Illogical

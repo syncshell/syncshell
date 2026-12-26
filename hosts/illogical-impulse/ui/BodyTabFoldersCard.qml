@@ -66,10 +66,17 @@ SharedWidgetCard {
             // As low as the line it stands in.
             Layout.preferredHeight: meta.implicitHeight
             compact: true
+            compactPadding: 0
             size: "caption"
+            tone: "danger"
             text: '(see "More" below)'
             help: "Show folder errors"
-            onClicked: root.controller.showDiagnostics(root.folder.id)
+            onClicked: {
+                if (root.controller.more)
+                    root.controller.more = false;
+                else
+                    root.controller.showDiagnostics(root.folder.id);
+            }
         }
     }
     SharedWidgetDetailLine {

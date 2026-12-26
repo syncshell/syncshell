@@ -23,6 +23,8 @@ Item {
     property bool leftAlign: false
     // Without the family's own padding, for low rows and long captions.
     property bool compact: false
+    // None for a link within a line, as on Omarchy.
+    property int compactPadding: 6
     // Drawn right after the word, as on Omarchy's More.
     property string trailingSymbol: ""
     // Before the word, as on Omarchy's cards.
@@ -92,7 +94,7 @@ Item {
     }
     Binding { target: root.item; property: "accessibleLabel"; value: root.accessibleLabel }
     Binding { target: root.item; property: "verticalPadding"; value: 0; when: root.compact }
-    Binding { target: root.item; property: "horizontalPadding"; value: 6; when: root.compact }
+    Binding { target: root.item; property: "horizontalPadding"; value: root.compactPadding; when: root.compact }
     Binding { target: root.item; property: "leftAlign"; value: root.leftAlign; when: !root.iconOnly }
     Binding { target: root.item; property: "leadingSymbol"; value: root.leadingSymbol; when: !root.iconOnly }
     Binding { target: root.item; property: "detail"; value: root.detail; when: root.field }
@@ -100,6 +102,8 @@ Item {
     Binding { target: root.item; property: "infoColor"; value: root.style.colorFor("warning"); when: root.field }
     Binding { target: root.item; property: "trailingSymbol"; value: root.trailingSymbol; when: !root.iconOnly }
     Binding { target: root.item; property: "pixelSize"; value: root.style.fontSize(root.size); when: !root.iconOnly && root.size !== "" }
+    // Waffle's own button takes its label's size from here.
+    Binding { target: root.item; property: "font.pixelSize"; value: root.style.fontSize(root.size); when: !root.iconOnly && root.size === "caption" }
     Connections {
         target: root.item
         function onActivated() {

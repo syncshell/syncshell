@@ -614,3 +614,20 @@ test("a script has every name that QML takes from it", () => {
   assert.ok(seen > 300, `only ${seen} uses`);
   assert.deepEqual(wrong, []);
 });
+
+test("the link to More looks like the error beside it, and a second click closes More", () => {
+  const link = (host, ends) => one(read(`hosts/${host}/ui/BodyTabFoldersCard.qml`), new RegExp(`(${ends[0]}[^]*?\\(see "More" below\\)'[^]*?${ends[1]})`));
+  const omarchy = link("omarchy", ["id: errorHint", "onClicked"]);
+  assert.match(omarchy, /foreground: root\.urgent[^]*fontSize: Style\.font\.caption\s+horizontalPadding: 0/);
+  const dux = link("dux-shell", ["visible: root\\.errors", "onClicked.*\\n"]);
+  assert.match(dux, /fontSize: Theme\.fontSizeSmall\s+textColor: Theme\.error\s+horizontalPadding: 0/);
+  assert.match(dux, /moreOpen = !root\.controller\.moreOpen/);
+  const illogical = link("illogical-impulse", ["objectName: \"folder-errors\"", "showDiagnostics"]);
+  assert.match(illogical, /compactPadding: 0\s+size: "caption"\s+tone: "danger"/);
+  assert.match(illogical, /if \(root\.controller\.more\)\s+root\.controller\.more = false;/);
+  const caelestia = link("caelestia", ["id: seeMore", "onClicked.*\\n"]);
+  assert.match(caelestia, /root\.moreToggled\(\)/);
+  assert.match(read("hosts/caelestia/ui/SyncshellPanelPopup.qml"), /onMoreToggled: more\.toggle\(\)/);
+  assert.match(caelestia, /statusColour\(Colours\.palette, "error"\)\s+font: Tokens\.font\.label\.medium/);
+  assert.match(read("hosts/noctalia/ui/BodyTabFoldersCard.luau"), /v\.more = folder\.id, not v\.more[^]*Caption\.hint\('\(see "More" below\)', "error"\)/);
+});
