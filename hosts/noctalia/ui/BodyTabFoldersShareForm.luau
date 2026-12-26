@@ -14,7 +14,7 @@ function Form.render(controller, form)
         MultiSelect.render(controller, form, devices),
     }
     if #devices == 0 then
-        table.insert(children, Caption.hint("No remote devices available. Add a remote device below.", Palette.roles.warning))
+        table.insert(children, Caption.hint("No remote devices available. Add one in the Devices tab.", Palette.roles.warning))
     else
         table.insert(children, TextButton.render(controller:actionLabel("folder.set-sharing", "SAVE SHARING", "SAVING..."), function() controller:submitForm() end,
             folder ~= nil and (controller.snapshot.connection or {}).online == true and not controller:busy() and controller.status.ready, "outline", "Save sharing"))

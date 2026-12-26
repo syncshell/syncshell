@@ -51,12 +51,7 @@ function Devices.render(controller)
         local shared = false
         for _, folder in controller.snapshot.folders or {} do shared = shared or Model.shares(folder, device.id) end
         if not shared then
-            table.insert(children, ui.row({ align = "center" }, {
-                Caption.hint("No folders are shared. Use the", Palette.roles.warning),
-                ui.box({ width = 3, height = 1, fill = "#00000000" }),
-                ui.glyph({ name = "share", size = Ui.caption, color = Palette.roles.warning }),
-                Caption.hint("button to share a folder.", Palette.roles.warning),
-            }))
+            table.insert(children, Caption.hint("No folders are shared. Share one in the Folders tab.", Palette.roles.warning))
         end
     end
     -- Omarchy's list floats over the card and leaves these in view.

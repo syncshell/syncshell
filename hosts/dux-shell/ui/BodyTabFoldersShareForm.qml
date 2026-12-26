@@ -18,7 +18,7 @@ ColumnLayout {
     SharedWidgetCaption {
         visible: root.controller.shareableDeviceOptions.length === 0
         Layout.fillWidth: true
-        text: "No remote devices available. Add a remote device below."
+        text: "No remote devices available. Add one in the Devices tab."
         color: Theme.warning
     }
     StyledText {

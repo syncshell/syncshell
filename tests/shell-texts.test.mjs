@@ -533,3 +533,11 @@ test("a request for a folder that is already here has an info sign with Omarchy'
     ["noctalia/ui/SharedWidgetDropdown.luau", /table\.insert\(cells, infoGlyph\(\)\)/g]])
     assert.equal(read(`hosts/${file}`).match(sign).length, file.startsWith("illogical") ? 1 : 2, file);
 });
+
+test("a hint names the tab that has the button it means", () => {
+  for (const host of ["omarchy", "dux-shell", "caelestia", "illogical-impulse", "noctalia"])
+    assert.ok(read(`hosts/${host}/ui/BodyTabFoldersShareForm.${host === "noctalia" ? "luau" : "qml"}`)
+      .includes('"No remote devices available. Add one in the Devices tab."'), host);
+  for (const file of ["omarchy/ui/BodyTabDevices.qml", "noctalia/ui/BodyTabDevices.luau"])
+    assert.ok(read(`hosts/${file}`).includes('"No folders are shared. Share one in the Folders tab."'), file);
+});

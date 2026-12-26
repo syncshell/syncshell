@@ -265,7 +265,7 @@ Column {
     SharedWidgetCaption {
         visible: root.selectedDevice && root.selectedDevice.folderIds.length === 0 && !root.foldersOpen
         width: parent.width
-        text: "No folders are shared. Use the \uf1e0-button to share a folder."
+        text: "No folders are shared. Share one in the Folders tab."
         color: root.warning
         fontFamily: root.fontFamily
         wrapMode: Text.WordWrap

@@ -23,7 +23,7 @@ ColumnLayout {
     SharedWidgetCaption {
         Layout.fillWidth: true
         visible: root.options.length === 0
-        text: "No remote devices available. Add a remote device below."
+        text: "No remote devices available. Add one in the Devices tab."
         color: Model.statusColour(Colours.palette, "warning")
         wrapMode: Text.Wrap
     }

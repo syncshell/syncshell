@@ -75,7 +75,7 @@ Item {
         SharedWidgetCaption {
             visible: root.controller.deviceOptions().length === 0
             width: parent.width
-            text: "No remote devices available. Add a remote device below."
+            text: "No remote devices available. Add one in the Devices tab."
             color: root.warning
             fontFamily: root.fontFamily
             wrapMode: Text.WordWrap

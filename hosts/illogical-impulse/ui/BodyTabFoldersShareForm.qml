@@ -18,7 +18,7 @@ ColumnLayout {
         style: root.style
         Layout.fillWidth: true
         visible: root.controller.service.shareableDevices().length === 0
-        text: "No remote devices available. Add a remote device below."
+        text: "No remote devices available. Add one in the Devices tab."
     }
     SharedWidgetNativeText {
         style: root.style
