@@ -6,52 +6,12 @@ local Palette = require("../controllers/ThemePaletteController.luau")
 -- Both tabs use Omarchy's pending request row: selector, accept, reject.
 local BodyPendingRequests = {}
 
-local function deviceRows(snapshot)
-    local rows = {}
-    for _, device in snapshot.pendingDevices or {} do
-        local short = Model.shortDeviceId(device.id)
-        local name = device.name ~= nil and device.name ~= "" and device.name or short
-        table.insert(rows, { id = device.id, device = device, confirmName = name,
-            label = name .. " (" .. short .. ") wants to connect",
-            help = "Remote device " .. name .. " attempted to connect." })
-    end
-    return rows
-end
-
--- Omarchy leaves encrypted offers to the Web UI and counts them in the add form.
-local function folderRows(snapshot)
-    local ids, rows = {}, {}
-    for id in snapshot.pendingFolders or {} do table.insert(ids, id) end
-    table.sort(ids)
-    for _, id in ids do
-        local offeredBy, encrypted = snapshot.pendingFolders[id].offeredBy or {}, false
-        local devices = {}
-        for deviceId, offer in offeredBy do
-            table.insert(devices, deviceId)
-            encrypted = encrypted or offer.receiveEncrypted == true or offer.remoteEncrypted == true
-        end
-        if not encrypted then
-            table.sort(devices)
-            for _, deviceId in devices do
-                local offer, device = offeredBy[deviceId], Model.find(snapshot.devices, deviceId)
-                local label = offer.label ~= nil and offer.label ~= "" and offer.label or id
-                local by = device and Model.deviceLabel(device) or "Unknown device"
-                local trailing = "(by " .. by .. ")"
-                table.insert(rows, { id = id .. "\n" .. deviceId, folderId = id, deviceId = deviceId, offer = offer, label = label, trailing = trailing,
-                    info = Model.offerHelp(snapshot, id, by),
-                    confirmName = label .. " " .. trailing })
-            end
-        end
-    end
-    return rows
-end
-
 function BodyPendingRequests.render(controller)
     local snapshot, v = controller.snapshot, controller.view
     local connection = snapshot.connection or {}
     local busy = controller:busy()
     local devices = v.section == "devices"
-    local rows = devices and deviceRows(snapshot) or folderRows(snapshot)
+    local rows = devices and Model.pendingDeviceRows(snapshot) or Model.pendingFolderRows(snapshot)
     if #rows == 0 then return nil end
     v.invitationSelected = v.invitationSelected or {}
     local selected = rows[1]

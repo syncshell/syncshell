@@ -503,7 +503,7 @@ test("accepting a device is a request in the title, on the button and on the che
     omarchy: ["BodyTabDevicesAcceptForm.qml", "BodyTabDevices.qml"], "dux-shell": ["BodyTabDevicesAcceptForm.qml", "BodyTabDevices.qml"],
     caelestia: ["BodyTabDevicesAcceptForm.qml", "BodyPendingRequests.qml"],
     "illogical-impulse": ["BodyTabDevicesAddForm.qml", "BodyPendingRequests.qml"],
-    noctalia: ["BodyTabDevicesAddForm.luau", "BodyPendingRequests.luau"],
+    noctalia: ["BodyTabDevicesAcceptForm.luau", "BodyPendingRequests.luau"],
   };
   for (const [host, [form, list]] of Object.entries(files)) {
     // Each host in its own capitals.

@@ -79,7 +79,7 @@ test("accepting a request for a folder that is already here asks to share it", (
   const ask = lift("askOfferShare");
   // The words of all hosts; this one cannot set a name in bold.
   assert.match(ask, /"Share the folder " \.\. Model\.folderLabel\(folder\) \.\. " with " \.\. by \.\. "\?\\n\\nFolder ID " \.\. folder\.id\s+\.\. " already exists here under folder label " \.\. label \.\. "\."/);
-  assert.match(read("noctalia/ui/SharedDialogConfirm.luau"), /\["folder\.set-sharing"\] = { "Share" }/);
+  assert.match(read("noctalia/models/ActionModel.luau"), /\["folder\.set-sharing"\] = { "Share" }/);
   // The check mark, the form's source list and its button all ask, before
   // the form could refuse.
   assert.match(lift("openForm"), /kind == "acceptFolder" and self:askOfferShare\(target\.id, target\.deviceId\) then return end[^]*local form = /);

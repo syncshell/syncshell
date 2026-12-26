@@ -199,6 +199,46 @@ function Model.offerHelp(snapshot, folderId, by)
     return Model.find(snapshot.folders, folderId) and "This folder already exists here.\nAccepting shares it with " .. by .. "." or nil
 end
 
+function Model.pendingDeviceRows(snapshot)
+    local rows = {}
+    for _, device in snapshot.pendingDevices or {} do
+        local short = Model.shortDeviceId(device.id)
+        local name = device.name ~= nil and device.name ~= "" and device.name or short
+        table.insert(rows, { id = device.id, device = device, confirmName = name,
+            label = name .. " (" .. short .. ") wants to connect",
+            help = "Remote device " .. name .. " attempted to connect." })
+    end
+    return rows
+end
+
+-- Omarchy leaves encrypted offers to the Web UI and counts them in the add form.
+function Model.pendingFolderRows(snapshot)
+    local ids, rows = {}, {}
+    for id in snapshot.pendingFolders or {} do table.insert(ids, id) end
+    table.sort(ids)
+    for _, id in ids do
+        local offeredBy, encrypted = snapshot.pendingFolders[id].offeredBy or {}, false
+        local devices = {}
+        for deviceId, offer in offeredBy do
+            table.insert(devices, deviceId)
+            encrypted = encrypted or offer.receiveEncrypted == true or offer.remoteEncrypted == true
+        end
+        if not encrypted then
+            table.sort(devices)
+            for _, deviceId in devices do
+                local offer, device = offeredBy[deviceId], Model.find(snapshot.devices, deviceId)
+                local label = offer.label ~= nil and offer.label ~= "" and offer.label or id
+                local by = device and Model.deviceLabel(device) or "Unknown device"
+                local trailing = "(by " .. by .. ")"
+                table.insert(rows, { id = id .. "\n" .. deviceId, folderId = id, deviceId = deviceId, offer = offer, label = label, trailing = trailing,
+                    info = Model.offerHelp(snapshot, id, by),
+                    confirmName = label .. " " .. trailing })
+            end
+        end
+    end
+    return rows
+end
+
 -- Omarchy resolves "~", "~/x" and relative paths against the home directory.
 function Model.resolvePath(path, home)
     if path == "~" then return home end

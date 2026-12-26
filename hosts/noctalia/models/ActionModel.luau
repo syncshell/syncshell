@@ -33,6 +33,20 @@ function Actions.label(action, state)
     return row[state or 1]
 end
 
+-- The button names the action, the other one what stays.
+Actions.answers = {
+    ["folder.dismiss-pending"] = { "Reject request", "Keep request" },
+    ["device.dismiss-pending"] = { "Dismiss request", "Keep request" },
+    ["device.remove"] = { "Remove device" },
+    ["folder.pause"] = { "Unlink" },
+    ["folder.resume"] = { "Link" },
+    ["folder.forget"] = { "Forget" },
+    ["folder.add-existing"] = { "Create and add" },
+    -- Asked only for a request whose folder is already here.
+    ["folder.set-sharing"] = { "Share" },
+    ["webui.remove-profile"] = { "Restore" },
+}
+
 local function named(items, id)
     for _, item in items or {} do if item.id == id then return item end end
     return nil

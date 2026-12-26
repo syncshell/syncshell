@@ -2,20 +2,6 @@ local Ui = require("./UiConstants.luau")
 local Actions = require("../models/ActionModel.luau")
 local Confirm = {}
 
--- The button names the action, the other one what stays.
-local answers = {
-    ["folder.dismiss-pending"] = { "Reject request", "Keep request" },
-    ["device.dismiss-pending"] = { "Dismiss request", "Keep request" },
-    ["device.remove"] = { "Remove device" },
-    ["folder.pause"] = { "Unlink" },
-    ["folder.resume"] = { "Link" },
-    ["folder.forget"] = { "Forget" },
-    ["folder.add-existing"] = { "Create and add" },
-    -- Asked only for a request whose folder is already here.
-    ["folder.set-sharing"] = { "Share" },
-    ["webui.remove-profile"] = { "Restore" },
-}
-
 -- No overlay exists in this host: the body gives way to the dialog while the
 -- rest of the panel is dimmed and inert, as in Omarchy's modal.
 function Confirm.dim(node)
@@ -27,7 +13,7 @@ end
 
 function Confirm.render(controller)
     local confirm = controller.view.confirm
-    local words = answers[confirm.action]
+    local words = Actions.answers[confirm.action]
     -- As Noctalia's own dialogs: cancel left and outlined, the action right and
     -- filled with the accent. The chosen answer has the bright frame.
     local function answer(key, text, chosen, callback, action)

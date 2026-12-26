@@ -1,5 +1,6 @@
 local Model = require("../models/PanelModel.luau")
 local BodyTabDevicesCard = require("./BodyTabDevicesCard.luau")
+local BodyPendingRequests = require("./BodyPendingRequests.luau")
 local Dropdown = require("./SharedWidgetDropdown.luau")
 local IconButton = require("./SharedWidgetIconButton.luau")
 local Toolbar = require("./SharedWidgetToolbar.luau")
@@ -58,6 +59,9 @@ function Devices.render(controller)
             }))
         end
     end
+    -- Omarchy's list floats over the card and leaves these in view.
+    local invitations = BodyPendingRequests.render(controller)
+    if invitations then table.insert(children, invitations) end
     return ui.column({ key = "devices", gap = 8 }, children)
 end
 

@@ -6,6 +6,7 @@ local IconButton = require("./SharedWidgetIconButton.luau")
 local Toolbar = require("./SharedWidgetToolbar.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
 local BusyIcon = require("./SharedWidgetBusyIcon.luau")
+local BodyPendingRequests = require("./BodyPendingRequests.luau")
 local BodyTabFolders = {}
 
 function BodyTabFolders.render(controller)
@@ -45,6 +46,9 @@ function BodyTabFolders.render(controller)
     local children = { Toolbar.render("folder-toolbar", toolbar) }
     if controller.dropdownList then table.insert(children, controller.dropdownList)
     elseif #folders > 0 then table.insert(children, Card.render(controller, folder)) end
+    -- Omarchy's list floats over the card and leaves these in view.
+    local invitations = BodyPendingRequests.render(controller)
+    if invitations then table.insert(children, invitations) end
     return ui.column({ key = "folders", gap = 8 }, children)
 end
 

@@ -11,15 +11,8 @@ local Header = require("./hosts/noctalia/ui/Header.luau")
 local BodyTabFolders = require("./hosts/noctalia/ui/BodyTabFolders.luau")
 local ViewOptions = require("./hosts/noctalia/ui/BodyTabFoldersViewOptions.luau")
 local BodyTabDevices = require("./hosts/noctalia/ui/BodyTabDevices.luau")
-local BodyPendingRequests = require("./hosts/noctalia/ui/BodyPendingRequests.luau")
 local BodyMore = require("./hosts/noctalia/ui/BodyMore.luau")
-local BodyTabFoldersAddForm = require("./hosts/noctalia/ui/BodyTabFoldersAddForm.luau")
-local AddDeviceForm = require("./hosts/noctalia/ui/BodyTabDevicesAddForm.luau")
-local BodyTabFoldersShareForm = require("./hosts/noctalia/ui/BodyTabFoldersShareForm.luau")
-local BodyTabDevicesFoldersForm = require("./hosts/noctalia/ui/BodyTabDevicesFoldersForm.luau")
-local SettingsPage = require("./hosts/noctalia/ui/SettingsPage.luau")
-local SettingsMenu = require("./hosts/noctalia/ui/SettingsMenu.luau")
-local SettingsSelfRemovalSteps = require("./hosts/noctalia/ui/SettingsSelfRemovalSteps.luau")
+local BodyFormSideCard = require("./hosts/noctalia/ui/BodyFormSideCard.luau")
 local Confirmation = require("./hosts/noctalia/ui/SharedDialogConfirm.luau")
 local SharedDialogChoice = require("./hosts/noctalia/ui/SharedDialogChoice.luau")
 local FooterActions = require("./hosts/noctalia/ui/FooterActions.luau")
@@ -27,19 +20,6 @@ local FooterShortcutHint = require("./hosts/noctalia/ui/FooterShortcutHint.luau"
 
 local controller
 local opened = false
-
-local function formTree(form)
-    if form.kind == "settings" then
-        if form.page == "webui" then return SettingsPage.render(controller) end
-        if form.page == "removal" then return SettingsSelfRemovalSteps.render(controller) end
-        return SettingsMenu.render(controller)
-    end
-    if form.kind == "addFolder" then return BodyTabFoldersAddForm.render(controller, form) end
-    if form.kind == "addDevice" or form.kind == "acceptDevice" then return AddDeviceForm.render(controller, form) end
-    if form.kind == "sharing" then return BodyTabFoldersShareForm.render(controller, form) end
-    if form.kind == "deviceFolders" then return BodyTabDevicesFoldersForm.render(controller, form) end
-    error("unknown form " .. tostring(form.kind))
-end
 
 -- A press beside Omarchy's open list closes it, and still does its own work.
 local function closeBeside(open, tree, body)
@@ -80,7 +60,7 @@ local function render()
     end
     local body = {}
     if v.form then
-        table.insert(body, formTree(v.form))
+        table.insert(body, BodyFormSideCard.render(controller, v.form))
     else
         local function tab(key, text, section)
             -- Omarchy marks the open tab with a quiet fill; the host's selected button is loud.
@@ -103,9 +83,6 @@ local function render()
         else
             table.insert(body, BodyTabDevices.render(controller))
         end
-        -- Omarchy's list floats over the card and leaves these in view.
-        local invitations = BodyPendingRequests.render(controller)
-        if invitations then table.insert(body, invitations) end
         table.insert(body, BodyMore.render(controller))
     end
     local enabled = controller.status.ready and not controller:busy()

@@ -402,7 +402,7 @@ test("counts and confirmations match the Omarchy panel", () => {
 test("every question names its action and its safe answer alike on all hosts", () => {
   const source = path => readFileSync(new URL("../hosts/" + path, import.meta.url), "utf8");
   const omarchy = source("omarchy/ui/SyncshellPanelPopup.qml");
-  const noctalia = source("noctalia/ui/SharedDialogConfirm.luau");
+  const noctalia = source("noctalia/models/ActionModel.luau");
   for (const [action, confirm, cancel] of [
     ["folder.dismiss-pending", "Reject request", "Keep request"],
     ["device.dismiss-pending", "Dismiss request", "Keep request"],
