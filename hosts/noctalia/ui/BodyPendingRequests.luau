@@ -29,10 +29,10 @@ function BodyPendingRequests.render(controller)
             end, not busy and (devices or connection.online == true), nil, devices and "Accept remote device request" or "Accept folder request", nil, Palette.roles.success),
             IconButton.render("Dismiss", "x", function()
                 if devices then
-                    controller:confirm("Dismiss pending request from " .. selected.confirmName .. "?\n\nIt can reappear if the device connects again.",
+                    controller:requestConfirmation("Dismiss pending request from " .. selected.confirmName .. "?\n\nIt can reappear if the device connects again.",
                         "device.dismiss-pending", { deviceId = selected.id })
                 else
-                    controller:confirm("Reject folder request for " .. selected.confirmName .. "?\n\nThe folder is not added, and this device will not offer it again.",
+                    controller:requestConfirmation("Reject folder request for " .. selected.confirmName .. "?\n\nThe folder is not added, and this device will not offer it again.",
                         "folder.dismiss-pending", { folderId = selected.folderId, pendingDeviceId = selected.deviceId })
                 end
             end, not busy and (devices or connection.online == true), nil, devices and "Dismiss incoming device request" or "Reject folder request", nil, "error"),

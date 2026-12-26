@@ -160,7 +160,7 @@ ColumnLayout {
         enabled: !root.controller.blocked
         onClicked: source => {
             root.controller.rememberTrigger(source);
-            root.controller.ask("lifecycle." + (root.autostart ? "disable" : "enable"), {});
+            root.controller.requestConfirmation("lifecycle." + (root.autostart ? "disable" : "enable"), {});
         }
     }
 
@@ -206,7 +206,7 @@ ColumnLayout {
         enabled: root.service.online && !root.service.busy
         onClicked: source => {
             root.controller.rememberTrigger(source);
-            root.controller.ask("webui.remove-profile", {});
+            root.controller.requestConfirmation("webui.remove-profile", {});
         }
     }
     SharedWidgetCaption {

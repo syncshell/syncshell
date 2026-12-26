@@ -34,7 +34,7 @@ ColumnLayout {
             text: root.controller.confirmation ? root.controller.confirmation.confirm : ""
             enabled: !root.controller.blocked
             busy: root.controller.pending
-            onClicked: root.controller.confirm(false)
+            onClicked: root.controller.acceptConfirmation(false)
         }
         SharedWidgetTextButton {
             id: cancel

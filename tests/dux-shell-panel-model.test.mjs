@@ -173,13 +173,13 @@ test("confirmation freezes its target and rejects a vanished target", () => {
   panel.requestConfirmation("folder.forget", target);
   target.id = "z";
   panel.selectedFolderId = "z";
-  assert.equal(panel.confirm(), true);
+  assert.equal(panel.acceptConfirmation(), true);
   assert.equal(forgotten, "a");
-  assert.equal(panel.confirm(), false);
+  assert.equal(panel.acceptConfirmation(), false);
   panel.settled("folder.forget", true, {}, null);
   panel.requestConfirmation("folder.forget", { id: "a" });
   exists = false;
-  assert.equal(panel.confirm(), false);
+  assert.equal(panel.acceptConfirmation(), false);
   assert.match(panel.error, /no longer exists/);
 });
 
@@ -195,7 +195,7 @@ test("missing directory confirmation reuses submitted values, not later edits", 
   panel.settled("folder.add-existing", false, null,
     { code: "path_missing", message: "Directory missing" });
   assert.equal(panel.confirmation.target.path, "/original");
-  panel.confirm();
+  panel.acceptConfirmation();
   assert.equal(added.path, "/original");
   assert.equal(added.createDirectory, true);
   assert.deepEqual(Array.from(added.deviceIds), ["REMOTE"]);
@@ -232,7 +232,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   assert.equal(text.title, "Share the folder <b>books</b> with optiplex?");
   assert.equal(text.message, "Folder ID libraries already exists here under folder label Libraries.");
   assert.deepEqual([text.confirm, text.cancel, text.styled], ["Share", "Cancel", true]);
-  assert.equal(panel.confirm(), true);
+  assert.equal(panel.acceptConfirmation(), true);
   assert.deepEqual(Array.from(shared), ["libraries", "OPTI"]);
   assert.equal(panel.pendingAction, "folder.set-sharing");
   panel.settled("folder.set-sharing", true, {}, null);
@@ -242,7 +242,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   panel.acceptFolderOffer(offer);
   service.pendingFolderOffers = () => [];
   shared = undefined;
-  assert.equal(panel.confirm(), false);
+  assert.equal(panel.acceptConfirmation(), false);
   assert.match(panel.error, /invitation disappeared/);
   assert.equal(shared, undefined);
 });

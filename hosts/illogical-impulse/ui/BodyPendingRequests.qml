@@ -66,10 +66,10 @@ ColumnLayout {
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 if (root.folders)
-                    root.controller.ask("folder.dismiss-pending", {folderId: root.offer.folderId, pendingDeviceId: root.offer.deviceId},
+                    root.controller.requestConfirmation("folder.dismiss-pending", {folderId: root.offer.folderId, pendingDeviceId: root.offer.deviceId},
                         {name: root.offer.label || root.offer.folderId, by: root.service.deviceName(root.offer.deviceId)});
                 else
-                    root.controller.ask("device.dismiss-pending", {deviceId: root.device.id}, {name: root.device.name, id: root.device.id});
+                    root.controller.requestConfirmation("device.dismiss-pending", {deviceId: root.device.id}, {name: root.device.name, id: root.device.id});
             }
         }
     }

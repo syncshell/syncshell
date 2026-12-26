@@ -336,7 +336,7 @@ function Controller:sendNext()
     end
 end
 
-function Controller:confirm(message, action, args, closeForm)
+function Controller:requestConfirmation(message, action, args, closeForm)
     self:closeLists()
     if self:busy() then return end
     self.view.confirm = { message = message, action = action, args = Model.copy(args),
@@ -357,7 +357,7 @@ function Controller:askOfferShare(folderId, deviceId)
         if member.id ~= (self.snapshot.identity or {}).deviceId and member.id ~= deviceId then table.insert(shared, member.id) end
     end
     table.insert(shared, deviceId)
-    self:confirm("Share the folder " .. Model.folderLabel(folder) .. " with " .. by .. "?\n\nFolder ID " .. folder.id
+    self:requestConfirmation("Share the folder " .. Model.folderLabel(folder) .. " with " .. by .. "?\n\nFolder ID " .. folder.id
         .. " already exists here under folder label " .. label .. ".",
         "folder.set-sharing", { folderId = folder.id, deviceIds = shared }, true)
     if self.view.confirm then

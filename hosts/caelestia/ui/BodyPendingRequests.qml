@@ -56,7 +56,7 @@ ColumnLayout {
             onClicked: {
                 const offer = root.selected.offer;
                 if (root.folders)
-                    root.controller.confirm("folder.dismiss-pending", {
+                    root.controller.requestConfirmation("folder.dismiss-pending", {
                         folderId: offer.folderId,
                         pendingDeviceId: offer.deviceId
                     }, {
@@ -64,7 +64,7 @@ ColumnLayout {
                         by: root.controller.service.deviceName(offer.deviceId)
                     });
                 else
-                    root.controller.confirm("device.dismiss-pending", {
+                    root.controller.requestConfirmation("device.dismiss-pending", {
                         deviceId: offer.id,
                         deviceName: offer.name || ""
                     }, {

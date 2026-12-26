@@ -173,10 +173,10 @@ test("the card keeps Omarchy's gap between the head and the details", () => {
 });
 
 test("a question starts without the error of an earlier action", () => {
-  const source = read("caelestia/controllers/PanelController.qml").match(/\n    function confirm\([^]*?\n    }\n/)[0];
+  const source = read("caelestia/controllers/PanelController.qml").match(/\n    function requestConfirmation\([^]*?\n    }\n/)[0];
   const context = vm.createContext({ busy: false, view: { confirmation: null }, error: "old", service: { actionError: "old" },
     Model: { question: model.question, clone: value => ({ ...value }) }, restoreFocus() {}, update(change) { Object.assign(context.view, change); } });
-  vm.runInContext(source + `confirm("folder.pause", { folderId: "a" }, { name: "A", id: "a" })`, context);
+  vm.runInContext(source + `requestConfirmation("folder.pause", { folderId: "a" }, { name: "A", id: "a" })`, context);
   assert.equal(context.view.confirmation.title, "Unlink the folder <b>A</b>?");
   assert.deepEqual([context.error, context.service.actionError], ["", ""]);
 });

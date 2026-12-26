@@ -340,7 +340,7 @@ QtObject {
         return true;
     }
 
-    function confirm() {
+    function acceptConfirmation() {
         if (busy || !confirmation || !service)
             return false;
         var request = confirmation;

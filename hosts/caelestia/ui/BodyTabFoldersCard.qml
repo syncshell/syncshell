@@ -66,7 +66,7 @@ SharedWidgetCard {
             if (!paused)
                 root.controller.service.rescanFolder(root.folder.id);
             else
-                root.controller.confirm("folder.forget", {
+                root.controller.requestConfirmation("folder.forget", {
                     folderId: root.folder.id
                 }, {
                     name: Model.label(root.folder),

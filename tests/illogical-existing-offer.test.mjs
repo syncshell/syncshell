@@ -26,7 +26,8 @@ test("an offer for a folder that is already here asks to share it", () => {
     FormModel: { folderDraft: value => value },
     begin() { opened = true; return true; }, generateFolderId() {},
     focusRequested() {}, restoreTrigger() {}, targetLabel: () => "Libraries" });
-  for (const name of ["askOfferShare", "addFolder", "ask", "cancelConfirmation", "confirm", "run", "execute", "chooseFolderOffer"])
+  for (const name of ["askOfferShare", "addFolder", "requestConfirmation", "cancelConfirmation", "acceptConfirmation",
+    "run", "execute", "chooseFolderOffer"])
     vm.runInContext(method(name), panel);
   // The row says the folder is here, and the checkmark asks instead of
   // opening the Add form.
@@ -45,7 +46,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   assert.equal(shared, undefined);
   // Share keeps the devices already sharing; the core answers for set-sharing.
   panel.addFolder(offer);
-  assert.equal(panel.confirm(false), true);
+  assert.equal(panel.acceptConfirmation(false), true);
   assert.deepEqual(Array.from(shared), ["libraries", "OPTI"]);
   assert.equal(saved, undefined);
   assert.equal(panel.submitted.action, "folder.set-sharing");

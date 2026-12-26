@@ -274,7 +274,7 @@ test("an offer for a folder that is already here asks to share it", () => {
     acceptingResults: true, submittedAction: "", submitted: null,
     restoreFocus() {}, reconcile() {}, suggestFolderId() {} });
   panel.update = values => { panel.view = Object.assign({}, panel.view, values); };
-  for (const name of ["openForm", "confirmOfferShare", "chooseFolderOffer", "confirm", "cancelConfirmation",
+  for (const name of ["openForm", "confirmOfferShare", "chooseFolderOffer", "requestConfirmation", "cancelConfirmation",
     "validTarget", "send", "dispatch", "acceptConfirmation"])
     vm.runInContext(method(name), panel);
   // The checkmark asks instead of opening the Add form.

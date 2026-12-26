@@ -250,7 +250,7 @@ FocusScope {
                             if (folders)
                                 root.controller.requestFolderLinkChange();
                             else
-                                root.controller.confirm("device.remove", {
+                                root.controller.requestConfirmation("device.remove", {
                                     deviceId: root.controller.device.id,
                                     deviceName: root.controller.device.name || ""
                                 }, {

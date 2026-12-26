@@ -182,7 +182,7 @@ TestCase {
                     deviceId: "another"
                 }
             ];
-            verify(!controller.confirm());
+            verify(!controller.acceptConfirmation());
             compare(backend.sent, null);
             verify(controller.error.includes("invitation"));
             controller.cancelConfirmation();
@@ -214,7 +214,7 @@ TestCase {
             controller.requestConfirmation(folder ? "folder.dismiss-pending" : "device.dismiss-pending", target, null);
             target.id = "another";
             target.deviceId = "another";
-            verify(controller.confirm());
+            verify(controller.acceptConfirmation());
             compare(backend.sent.args[folder ? "pendingDeviceId" : "deviceId"], "peer");
             backend.busy = false;
             backend.actionFinished(backend.sent.action, true, {}, null);
@@ -238,7 +238,7 @@ TestCase {
             verify(controller.toggleFolder(null));
             compare(backend.sent, null);
             compare(controller.confirmation.action, paused ? "folder.resume" : "folder.pause");
-            verify(controller.confirm());
+            verify(controller.acceptConfirmation());
             compare(backend.sent.action, paused ? "folder.resume" : "folder.pause");
             backend.busy = false;
             backend.actionFinished(backend.sent.action, true, {}, null);
@@ -335,7 +335,7 @@ TestCase {
         controller.requestConfirmation("device.remove", {
             id: "one"
         }, null);
-        verify(!controller.confirm());
+        verify(!controller.acceptConfirmation());
         compare(backend.sent, null);
         verify(controller.error.includes("stale"));
     }
@@ -356,7 +356,7 @@ TestCase {
         compare(controller.confirmation.target.folderId, "offer");
         backend.offers = [];
         backend.sent = null;
-        verify(!controller.confirm());
+        verify(!controller.acceptConfirmation());
         compare(backend.sent, null);
         compare(controller.draft.path, "/original");
         verify(controller.error.includes("invitation"));
@@ -445,7 +445,7 @@ TestCase {
         backend.core.generation++;
         compare(controller.confirmation, null);
         compare(controller.draft.path, "/keep");
-        verify(!controller.confirm());
+        verify(!controller.acceptConfirmation());
         verify(controller.error.includes("connection changed"));
     }
     function test_id_generation_preserves_existing_id_on_failure_or_typing() {

@@ -37,7 +37,7 @@ SharedWidgetCard {
             return;
         }
         controller.rememberTrigger(source);
-        controller.ask("folder.forget", {folderId: folder.id},
+        controller.requestConfirmation("folder.forget", {folderId: folder.id},
             {name: Model.listName(folder, controller.service.folders), id: folder.id, marker: folder.markerName});
     }
 

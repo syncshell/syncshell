@@ -48,7 +48,7 @@ ColumnLayout {
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 var folder = root.controller.folder;
-                root.controller.ask(folder.paused ? "folder.resume" : "folder.pause", {folderId: folder.id},
+                root.controller.requestConfirmation(folder.paused ? "folder.resume" : "folder.pause", {folderId: folder.id},
                     {name: Model.listName(folder, root.controller.service.folders), id: folder.id});
             }
         }

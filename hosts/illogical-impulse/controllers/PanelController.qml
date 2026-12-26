@@ -156,7 +156,7 @@ QtObject {
     // The Add form cannot accept an offer for a folder that is already here:
     // ask to share that folder with the offering device instead.
     function askOfferShare(offer) {
-        return ask("folder.set-sharing", {folderId: offer.folderId, offerDeviceId: offer.deviceId},
+        return requestConfirmation("folder.set-sharing", {folderId: offer.folderId, offerDeviceId: offer.deviceId},
             {name: Model.listName(service.folder(offer.folderId) || {id: offer.folderId}, service.folders),
                 by: service.deviceName(offer.deviceId), id: offer.folderId, label: service.folderLabel(offer.folderId)});
     }
@@ -262,7 +262,7 @@ QtObject {
     }
 
     // `about` names what the question is about, see Model.question.
-    function ask(action, args, about) {
+    function requestConfirmation(action, args, about) {
         if (pending || confirmation || service.busy)
             return false;
         // A question starts without the error of an earlier action.
@@ -290,7 +290,7 @@ QtObject {
             restoreTrigger();
     }
 
-    function confirm(autoRepeat) {
+    function acceptConfirmation(autoRepeat) {
         if (autoRepeat || !confirmation || pending)
             return false;
         var value = confirmation;
@@ -390,7 +390,7 @@ QtObject {
                 // The question answers this error and clears it.
                 let args = Model.clone(completed.args);
                 args.createDirectory = true;
-                ask(action, args, {path: args.path});
+                requestConfirmation(action, args, {path: args.path});
             } else
                 error = String(failure && failure.message || "Operation failed");
             return;

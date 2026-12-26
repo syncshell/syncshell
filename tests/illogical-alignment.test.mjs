@@ -254,7 +254,7 @@ test("a question stands without an older error, or the one it answers", () => {
   const start = submitted => {
     const context = vm.createContext({ error: "", view: "add-folder", draftGeneration: 1, confirmation: null, pending: false, submitted,
       service: { actionError: old, busy: false }, Model: { clone: value => ({ ...value }), question: model.question }, focusRequested() {} });
-    vm.runInContext(lift("settled") + lift("ask"), context);
+    vm.runInContext(lift("settled") + lift("requestConfirmation"), context);
     return context;
   };
   const fail = (code, createDirectory) => {
@@ -269,7 +269,7 @@ test("a question stands without an older error, or the one it answers", () => {
   // until something else is asked.
   const later = start(null);
   later.error = old;
-  assert.equal(later.ask("folder.pause", { folderId: "a" }, { name: "A", id: "a" }), true);
+  assert.equal(later.requestConfirmation("folder.pause", { folderId: "a" }, { name: "A", id: "a" }), true);
   assert.deepEqual([later.error, later.service.actionError], ["", ""]);
 });
 

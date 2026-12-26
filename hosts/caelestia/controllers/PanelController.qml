@@ -157,7 +157,7 @@ QtObject {
     // The Add form cannot accept an offer for a folder that is already here:
     // ask to share that folder with the offering device instead.
     function confirmOfferShare(offer) {
-        confirm("folder.set-sharing", {
+        requestConfirmation("folder.set-sharing", {
             folderId: offer.folderId,
             offerDeviceId: offer.deviceId
         }, {
@@ -241,7 +241,7 @@ QtObject {
         restoreFocus("formTrigger");
     }
     // `about` names what the question is about, see Model.question.
-    function confirm(action, args, about) {
+    function requestConfirmation(action, args, about) {
         if (busy || view.confirmation)
             return;
         // A question starts without the error of an earlier action.
@@ -344,7 +344,7 @@ QtObject {
     function requestFolderLinkChange() {
         if (!folder)
             return;
-        confirm(folder.paused ? "folder.resume" : "folder.pause", {
+        requestConfirmation(folder.paused ? "folder.resume" : "folder.pause", {
             folderId: folder.id
         }, {
             name: Model.label(folder),
@@ -447,7 +447,7 @@ QtObject {
                 root.update({
                     confirmation: null
                 });
-                root.confirm(action, frozen, {
+                root.requestConfirmation(action, frozen, {
                     path: frozen.path
                 });
             } else {

@@ -38,7 +38,7 @@ function Devices.render(controller)
         end, device ~= nil and not busy, nil, "View folder shared\nwith selected device"))
     end
     table.insert(toolbar, IconButton.render("Remove", "x", function()
-        controller:confirm("Remove " .. Model.deviceLabel(device) .. " from this device?\n\n"
+        controller:requestConfirmation("Remove " .. Model.deviceLabel(device) .. " from this device?\n\n"
             .. "Folder sharing with it will be removed locally. Local folders and files remain.\nThe other device is unchanged.",
             "device.remove", { deviceId = device.id })
     end, device ~= nil and online and not busy, nil, "Remove selected device", nil, "error"))

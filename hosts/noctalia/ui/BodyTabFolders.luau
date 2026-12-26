@@ -35,7 +35,7 @@ function BodyTabFolders.render(controller)
         local linkRole = folder and folder.paused and Palette.roles.success or "error"
         table.insert(toolbar, IconButton.render(folder and folder.paused and "Link" or "Unlink",
             linking and BusyIcon.spin(controller, "loader", linkRole, "loader-2", Ui.title) or (folder and folder.paused and "link" or "x"), function()
-                controller:confirm(folder.paused
+                controller:requestConfirmation(folder.paused
                     and ("Link the folder " .. Model.folderLabel(folder) .. "?\n\nSyncthing will resume synchronization for this folder.\nFolder ID: " .. folder.id)
                     or ("Unlink the folder " .. Model.folderLabel(folder) .. "?\n\nSyncthing will pause synchronization. Its configuration and local files remain.\nFolder ID: " .. folder.id),
                     folder.paused and "folder.resume" or "folder.pause", { folderId = folder.id })

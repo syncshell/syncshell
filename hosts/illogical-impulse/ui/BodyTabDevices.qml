@@ -65,7 +65,7 @@ ColumnLayout {
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 var device = root.controller.device;
-                root.controller.ask("device.remove", {deviceId: device.id}, {name: device.name, id: device.id});
+                root.controller.requestConfirmation("device.remove", {deviceId: device.id}, {name: device.name, id: device.id});
             }
         }
     }

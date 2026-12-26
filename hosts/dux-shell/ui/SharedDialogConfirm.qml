@@ -28,7 +28,7 @@ FocusScope {
         if (!root.controller || root.controller.busy)
             return;
         if (button === 0)
-            root.controller.confirm();
+            root.controller.acceptConfirmation();
         else
             root.controller.cancelConfirmation();
     }
