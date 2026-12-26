@@ -42,6 +42,7 @@ local function source(controller, form)
     if form.kind == "addFolder" and #rows > 1 then
         table.insert(children, Dropdown.render(controller, form, "folder-source", "Folder source", rows, selected, function(key)
             local offer = offers[key]
+            if offer and controller:askOfferShare(offer.id, offer.deviceId) then return end
             form.selected = {}
             form.pendingDeviceId = offer and offer.deviceId or nil
             form.folderId, form.label = offer and offer.id or "", offer and offer.label or (form.labelFromOffer and "" or form.label)

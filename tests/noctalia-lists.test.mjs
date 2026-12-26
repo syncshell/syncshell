@@ -72,3 +72,19 @@ test("refresh and rescan all stay visible for 1.5 s", () => {
   assert.match(controller, /v\.rescanUntil = nil; changed = true\s+if v\.heldNotice then self:notice\(v\.heldNotice/);
   assert.match(read("noctalia/ui/FooterActions.luau"), /controller:rescanAllShown\(\)\s+and busy/);
 });
+
+test("accepting a request for a folder that is already here asks to share it", () => {
+  const lift = name => controller.match(new RegExp(`function Controller:${name}\\([^]*?\n(?=end\n)`))[0];
+  const ask = lift("askOfferShare");
+  // The words of all hosts; this one cannot set a name in bold.
+  assert.match(ask, /"Share the folder " \.\. Model\.folderLabel\(folder\) \.\. " with " \.\. by \.\. "\?\\n\\nFolder ID " \.\. folder\.id\s+\.\. " already exists here under folder label " \.\. label \.\. "\."/);
+  assert.match(read("noctalia/ui/SharedDialogConfirm.luau"), /\["folder\.set-sharing"\] = { "Share" }/);
+  // The check mark, the form's source list and its button all ask, before
+  // the form could refuse.
+  assert.match(lift("openForm"), /kind == "acceptFolder" and self:askOfferShare\(target\.id, target\.deviceId\) then return end[^]*local form = /);
+  assert.match(lift("submitForm"), /self:askOfferShare\([^]*Form\.problem\(/);
+  assert.match(read("noctalia/ui/BodyTabFoldersAddForm.luau"), /controller:askOfferShare\(offer\.id, offer\.deviceId\) then return end\s+form\.selected = /);
+  // A request that vanished before the answer changes nothing.
+  assert.match(lift("acceptConfirmation"), /not Form\.offer\(self\.snapshot, confirm\.offer\)[^]*return\s+end\s+self:send\(/);
+  assert.match(lift("cancel"), /confirm\.offer then self:notice\("Folder ID is already configured", "error"\)/);
+});
