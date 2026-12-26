@@ -22,6 +22,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   Illogical Impulse too, and hide it in Noctalia while its form is open
 - show the sender of a folder request on the right in Noctalia's open list, as in
   the closed one and in Omarchy
+- show the hover text of a request in the Folders tab of the Caelestia panel also
+  while a device request waits in the other tab
 - show only the hint in the share form of Illogical Impulse and Noctalia while
   there is no remote device, as in the other shells
 - turn off "Refresh Sync.status" in the Dux Shell, Caelestia and Illogical

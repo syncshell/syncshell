@@ -180,3 +180,9 @@ test("a question starts without the error of an earlier action", () => {
   assert.equal(context.view.confirmation.title, "Unlink the folder <b>A</b>?");
   assert.deepEqual([context.error, context.service.actionError], ["", ""]);
 });
+
+test("the open tab page lies above the other one, which still catches the pointer", () => {
+  const panel = read("caelestia/ui/SyncshellPanelPopup.qml");
+  assert.match(panel, /id: folderPage\n\s+z: tabPages\.folders \? 1 : 0/);
+  assert.match(panel, /id: devicePage\n\s+z: tabPages\.folders \? 0 : 1/);
+});

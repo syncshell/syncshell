@@ -262,7 +262,8 @@ FocusScope {
                 }
                 // Each tab is as high as its own content, so More follows it
                 // at once. The pages are overlaid rather than stacked, as a
-                // hidden page measures its children as empty.
+                // hidden page measures its children as empty. The open one lies on
+                // top, as the other still catches the pointer.
                 Item {
                     id: tabPages
                     readonly property bool folders: root.controller.view.tab === "folders"
@@ -271,6 +272,7 @@ FocusScope {
                     implicitHeight: folders ? folderPage.implicitHeight : devicePage.implicitHeight
                     ColumnLayout {
                         id: folderPage
+                        z: tabPages.folders ? 1 : 0
                         width: parent.width
                         opacity: tabPages.folders ? 1 : 0
                         enabled: tabPages.folders
@@ -289,6 +291,7 @@ FocusScope {
                     }
                     ColumnLayout {
                         id: devicePage
+                        z: tabPages.folders ? 0 : 1
                         width: parent.width
                         opacity: tabPages.folders ? 0 : 1
                         enabled: !tabPages.folders
