@@ -60,6 +60,6 @@ test("DMS manifest requires the 2.1.2 SDK", () => {
 
 test("settings set their required plugin ID", () => {
   const manifest = JSON.parse(readFileSync(join(root, "integrations/dux-shell/plugin.json"), "utf8"));
-  const settings = sources.find(source => source.name === "ui/SettingsMenu.qml").text;
+  const settings = sources.find(source => source.name === "ui/SettingsPage.qml").text;
   assert.match(settings, new RegExp(`^\\s*pluginId: "${manifest.id}"$`, "m"));
 });

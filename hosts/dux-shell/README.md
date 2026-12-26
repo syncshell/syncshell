@@ -74,10 +74,10 @@ responsibilities use the same filenames; native APIs are not interchangeable.
 | View options               | `ui/BodyTabFoldersViewOptions.qml`                                   |
 | Side forms/confirmations   | `ui/BodyFormSideCard.qml`, `ui/SharedDialogConfirm.qml`              |
 | Autostart drift choice     | `ui/SharedDialogChoice.qml`                                          |
-| Settings presentation      | `ui/SettingsMenu.qml`, gear in `ui/FooterActions.qml`                |
+| Settings presentation      | `ui/SettingsPage.qml`, gear in `ui/FooterActions.qml`                |
 
 `SharedWidgetMultiSelect.qml` is `SharedWidgetDropdown.qml` in its `multiple`
-mode, which retains checked IDs while filtering. `SettingsMenu.qml` is the page
+mode, which retains checked IDs while filtering. `SettingsPage.qml` is the page
 DMS shows in its own Settings window. Omarchy files without a DMS twin: the DMS
 plugin manager owns removal (`SettingsSelfRemovalDialog`), and no host dialog
 needs `SharedDialogChoice`. The panel follows Omarchy's three parts: `Header`, a
