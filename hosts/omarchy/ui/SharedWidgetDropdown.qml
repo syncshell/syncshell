@@ -64,6 +64,15 @@ Item {
     readonly property bool popupOpen: popup.opened
     readonly property var headerAccessoryItem: searchAccessoryLoader.item
     readonly property bool headerAccessoryOpen: headerAccessoryItem ? !!headerAccessoryItem.popupOpen : false
+    // A press beside the open filters only closes them. They are gone before
+    // the list sees that same press, so it stays deaf until the press is over.
+    readonly property bool accessoryHoldsPress: headerAccessoryOpen || accessoryRelease.running
+    onHeaderAccessoryOpenChanged: if (!headerAccessoryOpen)
+        accessoryRelease.restart()
+    Timer {
+        id: accessoryRelease
+        interval: 0
+    }
     function activate() {
         if (!interactive)
             return false;
@@ -280,7 +289,7 @@ Item {
                 topPadding: Border.top(root.popupBorderSpec) + Style.spacing.hairline
                 bottomPadding: Border.bottom(root.popupBorderSpec) + Style.spacing.hairline
                 focus: true
-                closePolicy: Popup.CloseOnPressOutsideParent | (Popup.CloseMultiple || 0) | ((searchField.activeFocus || root.headerAccessoryOpen) ? 0 : Popup.CloseOnEscape)
+                closePolicy: root.accessoryHoldsPress ? Popup.NoAutoClose : Popup.CloseOnPressOutsideParent | (Popup.CloseMultiple || 0) | (searchField.activeFocus ? 0 : Popup.CloseOnEscape)
 
                 function handleKey(event, editing) {
                     var key = event.text.toLowerCase();
@@ -380,6 +389,14 @@ Item {
                         font.pixelSize: Style.font.body
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
+                    }
+
+                    MouseArea {
+                        z: 1
+                        anchors.fill: optionList
+                        visible: root.accessoryHoldsPress
+                        hoverEnabled: true
+                        acceptedButtons: Qt.AllButtons
                     }
 
                     ListView {
