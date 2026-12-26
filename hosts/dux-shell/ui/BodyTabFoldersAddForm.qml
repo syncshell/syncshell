@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Common
 import qs.DCommon.Widgets
+import "../models/PanelModel.js" as Model
 
 ColumnLayout {
     id: root
