@@ -577,3 +577,40 @@ test("every file imports the scripts it uses", () => {
     assert.deepEqual(wrong, []);
   }
 });
+
+// In QML a property hides a signal of the same name, and calling it throws.
+test("no QML object gives one name to a property, a signal and a function", () => {
+  const files = readdirSync(new URL("..", import.meta.url), { recursive: true }).filter(file => /^(hosts|shared)\/.*\.qml$/.test(file));
+  const wrong = [];
+  for (const file of files) {
+    const objects = [new Set()];
+    const code = read(file).replace(/"(?:\\.|[^"\\])*"/g, '""').replace(/\/\/.*/g, "");
+    for (const [part, name] of code.matchAll(/^\s*(?:default |required |readonly )*(?:property [\w.<>]+|signal|function) (\w+)|[{}]/gm)) {
+      if (part === "{") objects.push(new Set());
+      else if (part === "}") objects.pop();
+      else if (objects.at(-1).has(name)) wrong.push(`${file}: ${name}`);
+      else objects.at(-1).add(name);
+    }
+    assert.equal(objects.length, 1, file);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test("a script has every name that QML takes from it", () => {
+  const files = readdirSync(new URL("..", import.meta.url), { recursive: true }).filter(file => /^(hosts|shared)\/.*\.qml$/.test(file));
+  const wrong = [];
+  let seen = 0;
+  for (const file of files) {
+    const code = read(file).replace(/\/\/.*/g, "");
+    for (const [, path, alias] of code.matchAll(/^import "(.*\.js)" as (\w+)/gm)) {
+      const script = read(new URL(path, new URL(file, "file:///")).pathname.slice(1));
+      const names = new Set([...script.matchAll(/^(?:function|var|const|let) (\w+)/gm)].map(hit => hit[1]));
+      for (const [, name] of code.replace(/"(?:\\.|[^"\\])*"/g, '""').matchAll(new RegExp(`(?<![\\w.])${alias}\\.(\\w+)`, "g"))) {
+        seen++;
+        if (!names.has(name)) wrong.push(`${file}: ${alias}.${name}`);
+      }
+    }
+  }
+  assert.ok(seen > 300, `only ${seen} uses`);
+  assert.deepEqual(wrong, []);
+});
