@@ -541,3 +541,13 @@ test("a hint names the tab that has the button it means", () => {
   for (const file of ["omarchy/ui/BodyTabDevices.qml", "noctalia/ui/BodyTabDevices.luau"])
     assert.ok(read(`hosts/${file}`).includes('"No folders are shared. Share one in the Folders tab."'), file);
 });
+
+test("without a remote device the share form shows only the hint", () => {
+  const form = read("hosts/illogical-impulse/ui/BodyTabFoldersShareForm.qml");
+  // The label, the choice, the line below it and the button.
+  assert.equal(form.match(/^        visible: root\.hasDevices$/gm).length, 4);
+  assert.match(form, /visible: !root\.hasDevices\n        muted: false\n        tone: "warning"/);
+  const [, none, some] = read("hosts/noctalia/ui/BodyTabFoldersShareForm.luau").match(/if #devices == 0 then([^]*?)\n    else([^]*?)\n    end/);
+  assert.doesNotMatch(none, /MultiSelect|TextButton/);
+  assert.match(some, /MultiSelect[^]*TextButton/);
+});
