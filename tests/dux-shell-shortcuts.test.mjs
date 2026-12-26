@@ -36,3 +36,10 @@ test("p requests the service toggle on either tab, even with no selection", () =
     }
   }
 });
+
+test("return in a list's search chooses once", () => {
+  const list = readFileSync(new URL("../hosts/dux-shell/ui/SharedWidgetDropdown.qml", import.meta.url), "utf8");
+  const search = list.slice(list.indexOf("id: search\n"), list.indexOf("id: list\n"));
+  assert.match(search, /Keys\.onPressed: event => root\.handleKey\(event, true\)/);
+  assert.doesNotMatch(search, /onAccepted/);
+});

@@ -264,13 +264,14 @@ Item {
                             root.setSearch(text);
                             list.currentIndex = 0;
                         }
+                        // Return comes through here; accepted fires for the same
+                        // press and would choose a second time.
                         Keys.priority: Keys.BeforeItem
                         Keys.onPressed: event => root.handleKey(event, true)
                         onFocusStateChanged: hasFocus => {
                             if (hasFocus)
                                 root.detailsOpen = false;
                         }
-                        onAccepted: root.choose(Math.max(0, Math.min(list.currentIndex, root.filteredOptions.length - 1)))
                     }
                     // Only while something is hidden, as in Omarchy.
                     SharedWidgetCaption {
