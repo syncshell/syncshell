@@ -12,6 +12,9 @@ KeyboardPanel {
     id: root
 
     property var controller
+    // Forms and their lists may grow down to where the panel ends, not into a
+    // bar there.
+    readonly property real barBelow: barPos === "bottom" ? barThickness + gap : 0
     property alias addPathText: folderOverview.addPathText
     property alias addLabelText: folderOverview.addLabelText
     property alias addIdText: folderOverview.addIdText
@@ -336,8 +339,6 @@ KeyboardPanel {
     // frame lies on the panel's and the seam is one frame wide, not two.
     Item {
         id: sideCardAnchor
-        // A form may grow down to where the panel ends, not into a bar there.
-        readonly property real barBelow: root.barPos === "bottom" ? root.barThickness + root.gap : 0
         parent: keyCatcher
         x: -root.padding
         width: keyCatcher.width
