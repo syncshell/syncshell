@@ -1,7 +1,7 @@
 // The same situation reads and behaves the same in every shell. A shell that
 // differs needs its reason beside its text here.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
@@ -534,4 +534,22 @@ test("a request for a folder that is already here has an info sign with Omarchy'
     ["illogical-impulse/ui/SharedWidgetDropdown.qml", /property: "infoColor"; value: root\.style\.colorFor\("warning"\)/g],
     ["noctalia/ui/SharedWidgetDropdown.luau", /table\.insert\(cells, infoGlyph\(\)\)/g]])
     assert.equal(read(`hosts/${file}`).match(sign).length, file.startsWith("illogical") ? 1 : 2, file);
+});
+
+// A missing import is only a line in the log: the field stays empty, and the
+// tests that read the source for a text still find it.
+test("every file imports the scripts it uses", () => {
+  const all = readdirSync(new URL("..", import.meta.url), { recursive: true }).filter(file => /^(hosts|shared)\//.test(file));
+  for (const [end, line, comment] of [[".qml", /^import ".*" as (\w+)/gm, /\/\/.*/g], [".luau", /^local (\w+) = require\(/gm, /--.*/g]]) {
+    const files = all.filter(file => file.endsWith(end));
+    const imports = file => [...read(file).matchAll(line)].map(hit => hit[1]);
+    const names = [...new Set(files.flatMap(imports))];
+    assert.ok(files.length > 30 && names.includes("Model"), `${files.length} ${end} files, ${names}`);
+    const wrong = files.flatMap(file => {
+      const code = read(file).replace(/"(?:\\.|[^"\\])*"/g, '""').replace(comment, "");
+      return names.filter(name => !imports(file).includes(name) && new RegExp(`(?<![\\w.])${name}\\.\\w`).test(code)
+        && !new RegExp(`\\blocal ${name}\\b`).test(code)).map(name => `${file} uses ${name}`);
+    });
+    assert.deepEqual(wrong, []);
+  }
 });
