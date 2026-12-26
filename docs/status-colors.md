@@ -49,7 +49,8 @@ The Omarchy source of each rule is named in the last column, relative to
 | Header line         | Syncthing is not installed             | warning                   | `PanelController.qml`, `ui/Header.qml`     |
 | Header line         | starting, stopped / failed connection  | muted / error             | `PanelController.qml`, `ui/Header.qml`     |
 | Hints               | unconfirmed shares, no nearby device   | warning                   | sharing and device forms                   |
-| Destructive actions | remove, forget, confirm Yes            | error                     | `ui/SharedDialogConfirm.qml`               |
+| Destructive actions | unlink, remove, forget                 | error                     | `ui/BodyTabFolders.qml`, cards             |
+| Questions           | the action, never red                  | accent                    | `ui/SharedDialogConfirm.qml`               |
 
 ## Adapter tokens
 
