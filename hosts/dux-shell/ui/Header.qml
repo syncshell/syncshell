@@ -62,7 +62,7 @@ ColumnLayout {
             onToggled: root.controller.requestServiceToggle(this)
             SharedWidgetToolTip {
                 anchors.fill: parent
-                text: root.service && root.service.canControlService ? "Start or stop Syncthing without changing autostart" : "Externally managed. Authorize the matching user service in Syncshell settings to control it here."
+                text: root.service && root.service.lifecycle.active ? "Stop syncing" : "Start syncing"
             }
         }
     }
@@ -145,7 +145,7 @@ ColumnLayout {
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Tracked"
-        value: root.connected ? Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes) : "—"
+        value: root.connected ? Model.fileCount(root.totals.files) + " · " + Model.bytes(root.totals.bytes) : "—"
     }
 
 }

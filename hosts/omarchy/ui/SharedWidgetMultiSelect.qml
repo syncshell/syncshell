@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import QtQuick.Controls as QQC
 import qs.Commons
 import qs.Commons as Commons
@@ -248,6 +249,7 @@ Item {
                 y: trigger.height + Style.spacing.xxs
                 width: trigger.width
                 margins: Style.space(12)
+                bottomMargin: Math.max(Style.space(12), root.QsWindow.window?.barBelow || 0)
                 implicitHeight: Math.min(resultList.contentHeight + Style.space(50), root.popupRowHeight * 6 + 5 * Style.spacing.labelGap + Style.space(50))
                 padding: Style.spacing.hairline
                 leftPadding: Border.left(root.popupBorderSpec) + Style.spacing.hairline

@@ -22,13 +22,24 @@ WToolbarIconButton {
             browse: "open",
             share: "people",
             link: "arrow-sync",
-            copy: "image-copy",
+            copy: "copy",
             delete: "dismiss",
             check: "checkmark",
-            folders: "people-team",
+            folders: "folders",
+            filter: "options",
             help: "open"
         })
     icon.name: icons[actionIcon]
+    contentItem: Item {
+        FluentIcon {
+            anchors.centerIn: parent
+            icon: root.icon.name
+            // Waffle's set has no folder, and only a picture gallery to copy.
+            source: icon === "folders" || icon === "copy" ? Qt.resolvedUrl(`${icon}.svg`) : `${Looks.iconsPath}/${icon}.svg`
+            implicitSize: 18
+            color: root.fgColor
+        }
+    }
     colForeground: contentColor
     checked: selected
     focusPolicy: Qt.StrongFocus

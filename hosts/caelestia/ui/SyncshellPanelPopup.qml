@@ -208,11 +208,13 @@ FocusScope {
                         id: mainSelector
                         visible: !root.noFolders
                         Layout.fillWidth: true
-                        searchOwner: root.controller
+                        searchable: true
+                        totalCount: root.controller.view.tab === "folders" ? root.controller.service.folders.length : options.length
+                        help: root.controller.view.tab === "folders" ? "Select a configured folder,\nincluding unshared folders" : ""
                         filterController: root.controller.view.tab === "folders" ? root.controller : null
-                        totalCount: root.controller.view.tab === "folders" ? root.controller.service.folders.length : root.controller.service.remoteDevices().length
                         options: root.controller.view.tab === "folders" ? root.controller.folderOptions : root.controller.deviceOptions
                         value: root.controller.view.tab === "folders" ? root.controller.view.folderId : root.controller.view.deviceId
+                        selectedLabel: root.controller.view.tab === "folders" && root.controller.folder ? Model.label(root.controller.folder) : ""
                         placeholder: "No matching items"
                         onChosen: value => root.controller.update(root.controller.view.tab === "folders" ? {
                                 folderId: value
@@ -230,7 +232,7 @@ FocusScope {
                     SharedWidgetIconButton {
                         id: share
                         visible: !root.noFolders
-                        icon: root.controller.view.tab === "folders" ? "share" : "folder_shared"
+                        icon: root.controller.view.tab === "folders" ? "share" : "folder_copy"
                         help: root.controller.view.tab === "folders" ? "Share folder\n(other device)" : "View folder shared\nwith selected device"
                         disabled: !root.controller.fresh || root.controller.busy || !(root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device)
                         onClicked: root.form(root.controller.view.tab === "folders" ? "share-folder" : "device-folders", root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device, share)
@@ -251,31 +253,31 @@ FocusScope {
                                 root.controller.confirm("device.remove", {
                                     deviceId: root.controller.device.id,
                                     deviceName: root.controller.device.name || ""
-                                }, "Remove " + Model.label(root.controller.device) + " from this device?", "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged.");
+                                }, {
+                                    name: root.controller.device.name,
+                                    id: root.controller.device.id
+                                });
                         }
                     }
                 }
-                // One height for both tabs, as in Omarchy: the taller page
-                // sets it and the cards absorb the difference. The pages are
-                // overlaid rather than stacked, as a hidden page measures
-                // its children as empty. The one line of an empty folder tab
-                // takes no room for the other tab's card.
+                // Each tab is as high as its own content, so More follows it
+                // at once. The pages are overlaid rather than stacked, as a
+                // hidden page measures its children as empty.
                 Item {
                     id: tabPages
                     readonly property bool folders: root.controller.view.tab === "folders"
                     visible: !root.noFolders || root.controller.service.pendingFolderOffers().length > 0
                     Layout.fillWidth: true
-                    implicitHeight: root.noFolders ? folderPage.implicitHeight : Math.max(folderPage.implicitHeight, devicePage.implicitHeight)
+                    implicitHeight: folders ? folderPage.implicitHeight : devicePage.implicitHeight
                     ColumnLayout {
                         id: folderPage
-                        anchors.fill: parent
+                        width: parent.width
                         opacity: tabPages.folders ? 1 : 0
                         enabled: tabPages.folders
                         spacing: root.gap
                         BodyTabFoldersCard {
                             visible: root.folderPlaceholder === ""
                             Layout.fillWidth: true
-                            Layout.fillHeight: true
                             controller: root.controller
                         }
                         BodyPendingRequests {
@@ -287,13 +289,12 @@ FocusScope {
                     }
                     ColumnLayout {
                         id: devicePage
-                        anchors.fill: parent
+                        width: parent.width
                         opacity: tabPages.folders ? 0 : 1
                         enabled: !tabPages.folders
                         spacing: root.gap
                         BodyTabDevicesCard {
                             Layout.fillWidth: true
-                            Layout.fillHeight: true
                             controller: root.controller
                         }
                         BodyPendingRequests {

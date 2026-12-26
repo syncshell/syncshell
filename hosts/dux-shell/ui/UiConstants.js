@@ -14,5 +14,13 @@ var NOTICE_FADE_MS = 350;
 // Toolbar rows: actions sit close together, the selector keeps more room.
 var ACTION_GAP = 6;
 var SELECTOR_GAP = 12;
+// The open list of a selector.
+var LIST_GAP = 4;
+var LIST_PADDING = 6;
+var STATUS_DOT = 7;
+// What the pointer has to hit for the dot's tooltip.
+var STATUS_TARGET = 15;
+// The view options over a short list may reach below it.
+var VIEW_OPTIONS_ROOM = 340;
 // One card detail line, icon or not; cards reserve room for three.
 var DETAIL_LINE_EXTRA = 6;

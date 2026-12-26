@@ -61,7 +61,7 @@ function omarchyService(state) {
 }
 
 function omarchy(state) {
-  const panel = read("hosts/omarchy/OmarchyPanel.qml");
+  const panel = read("hosts/omarchy/controllers/PanelController.qml");
   const values = { ...state, ...omarchyService(state),
     folderProblemCount: 0, syncingFolderCount: 0, recoveryWarning: "", serviceStateWarning: "",
     lastError: state.connection.error?.message || "" };
@@ -174,7 +174,7 @@ test("w opens nothing in any shell until Syncthing is connected", () => {
       syncthing: { online, openWebUi: open }, Qt: { openUrlExternally: open } });
     return opened.length;
   };
-  for (const file of ["shared/AdapterService.qml", "hosts/omarchy/OmarchyPanel.qml", "hosts/omarchy/OmarchyService.qml"])
+  for (const file of ["shared/AdapterService.qml", "hosts/omarchy/controllers/PanelController.qml", "hosts/omarchy/OmarchyService.qml"])
     assert.deepEqual([press(file, false), press(file, true)], [0, 1], file);
   // Each shell's key goes through that function.
   for (const [host, key] of Object.entries({
@@ -237,19 +237,19 @@ test("without folders the keyboard stays on something visible", () => {
 function rows(host, state) {
   const counts = { folderCount: 0, connectedDeviceCount: 0, deviceCount: 0 };
   const service = { ...counts, ...state }, tracked = { files: 0, bytes: 0 };
-  const count = String, bytes = value => `${value} B`;
+  const count = String, fileCount = value => `${value} ${value === 1 ? "file" : "files"}`, bytes = value => `${value} B`;
   if (host === "noctalia") {
     const header = read("hosts/noctalia/ui/Header.luau");
-    const values = { connection: { online: state.online }, counts: {}, total: tracked, tostring: String, Model: { count, bytes } };
+    const values = { connection: { online: state.online }, counts: {}, total: tracked, tostring: String, Model: { count, fileCount, bytes } };
     values.known = run(lua(one(header, /local known = (.+)/)), values);
     return ["Folders", "Devices", "Tracked"].map(label =>
       String(run(lua(one(header, new RegExp(`InfoPair\\.render\\("${label}", ([^]+?)\\)\\)\\n`))), values)));
   }
   const header = read(`hosts/${host}/ui/Header.qml`);
-  const root = { service, syncthing: service, totals: tracked, controller: { tracked, trackedFiles: 0, trackedBytes: 0, formatCount: count, formatBytes: bytes } };
+  const root = { service, syncthing: service, totals: tracked, controller: { tracked, trackedFiles: tracked.files, trackedBytes: tracked.bytes, fileCount, formatBytes: bytes } };
   root.connected = run(header.match(/property bool connected: (.+)/)?.[1] ?? "undefined", { service, syncthing: service });
   return ["Folders", "Devices", "Tracked"].map(label => run(
-    one(header, new RegExp(`label: "${label}"\\n\\s+value: (.+)`)), { root, Model: { formatCount: count, bytes } }));
+    one(header, new RegExp(`label: "${label}"\\n\\s+value: (.+)`)), { root, Model: { fileCount, bytes } }));
 }
 
 test("without a connection the header claims no numbers", () => {
@@ -299,7 +299,7 @@ const leftoverService = { ...stoppedService, installation: { available: false } 
 const controls = {
   omarchy(state) {
     const syncthing = { ...omarchyService(state), serviceActionRunning: false, toggled: 0, toggleService() { this.toggled++; } };
-    const panel = read("hosts/omarchy/OmarchyPanel.qml"), header = read("hosts/omarchy/ui/Header.qml");
+    const panel = read("hosts/omarchy/controllers/PanelController.qml"), header = read("hosts/omarchy/ui/Header.qml");
     const icon = run(`(function () ${one(panel, /property string iconVariant: ({[^]*?^    })/m)})()`, { syncthing, hasProblems: false, busy: false });
     run(one(panel, /^    function toggleSyncing\([^]*?^    }/m) + "toggleSyncing()", { syncthing });
     const shown = { serviceAvailable: run(one(header, /property bool serviceAvailable: (.+)/), { root: { syncthing } }) };
@@ -478,13 +478,39 @@ test("r, w and p are dimmed only while Syncthing is not installed", () => {
 });
 
 test("without folders More follows the one line, without the card's empty space", () => {
-  // Dux and Caelestia give both tabs the taller one's height; the line needs none of it.
+  // On Dux each tab is as high as its own content; Caelestia gives both the taller
+  // one's height, and the line needs none of it.
   assert.match(read("hosts/dux-shell/ui/SyncshellPanelPopup.qml"),
-    /StackLayout {[^}]*?preferredHeight: currentIndex === 0 && foldersTab\.empty \? foldersTab\.implicitHeight : -1/);
-  assert.match(read("hosts/dux-shell/ui/BodyTabFolders.qml"), /Item {\s+visible: !root\.empty\s+Layout\.fillHeight: true/);
+    /StackLayout {[^}]*?preferredHeight: currentIndex === 0 \? foldersTab\.implicitHeight : devicesTab\.implicitHeight/);
+  for (const tab of ["BodyTabFolders", "BodyTabDevices"])
+    assert.doesNotMatch(read(`hosts/dux-shell/ui/${tab}.qml`), /Layout\.fillHeight: true/, tab);
   assert.match(read("hosts/caelestia/ui/SyncshellPanelPopup.qml"),
-    /visible: !root\.noFolders \|\| [^\n]*pendingFolderOffers\(\)\.length > 0\s+Layout\.fillWidth: true\s+implicitHeight: root\.noFolders \? folderPage\.implicitHeight : /);
+    /visible: !root\.noFolders \|\| [^\n]*pendingFolderOffers\(\)\.length > 0\s+Layout\.fillWidth: true\s+implicitHeight: folders \? folderPage\.implicitHeight : /);
   // Illogical unloads its cards, but a hidden Loader alone gives up its space.
   for (const tab of ["BodyTabFolders", "BodyTabDevices"])
     assert.match(read(`hosts/illogical-impulse/ui/${tab}.qml`), /active: root\.controller\.\w+ !== null\s+\/\/[^\n]*\s+visible: active\n/, tab);
+});
+
+test("a folder opens in the file manager, not in a list of programs", () => {
+  const card = read("hosts/dux-shell/ui/BodyTabFoldersCard.qml");
+  assert.match(card, /SessionService\.openPath\(folder\.path\)/);
+  assert.match(card, /import qs\.Services/);
+  assert.doesNotMatch(card, /"dms", "open"/);
+});
+
+test("accepting a device is a request in the title, on the button and on the check mark", () => {
+  const files = {
+    omarchy: ["BodyTabDevicesAcceptForm.qml", "BodyTabDevices.qml"], "dux-shell": ["BodyTabDevicesAcceptForm.qml", "BodyTabDevices.qml"],
+    caelestia: ["BodyTabDevicesAcceptForm.qml", "BodyPendingRequests.qml"],
+    "illogical-impulse": ["BodyTabDevicesAddForm.qml", "BodyPendingRequests.qml"],
+    noctalia: ["BodyTabDevicesAddForm.luau", "BodyPendingRequests.luau"],
+  };
+  for (const [host, [form, list]] of Object.entries(files)) {
+    // Each host in its own capitals.
+    const text = ["omarchy", "noctalia"].includes(host) ? "ACCEPT REMOTE DEVICE REQUEST" : "Accept remote device request";
+    const source = read(`hosts/${host}/ui/${form}`);
+    assert.equal(source.split(`"${text}"`).length - 1, 2, `${host}: title and button`);
+    assert.ok(read(`hosts/${host}/ui/${list}`).includes('"Accept remote device request"'), `${host}: check mark`);
+    assert.doesNotMatch(source + read(`hosts/${host}/ui/${list}`), /accept remote device connection/i, host);
+  }
 });

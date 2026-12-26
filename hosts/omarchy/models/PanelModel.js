@@ -88,6 +88,10 @@ function formatCount(value) {
     return String(Math.round(count));
 }
 
+function fileCount(value) {
+    return formatCount(value) + (Number(value) === 1 ? " file" : " files");
+}
+
 function formatBytes(value) {
     var bytes = Math.max(0, Number(value || 0));
     var units = ["B", "KiB", "MiB", "GiB", "TiB"];
@@ -136,8 +140,8 @@ function folderMeta(folder, rescanning) {
         return folder.needBytes > 0 ? remaining + " · " + formatBytes(folder.needBytes) + suffix : remaining + suffix;
     }
     if (folder.sharedDeviceCount === 0)
-        return formatCount(folder.globalFiles) + " files · local only";
-    return formatCount(folder.globalFiles) + " files · " + formatBytes(folder.globalBytes);
+        return fileCount(folder.globalFiles) + " · local only";
+    return fileCount(folder.globalFiles) + " · " + formatBytes(folder.globalBytes);
 }
 
 function folderState(folder, recentlyLinkedFolderId, hasActivity, rescanning) {
@@ -324,6 +328,21 @@ function remoteDeviceRows(syncthing) {
     return rows;
 }
 
+function deviceState(device) {
+    if (device && device.paused)
+        return "PAUSED";
+    return device && device.connected ? "CONNECTED" : "DISCONNECTED";
+}
+
+function deviceStateHelp(device) {
+    var state = deviceState(device);
+    if (state === "PAUSED")
+        return "PAUSED · Connections disabled";
+    if (state === "CONNECTED")
+        return "CONNECTED · Available";
+    return "DISCONNECTED";
+}
+
 function pendingDeviceRows(syncthing) {
     var rows = [];
     var devices = syncthing && syncthing.pendingDevices ? syncthing.pendingDevices : [];
@@ -406,4 +425,8 @@ function encryptedPendingOfferCount(syncthing) {
             count++;
     }
     return count;
+}
+
+function escapeStyled(value) {
+    return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

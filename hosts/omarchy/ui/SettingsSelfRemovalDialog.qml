@@ -57,7 +57,7 @@ FocusScope {
                 Text {
                     width: parent.width
                     bottomPadding: Style.spacing.sm
-                    text: "Remove Syncthing plugin ?"
+                    text: "Remove Syncthing plugin?"
                     textFormat: Text.PlainText
                     color: Commons.Color.menu.text
                     font.family: root.fontFamily
@@ -77,7 +77,7 @@ FocusScope {
                 }
 
                 Repeater {
-                    model: ["Yes (preserve plugin settings)", "Yes (delete plugin settings)", "No / abort"]
+                    model: ["Remove, keep settings", "Remove with settings", "Cancel"]
 
                     delegate: BorderSurface {
                         id: choiceRow

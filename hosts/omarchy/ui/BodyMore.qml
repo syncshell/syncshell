@@ -129,7 +129,7 @@ Column {
                 SharedWidgetCaption {
                     visible: parent.totalErrorCount > 0
                     width: parent.width
-                    text: parent.shownErrorCount < parent.totalErrorCount ? "Showing " + parent.shownErrorCount + " of " + parent.totalErrorCount + " current errors. Open Web UI for the full list." : "Showing " + parent.shownErrorCount + " current error" + (parent.shownErrorCount === 1 ? "." : "s.")
+                    text: parent.shownErrorCount < parent.totalErrorCount ? "Showing " + parent.shownErrorCount + " of " + parent.totalErrorCount + " current error" + (parent.totalErrorCount === 1 ? "" : "s") + ". Open Web UI for the full list." : "Showing " + parent.shownErrorCount + " current error" + (parent.shownErrorCount === 1 ? "." : "s.")
                     color: root.dim
                     fontFamily: root.fontFamily
                     wrapMode: Text.Wrap

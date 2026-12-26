@@ -105,8 +105,8 @@ Syncthing configuration. DMS palette changes update the selected DMS profile;
 the imported Web UI templates remain unchanged. Explicit remote endpoints
 without a local configuration do not receive filesystem profile authority.
 
-Before removal, use **Prepare plugin removal** in Syncshell settings and
-confirm restoration of the default Web UI. Cleanup removes only the marked
+Before removal, use **Restore Syncthing's default Web UI** in Syncshell settings
+and confirm restoration of the default Web UI. Cleanup removes only the marked
 `syncshell-dms-modern` and `syncshell-dms-themed` directories from Syncthing's
 GUI asset directory. It leaves configuration, synchronized files and other
 adapters' profiles intact. Then remove the plugin: `dms plugins uninstall

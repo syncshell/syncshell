@@ -4,9 +4,9 @@ import qs.DCommon.Widgets
 import "../models/PanelModel.js" as Model
 import "UiConstants.js" as UiConstants
 
-// Omarchy's confirmation: confirm first, equal widths, the safe answer
-// preselected. DConfirmDialogContent fixes Cancel first, so this composes
-// the same DMS controls in Omarchy's order.
+// A question as Dux asks it: the safe answer left and preselected, the action
+// right in the accent color, each half as wide as the text. Dux keeps red for
+// real loss; none of these deletes a file.
 FocusScope {
     id: root
     property var controller: null
@@ -20,6 +20,8 @@ FocusScope {
     focus: true
     function selectCancel() {
         selectedButton = 1;
+        // The ring follows the reason, which a focused button does not take.
+        cancelButton.focus = false;
         cancelButton.forceActiveFocus(Qt.TabFocusReason);
     }
     function activate(button) {
@@ -43,7 +45,7 @@ FocusScope {
             break;
         case Qt.Key_Left:
         case Qt.Key_Right:
-            selectedButton = event.key === Qt.Key_Left ? 0 : 1;
+            selectedButton = event.key === Qt.Key_Left ? 1 : 0;
             (selectedButton === 0 ? confirmButton : cancelButton).forceActiveFocus(Qt.TabFocusReason);
             break;
         case Qt.Key_Return:
@@ -76,41 +78,12 @@ FocusScope {
             color: Theme.onSurfaceVariant
             wrapMode: Text.Wrap
         }
-        // Omarchy's answers: control height, one width for both, centered.
         Row {
-            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width
             spacing: Theme.spacingS
-            readonly property real answerWidth: Math.min((content.width - spacing) / 2,
-                Math.max(96, Math.max(confirmMetrics.advanceWidth, cancelMetrics.advanceWidth) + Theme.spacingL * 2))
-            TextMetrics {
-                id: confirmMetrics
-                text: root.text.confirm
-                font.pixelSize: Theme.fontSizeMedium
-            }
-            TextMetrics {
-                id: cancelMetrics
-                text: root.text.cancel
-                font.pixelSize: Theme.fontSizeMedium
-            }
-            DButton {
-                id: confirmButton
-                width: parent.answerWidth
-                maximumWidth: width
-                buttonHeight: UiConstants.CONTROL_HEIGHT
-                // A long answer wraps rather than losing its end.
-                wrapText: true
-                text: root.text.confirm
-                // Red only for what cannot simply be undone; otherwise both answers are neutral.
-                variant: "tonal"
-                danger: root.text.destructive
-                KeyNavigation.tab: cancelButton
-                onActiveFocusChanged: if (activeFocus)
-                    root.selectedButton = 0
-                onClicked: root.activate(0)
-            }
             DButton {
                 id: cancelButton
-                width: parent.answerWidth
+                width: (parent.width - parent.spacing) / 2
                 maximumWidth: width
                 buttonHeight: UiConstants.CONTROL_HEIGHT
                 wrapText: true
@@ -120,6 +93,20 @@ FocusScope {
                 onActiveFocusChanged: if (activeFocus)
                     root.selectedButton = 1
                 onClicked: root.activate(1)
+            }
+            DButton {
+                id: confirmButton
+                width: (parent.width - parent.spacing) / 2
+                maximumWidth: width
+                buttonHeight: UiConstants.CONTROL_HEIGHT
+                // A long answer wraps rather than losing its end.
+                wrapText: true
+                text: root.text.confirm
+                variant: "filled"
+                KeyNavigation.tab: cancelButton
+                onActiveFocusChanged: if (activeFocus)
+                    root.selectedButton = 0
+                onClicked: root.activate(0)
             }
         }
     }

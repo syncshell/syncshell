@@ -78,6 +78,13 @@ ColumnLayout {
                 root.controller.requestServiceToggle();
                 checked = Qt.binding(() => root.service.lifecycle.active === true);
             }
+            SharedWidgetToolTip {
+                visible: switchHover.hovered
+                text: root.service.lifecycle.active === true ? "Stop syncing" : "Start syncing"
+            }
+            HoverHandler {
+                id: switchHover
+            }
         }
     }
     StyledText {
@@ -159,7 +166,7 @@ ColumnLayout {
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Tracked"
-        value: root.service.online ? Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes) : "—"
+        value: root.service.online ? Model.fileCount(root.totals.files) + " · " + Model.bytes(root.totals.bytes) : "—"
     }
 
 }

@@ -33,8 +33,8 @@ ColumnLayout {
         ].concat((root.controller.service ? root.controller.service.nearbyDevices : []).map(function (device) {
             return {
                 value: device.id,
-                label: device.id,
-                description: (device.addresses || []).join(", ")
+                label: [String(device.id || "").split("-")[0], (device.addresses || [])[0]].filter(Boolean).join(" · "),
+                description: device.id
             };
         }))
         enabled: !root.controller.busy

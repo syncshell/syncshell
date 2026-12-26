@@ -3,12 +3,17 @@ import qs.modules.waffle.looks
 
 QtObject {
     readonly property string family: "waffle"
+    // The order of the answers in the family's own dialogs.
+    readonly property bool actionLeft: true
     readonly property color background: Looks.colors.bgPanelFooterBackground
     readonly property color surface: Looks.colors.bgPanelBody
     readonly property color foreground: Looks.colors.fg
     readonly property color muted: Looks.colors.subfg
     readonly property color accent: Looks.colors.accent
     readonly property color danger: Looks.colors.danger
+    // Waffle has no green; its accent can be a grey like the muted one, and a
+    // status dot has nothing but its color. These are Windows' own.
+    readonly property color success: Looks.dark ? "#6ccb5f" : "#0f7b0f"
     readonly property int margin: 12
     // Between the bar and a card, as in the shell's own panels.
     readonly property int barGap: 12
@@ -23,7 +28,7 @@ QtObject {
             foreground: rgb(foreground),
             muted: rgb(muted),
             accent: rgb(accent),
-            success: rgb(Looks.colors.accent),
+            success: rgb(success),
             warning: rgb(Looks.colors.warning),
             danger: rgb(danger),
             border: rgb(Looks.colors.bg0Border),
@@ -60,9 +65,9 @@ QtObject {
     property Component choice: NativeChoice {}
     property Component button: NativeButton {}
     property Component symbol: NativeSymbol {}
-    property Component field: WTextField {
-        selectByMouse: true
-    }
+    property Component field: NativeField {}
+    property Component select: NativeSelect {}
+    property Component searchField: field
     property Component text: WText {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
@@ -71,4 +76,5 @@ QtObject {
     property Component tabs: NativeTabs {}
     property Component scrollBar: WScrollBar {}
     property Component surfaceComponent: NativeSurface {}
+    property Component menuSurface: NativeMenuSurface {}
 }

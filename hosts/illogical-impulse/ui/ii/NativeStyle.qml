@@ -4,6 +4,8 @@ import qs.modules.common.widgets
 
 QtObject {
     readonly property string family: "ii"
+    // The order of the answers in the family's own dialogs.
+    readonly property bool actionLeft: false
     readonly property color background: Appearance.colors.colLayer0
     readonly property color surface: Appearance.colors.colLayer1
     readonly property color foreground: Appearance.colors.colOnLayer0
@@ -65,9 +67,9 @@ QtObject {
     property Component choice: NativeChoice {}
     property Component button: NativeButton {}
     property Component symbol: NativeSymbol {}
-    property Component field: MaterialTextField {
-        selectByMouse: true
-    }
+    property Component field: NativeField {}
+    property Component select: NativeSelect {}
+    property Component searchField: ToolbarTextField {}
     property Component text: StyledText {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
@@ -76,4 +78,5 @@ QtObject {
     property Component tabs: NativeTabs {}
     property Component scrollBar: StyledScrollBar { implicitHeight: 40 }
     property Component surfaceComponent: NativeSurface {}
+    property Component menuSurface: NativeMenuSurface {}
 }

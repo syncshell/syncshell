@@ -5,12 +5,16 @@ import QtQuick.Controls
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "../models/PanelModel.js" as PanelModel
 import "../models/PanelNavigation.js" as PanelNavigation
 
 KeyboardPanel {
     id: root
 
     property var controller
+    // Forms and their lists may grow down to where the panel ends, not into a
+    // bar there.
+    readonly property real barBelow: barPos === "bottom" ? barThickness + gap : 0
     property alias addPathText: folderOverview.addPathText
     property alias addLabelText: folderOverview.addLabelText
     property alias addIdText: folderOverview.addIdText
@@ -33,10 +37,6 @@ KeyboardPanel {
         rows = rows.concat(moreDetails.keyboardRows);
         rows = rows.concat(fixedActions.keyboardRows);
         return rows;
-    }
-
-    function escapeStyled(value) {
-        return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
     function resetKeyboardCursor() {
@@ -151,6 +151,70 @@ KeyboardPanel {
         panelFlick.contentY = 0;
     }
 
+    // The controller owns the draft and the fields edit it. An array counts as
+    // changed on every write, so the two sides must not answer each other.
+    onAddPathTextChanged: controller.addPathText = addPathText
+    onAddLabelTextChanged: controller.addLabelText = addLabelText
+    onAddIdTextChanged: controller.addIdText = addIdText
+    onSelectedDeviceIdsChanged: {
+        if (controller.selectedDeviceIds !== selectedDeviceIds)
+            controller.selectedDeviceIds = selectedDeviceIds;
+    }
+    onPendingFolderValueChanged: controller.pendingFolderValue = pendingFolderValue
+
+    property Connections controllerRequests: Connections {
+        target: root.controller
+
+        function onAddPathTextChanged() {
+            root.addPathText = root.controller.addPathText;
+        }
+
+        function onAddLabelTextChanged() {
+            root.addLabelText = root.controller.addLabelText;
+        }
+
+        function onAddIdTextChanged() {
+            root.addIdText = root.controller.addIdText;
+        }
+
+        function onSelectedDeviceIdsChanged() {
+            if (root.selectedDeviceIds !== root.controller.selectedDeviceIds)
+                root.selectedDeviceIds = root.controller.selectedDeviceIds;
+        }
+
+        function onPendingFolderValueChanged() {
+            root.pendingFolderValue = root.controller.pendingFolderValue;
+        }
+
+        function onFocusPanelRequested() {
+            root.focusPanel();
+        }
+
+        function onFocusAddPathRequested() {
+            root.focusAddPath();
+        }
+
+        function onResetAddFormRequested() {
+            root.resetAddForm();
+        }
+
+        function onResetKeyboardCursorRequested() {
+            root.resetKeyboardCursor();
+        }
+
+        function onCloseTransientPopupsRequested() {
+            root.closeTransientPopups();
+        }
+
+        function onScrollToMoreRequested() {
+            root.scrollToMore();
+        }
+
+        function onScrollToTopRequested() {
+            root.scrollToTop();
+        }
+    }
+
     focusTarget: keyCatcher
     contentWidth: fittedContentWidth(Style.space(400))
     contentHeight: root.controller.settingsMigrationOpen ? fittedContentHeight(Style.space(520), Style.space(560)) : fittedContentHeight(content.implicitHeight + fixedActions.height + shortcutHint.implicitHeight + Style.space(fixedActions.visible ? 24 : 12), root.controller.moreOpen ? (root.controller.hasProblems ? Style.space(760) : 0) : Style.space(560))
@@ -163,7 +227,7 @@ KeyboardPanel {
             if (root.controller.settingsMigrationOpen) {
                 root.controller.chooseSettingsPort(2);
             } else if (root.controller.serviceStateDialogOpen) {
-                root.controller.close();
+                root.owner.close();
             } else if (root.controller.removalConfirmOpen) {
                 root.controller.removalConfirmOpen = false;
             } else if (root.controller.settingsMenuOpen) {
@@ -175,7 +239,7 @@ KeyboardPanel {
             } else if (root.controller.addOpen)
                 root.controller.closeAddFolder();
             else
-                root.controller.close();
+                root.owner.close();
         }
         onTabRequested: function (direction) {
             if (root.controller.settingsMigrationOpen) {
@@ -191,7 +255,7 @@ KeyboardPanel {
             } else if (root.controller.deviceConfirmOpen) {
                 deviceConfirmDialog.selectedIndex = deviceConfirmDialog.selectedIndex === 0 ? 1 : 0;
             } else
-                root.controller.switchPanel(direction);
+                root.owner.switchPanel(direction);
         }
         onMoveRequested: function (dx, dy) {
             if (root.controller.settingsMigrationOpen && (dx !== 0 || dy !== 0)) {
@@ -220,12 +284,12 @@ KeyboardPanel {
             } else if (root.controller.settingsMenuOpen) {
                 root.controller.activateSettingsSelection();
             } else if (root.controller.folderConfirmOpen) {
-                if (folderConfirmDialog.selectedIndex === 0)
+                if (folderConfirmDialog.confirming)
                     root.controller.confirmFolderAction();
                 else
                     root.controller.cancelFolderAction();
             } else if (root.controller.deviceConfirmOpen) {
-                if (deviceConfirmDialog.selectedIndex === 0)
+                if (deviceConfirmDialog.confirming)
                     root.controller.confirmDeviceAction();
                 else
                     root.controller.cancelDeviceAction();
@@ -241,7 +305,7 @@ KeyboardPanel {
             }
             if (root.controller.serviceStateDialogOpen) {
                 if (key === "q")
-                    root.controller.close();
+                    root.owner.close();
                 return;
             }
             if (root.controller.removalConfirmOpen) {
@@ -267,7 +331,7 @@ KeyboardPanel {
             else if (key === "s")
                 root.controller.openSettingsMenu();
             else if (key === "q")
-                root.controller.close();
+                root.owner.close();
         }
     }
 
@@ -514,30 +578,32 @@ KeyboardPanel {
         parent: keyCatcher
         anchors.fill: parent
         opened: root.controller.folderConfirmOpen
-        destructiveConfirmation: root.controller.folderConfirmAction !== "create"
         z: 10
-        confirmFirst: true
-        equalWidthActions: true
         message: {
             if (root.controller.folderConfirmAction === "create")
-                return "Create " + root.controller.folderCreationArgs.path + " and add the folder?";
+                return "Create directory?\n\nCreate " + root.controller.folderCreationArgs.path + " and add the folder?";
             if (root.controller.folderConfirmAction === "dismiss-offer")
-                return "Reject folder request for " + root.controller.folderConfirmLabel + "?\n\nThe folder is not added, and this device will not offer it again.";
+                return "Reject folder request for <b>" + PanelModel.escapeStyled(root.controller.folderConfirmLabel.slice(0, root.controller.folderConfirmLabel.length - root.controller.folderConfirmSource.length)) + "</b>" + PanelModel.escapeStyled(root.controller.folderConfirmSource) + "?<br><br>The folder is not added, and this device will not offer it again.";
             var folder = root.controller.folderById(root.controller.folderConfirmId);
             if (!folder)
                 return "Change this folder?";
             if (root.controller.folderConfirmAction === "link")
-                return "Link folder: <b>" + root.escapeStyled(folder.label) + "</b> (folder ID: " + root.escapeStyled(folder.id) + ")?<br><br>Syncthing will resume synchronization for this folder.";
+                return "Link the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will resume synchronization for this folder.<br>Folder ID: " + PanelModel.escapeStyled(folder.id);
             if (root.controller.folderConfirmAction === "unlink")
-                return "Unlink folder: <b>" + root.escapeStyled(folder.label) + "</b> (folder ID: " + root.escapeStyled(folder.id) + ")?<br><br>Syncthing will pause synchronization. Its configuration " + "and local files remain.";
-            return "Forget folder: <b>" + root.escapeStyled(folder.label) + "</b> (folder ID: " + root.escapeStyled(folder.id) + ")?<br><br>" + "This removes only its Syncthing configuration. The " + "directory and data files will not be deleted. " + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal " + ".stfolder marker. " : "") + "Rejoining the same remote folder requires this exact " + "Folder ID.";
+                return "Unlink the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will pause synchronization. Its configuration " + "and local files remain.<br>Folder ID: " + PanelModel.escapeStyled(folder.id);
+            return "Forget the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>" + "This removes only its Syncthing configuration. The " + "directory and data files will not be deleted. " + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal " + ".stfolder marker. " : "") + "Rejoining the same remote folder requires this exact " + "Folder ID: " + PanelModel.escapeStyled(folder.id);
         }
-        messageFormat: ["link", "unlink", "forget"].indexOf(root.controller.folderConfirmAction) >= 0 ? Text.StyledText : Text.PlainText
-        confirmText: root.controller.folderConfirmAction === "create" ? "Create and add" : "Yes"
-        cancelText: root.controller.folderConfirmAction === "create" ? "Cancel" : "No"
+        messageFormat: root.controller.folderConfirmAction === "create" ? Text.PlainText : Text.StyledText
+        confirmText: ({
+                "create": "Create and add",
+                "dismiss-offer": "Reject request",
+                "link": "Link",
+                "unlink": "Unlink"
+            })[root.controller.folderConfirmAction] || "Forget"
+        cancelText: root.controller.folderConfirmAction === "dismiss-offer" ? "Keep request" : "Cancel"
         background: Commons.Color.popups.background
         foreground: Commons.Color.popups.text
-        selectedText: root.controller.folderConfirmAction === "create" ? root.controller.foreground : root.controller.urgent
+        selectedText: root.controller.foreground
         fontFamily: root.controller.fontFamily
         onCanceled: root.controller.cancelFolderAction()
         onConfirmed: root.controller.confirmFolderAction()
@@ -550,14 +616,13 @@ KeyboardPanel {
         anchors.fill: parent
         opened: root.controller.deviceConfirmOpen
         z: 10
-        confirmFirst: true
-        equalWidthActions: true
-        message: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss pending request from " + root.controller.deviceConfirmName + "?\n\n" + "It can reappear if the device connects again." : "Remove " + root.controller.deviceConfirmName + " from this device?\n\nFolder sharing with it will be " + "removed locally. Local folders and files remain.\n" + "The other device is unchanged."
-        confirmText: "Yes"
-        cancelText: "No"
+        message: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss pending request from <b>" + PanelModel.escapeStyled(root.controller.deviceConfirmName) + "</b>?<br><br>" + "It can reappear if the device connects again." : "Remove <b>" + PanelModel.escapeStyled(root.controller.deviceConfirmName) + "</b> from this device?<br><br>Folder sharing with it will be " + "removed locally. Local folders and files remain.<br>" + "The other device is unchanged."
+        messageFormat: Text.StyledText
+        confirmText: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss request" : "Remove device"
+        cancelText: root.controller.deviceConfirmAction === "dismiss" ? "Keep request" : "Cancel"
         background: Commons.Color.popups.background
         foreground: Commons.Color.popups.text
-        selectedText: root.controller.urgent
+        selectedText: root.controller.foreground
         fontFamily: root.controller.fontFamily
         onCanceled: root.controller.cancelDeviceAction()
         onConfirmed: root.controller.confirmDeviceAction()

@@ -7,14 +7,16 @@ WChoiceButton {
     implicitWidth: nativeContent.implicitWidth + root.leftPadding + root.rightPadding + root.leftInset + root.rightInset
     implicitHeight: nativeContent.implicitHeight + root.topPadding + root.bottomPadding + root.topInset + root.bottomInset
     property string label: ""
-    property string detail: ""
     property bool selected: false
     property string help: ""
     property string statusText: ""
+    // Omarchy's rows: one line, the state as a dot, its words on hover.
+    property bool dot: false
+    property bool multiple: false
     property color statusColor: "transparent"
     property bool current: false
     Accessible.name: label
-    Accessible.description: detail + " " + statusText
+    Accessible.description: help || statusText
     Accessible.selected: selected
     signal activated
     signal alternate
@@ -34,33 +36,47 @@ WChoiceButton {
     contentItem: RowLayout {
         id: nativeContent
         spacing: 8
-        NativeSelectionMark { selection: root.selected ? "checked" : "empty" }
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 2
-            WText {
-                Layout.fillWidth: true
-                text: root.label
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                font.bold: root.current
-            }
-            WText {
-                Layout.fillWidth: true
-                visible: text !== ""
-                text: root.detail
-                textFormat: Text.PlainText
-                elide: Text.ElideMiddle
-                opacity: 0.7
-            }
+        NativeSelectionMark {
+            visible: root.multiple
+            selection: root.selected ? "checked" : "empty"
         }
         WText {
-            text: root.statusText
-            color: root.statusColor
-            visible: text !== ""
+            Layout.fillWidth: true
+            text: root.label
             textFormat: Text.PlainText
-            Layout.maximumWidth: 90
-            wrapMode: Text.Wrap
+            elide: Text.ElideRight
+            font.bold: root.current
+        }
+        WText {
+            visible: text !== ""
+            Layout.maximumWidth: root.width * 0.45
+            text: root.statusText
+            opacity: 0.7
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+        }
+        Rectangle {
+            visible: root.dot
+            implicitWidth: 7
+            implicitHeight: 7
+            radius: 3.5
+            color: root.statusColor
+            // The dot alone is too small to hit.
+            Item {
+                objectName: "status-target"
+                anchors.centerIn: parent
+                width: 15
+                height: 15
+                HoverHandler {
+                    id: dotHover
+                }
+                // A window of its own, as on the bar's tray icons: the dot is
+                // too close to the panel's edge for a tip inside to be centred.
+                WPopupToolTip {
+                    text: root.help
+                    extraVisibleCondition: dotHover.hovered && root.help !== ""
+                }
+            }
         }
     }
     Rectangle {
@@ -73,6 +89,7 @@ WChoiceButton {
     }
     NativeToolTip {
         text: root.help
-        visible: root.hovered && text !== ""
+        // A state explains itself at its dot.
+        visible: root.hovered && text !== "" && !root.dot
     }
 }

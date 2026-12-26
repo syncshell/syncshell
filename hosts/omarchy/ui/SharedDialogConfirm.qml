@@ -14,10 +14,10 @@ Item {
     property int messageFormat: Text.PlainText
     property string cancelText: "Cancel"
     property string confirmText: "Confirm"
-    property int selectedIndex: 1
-    property bool confirmFirst: false
-    property bool equalWidthActions: false
-    property bool destructiveConfirmation: true
+    // As in Omarchy's own dialog: cancel is left and preselected.
+    property int selectedIndex: 0
+    readonly property bool confirming: selectedIndex === 1
+    property color action: Commons.Color.accent
     property color background: Commons.Color.background
     property color foreground: Commons.Color.foreground
     property color scrim: Util.alpha(background, 0.7)
@@ -31,7 +31,7 @@ Item {
     visible: opened
     implicitWidth: Style.space(390)
     onOpenedChanged: if (opened)
-        selectedIndex = confirmFirst ? 1 : 0
+        selectedIndex = 0
 
     Rectangle {
         anchors.fill: parent
@@ -74,27 +74,19 @@ Item {
                     color: root.foreground
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.body
-                    wrapMode: Text.WordWrap
+                    // A long folder name has no place to break and must still wrap.
+                    wrapMode: Text.Wrap
                 }
 
                 Row {
                     id: actions
-                    anchors.left: root.equalWidthActions ? parent.left : undefined
+                    anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     spacing: Style.space(6)
 
                     Repeater {
-                        model: root.confirmFirst ? [
-                            {
-                                text: root.confirmText,
-                                confirm: true
-                            },
-                            {
-                                text: root.cancelText,
-                                confirm: false
-                            }
-                        ] : [
+                        model: [
                             {
                                 text: root.cancelText,
                                 confirm: false
@@ -112,19 +104,19 @@ Item {
                             required property var modelData
 
                             readonly property bool selected: root.selectedIndex === actionButton.index
-                            readonly property bool destructive: actionButton.modelData.confirm && root.destructiveConfirmation
+                            readonly property color tone: actionButton.modelData.confirm ? root.action : root.selectedText
 
-                            width: root.equalWidthActions ? (actions.width - actions.spacing) / 2 : Style.space(76)
+                            width: (actions.width - actions.spacing) / 2
                             height: Style.spacing.controlHeight
-                            color: actionButton.selected ? (actionButton.destructive ? Util.alpha(Commons.Color.urgent, 0.22) : root.selectedBackground) : "transparent"
-                            borderSpec: Border.flat(actionButton.destructive ? (actionButton.selected ? Commons.Color.urgent : Util.alpha(Commons.Color.urgent, 0.56)) : (actionButton.selected ? root.selectedText : Util.alpha(root.foreground, 0.38)), Style.normalBorderWidth)
+                            color: actionButton.selected ? (actionButton.modelData.confirm ? Util.alpha(root.action, 0.22) : root.selectedBackground) : "transparent"
+                            borderSpec: Border.flat(actionButton.selected ? actionButton.tone : Util.alpha(actionButton.modelData.confirm ? root.action : root.foreground, actionButton.modelData.confirm ? 0.56 : 0.38), Style.normalBorderWidth)
                             radius: 0
 
                             Text {
                                 anchors.centerIn: parent
                                 text: actionButton.modelData.text
                                 textFormat: Text.PlainText
-                                color: actionButton.destructive ? (actionButton.selected ? Commons.Color.urgent : root.foreground) : (actionButton.selected ? root.selectedText : root.foreground)
+                                color: actionButton.modelData.confirm || actionButton.selected ? actionButton.tone : root.foreground
                                 font.family: root.fontFamily
                                 font.pixelSize: Style.font.caption
                             }

@@ -92,6 +92,13 @@ ColumnLayout {
             text: root.installation.executablePath || "—"
             color: Colours.palette.m3onSurface
             elide: Text.ElideMiddle
+            SharedWidgetToolTip {
+                visible: pathHover.hovered && !!root.installation.executablePath
+                text: root.installation.executablePath || ""
+            }
+            HoverHandler {
+                id: pathHover
+            }
         }
         SharedWidgetIconButton {
             icon: "help"

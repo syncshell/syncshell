@@ -21,14 +21,23 @@ Item {
     property var selectedValues: []
     property var parentPopout: null
     property Component accessory: null
+    // Lies over the rows below the accessory, for example the filters.
+    property Component details: null
+    property bool detailsOpen: false
     property bool opened: false
     readonly property var tracker: parentPopout ? parentPopout.transientSurfaceTracker : null
     readonly property var filteredOptions: options.filter(function (option) {
         return Model.matchesOption(option, root.searchText);
     })
     readonly property string displayText: {
-        if (multiple)
-            return selectedValues.length ? selectedValues.length + " selected" : placeholder;
+        if (multiple) {
+            // Up to three names, as in Omarchy.
+            if (selectedValues.length > 3)
+                return selectedValues.length + " selected";
+            return selectedValues.map(value => (options.find(option => option.value === value) || {
+                    label: value
+                }).label).join(", ") || placeholder;
+        }
         for (var index = 0; index < options.length; index++) {
             if (options[index].value === value)
                 return options[index].label;
@@ -44,7 +53,46 @@ Item {
         if (!opened)
             return;
         opened = false;
+        detailsOpen = false;
         trigger.forceActiveFocus();
+    }
+
+    function closeDetails() {
+        detailsOpen = false;
+        list.forceActiveFocus();
+    }
+
+    function setSearch(text) {
+        if (searchOwner)
+            searchOwner[searchKey] = text;
+        else
+            localSearchText = text;
+    }
+
+    // Omarchy's keys: the list has them first, "/" goes to the search and
+    // Escape empties that before it closes the list.
+    function handleKey(event, editing) {
+        var last = filteredOptions.length - 1;
+        if (event.key === Qt.Key_Escape || !editing && event.text === "q") {
+            if (detailsOpen)
+                closeDetails();
+            else if (editing || searchText !== "") {
+                setSearch("");
+                list.forceActiveFocus();
+            } else
+                close();
+        } else if (!editing && event.text === "/")
+            search.forceActiveFocus();
+        else if (event.key === Qt.Key_Down || !editing && event.text === "j")
+            list.currentIndex = Math.min(last, list.currentIndex + 1);
+        else if (event.key === Qt.Key_Up || !editing && event.text === "k")
+            list.currentIndex = Math.max(0, list.currentIndex - 1);
+        else if ([Qt.Key_Return, Qt.Key_Enter].indexOf(event.key) >= 0 || !editing && event.key === Qt.Key_Space) {
+            if (!event.isAutoRepeat)
+                choose(Math.max(0, Math.min(list.currentIndex, last)));
+        } else
+            return;
+        event.accepted = true;
     }
 
     function choose(index) {
@@ -80,15 +128,21 @@ Item {
         var point = root.QsWindow.itemPosition(trigger);
         // A short host, such as a content-sized side form, would force the
         // list over the form; the popup may extend past it to open below.
-        var listHeight = Math.min(content.implicitHeight + Theme.spacingM * 2, 420);
-        menu.implicitWidth = Math.max(host.width, point.x + Math.max(root.width, 310));
-        menu.implicitHeight = Math.max(host.height, point.y + root.height + listHeight + Theme.spacingS);
+        var listHeight = Math.min(content.implicitHeight + UiConstants.LIST_PADDING * 2, 420) + UiConstants.LIST_GAP;
+        menu.implicitWidth = Math.max(host.width, point.x + root.width + Theme.spacingL);
+        // Never past the screen: without room below, the list opens above. The
+        // side form knows where it lies; the popout's window can be the screen.
+        var room = host.usableHeight || (host.screen && host.height >= host.screen.height * 0.9 ? host.height : Infinity);
+        menu.implicitHeight = Math.min(room, Math.max(host.height, point.y + root.height + Math.max(listHeight, details ? UiConstants.VIEW_OPTIONS_ROOM : 0) + Theme.spacingXL));
         menu.originX = point.x;
         menu.originY = point.y;
         menu.anchor.updateAnchor();
+        setSearch("");
         opened = true;
         Qt.callLater(function () {
-            search.forceActiveFocus();
+            list.currentIndex = Math.max(0, filteredOptions.findIndex(option => option.value === value));
+            list.positionViewAtIndex(list.currentIndex, ListView.Contain);
+            list.forceActiveFocus();
         });
     }
 
@@ -159,133 +213,204 @@ Item {
         property real originY: 0
         visible: root.opened
         color: "transparent"
+        // A click beside takes away what lies on top: first the details, then
+        // the list.
         MouseArea {
             anchors.fill: parent
-            onClicked: root.close()
+            onClicked: root.detailsOpen ? root.closeDetails() : root.close()
         }
-        StyledRect {
-            width: Math.min(menu.width, Math.max(root.width, 310))
-            height: Math.min(menu.height, content.implicitHeight + Theme.spacingM * 2)
+        // The surface of Dux's own menus, with a line that stands out from the
+        // panel below: both have the same color.
+        ElevationShadow {
+            anchors.fill: surface
+            level: Theme.elevationLevel2
+            targetRadius: surface.radius
+            targetColor: Theme.floatingSurface
+            borderColor: Theme.outline
+            borderWidth: Theme.outlineWidth
+            shadowEnabled: Theme.elevationEnabled
+        }
+        Item {
+            id: surface
+            readonly property real radius: Theme.cornerRadiusS
+            readonly property bool below: menu.originY + root.height + UiConstants.LIST_GAP + height <= menu.height
+            width: root.width
+            height: Math.min(menu.height, content.implicitHeight + UiConstants.LIST_PADDING * 2)
             x: Math.max(0, Math.min(menu.width - width, menu.originX))
-            y: Math.max(0, Math.min(menu.height - height, menu.originY + root.height + height <= menu.height ? menu.originY + root.height : menu.originY - height))
-            color: Theme.floatingSurface
-            radius: Theme.cornerRadiusM
+            y: Math.max(0, below ? menu.originY + root.height + UiConstants.LIST_GAP : menu.originY - height - UiConstants.LIST_GAP)
             MouseArea {
                 anchors.fill: parent
-            }
-            Keys.onPressed: event => {
-                if (event.key === Qt.Key_Escape) {
-                    root.close();
-                    event.accepted = true;
-                }
             }
             ColumnLayout {
                 id: content
                 anchors.fill: parent
-                anchors.margins: Theme.spacingM
-                spacing: Theme.spacingS
-                DTextField {
-                    id: search
+                anchors.margins: UiConstants.LIST_PADDING
+                spacing: UiConstants.LIST_PADDING
+                RowLayout {
+                    id: searchRow
                     Layout.fillWidth: true
-                    placeholderText: "Search"
-                    text: root.searchText
-                    onTextEdited: {
-                        if (root.searchOwner)
-                            root.searchOwner[root.searchKey] = text;
-                        else
-                            root.localSearchText = text;
+                    spacing: UiConstants.ACTION_GAP
+                    DTextField {
+                        id: search
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: UiConstants.CONTROL_HEIGHT
+                        controlHeight: UiConstants.CONTROL_HEIGHT
+                        topPadding: 0
+                        bottomPadding: 0
+                        font.pixelSize: Theme.fontSizeMedium
+                        placeholderText: "To search press '/'"
+                        text: root.searchText
+                        onTextEdited: {
+                            root.setSearch(text);
+                            list.currentIndex = 0;
+                        }
+                        // Return comes through here; accepted fires for the same
+                        // press and would choose a second time.
+                        Keys.priority: Keys.BeforeItem
+                        Keys.onPressed: event => root.handleKey(event, true)
+                        onFocusStateChanged: hasFocus => {
+                            if (hasFocus)
+                                root.detailsOpen = false;
+                        }
                     }
-                    Keys.onDownPressed: {
-                        list.currentIndex = 0;
-                        list.forceActiveFocus();
+                    // Only while something is hidden, as in Omarchy.
+                    SharedWidgetCaption {
+                        visible: root.filteredOptions.length < root.totalCount
+                        text: "(" + root.filteredOptions.length + " of " + root.totalCount + ")"
                     }
-                    // Enter takes the highlighted match, as in Omarchy's search.
-                    onAccepted: root.choose(Math.max(0, Math.min(list.currentIndex, root.filteredOptions.length - 1)))
+                    Loader {
+                        sourceComponent: root.accessory
+                        visible: sourceComponent !== null
+                    }
                 }
-                StyledText {
+                SharedWidgetCaption {
                     Layout.fillWidth: true
-                    text: root.filteredOptions.length + " of " + root.totalCount + " results"
-                    color: Theme.onSurfaceVariant
-                    font.pixelSize: Theme.fontSizeSmall
-                }
-                Loader {
-                    Layout.fillWidth: true
-                    sourceComponent: root.accessory
-                    visible: sourceComponent !== null
-                }
-                StyledText {
-                    Layout.fillWidth: true
+                    Layout.margins: Theme.spacingXS
                     visible: root.filteredOptions.length === 0
-                    text: "No matching entries"
-                    color: Theme.onSurfaceVariant
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "No matches"
                 }
                 DListView {
                     id: list
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.preferredHeight: Math.min(300, contentHeight)
+                    Layout.preferredHeight: Math.min(UiConstants.CONTROL_HEIGHT * 8, contentHeight)
                     clip: true
                     model: root.filteredOptions
                     currentIndex: -1
-                    keyNavigationEnabled: true
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                            if (!event.isAutoRepeat)
-                                root.choose(currentIndex);
-                            event.accepted = true;
-                        }
-                    }
+                    Keys.priority: Keys.BeforeItem
+                    Keys.onPressed: event => root.handleKey(event, false)
                     delegate: StyledRect {
+                        id: option
                         required property var modelData
                         required property int index
                         width: list.width
-                        height: row.implicitHeight + Theme.spacingS * 2
+                        height: UiConstants.CONTROL_HEIGHT
                         color: ListView.isCurrentItem ? Theme.chipSurface : "transparent"
-                        radius: Theme.cornerRadiusS
+                        radius: Theme.cornerRadiusXS
                         RowLayout {
-                            id: row
                             anchors.fill: parent
-                            anchors.margins: Theme.spacingS
+                            anchors.leftMargin: Theme.spacingS
+                            anchors.rightMargin: Theme.spacingS
+                            spacing: Theme.spacingS
                             DIcon {
                                 visible: root.multiple
-                                name: root.selectedValues.indexOf(modelData.value) >= 0 ? "check_box" : "check_box_outline_blank"
-                                size: 20
+                                name: root.selectedValues.indexOf(option.modelData.value) >= 0 ? "check_box" : "check_box_outline_blank"
+                                size: 18
+                                color: Theme.onSurface
                             }
-                            ColumnLayout {
+                            StyledText {
+                                text: option.modelData.label
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
-                                spacing: 2
-                                StyledText {
-                                    text: modelData.label
-                                    textFormat: Text.PlainText
-                                    Layout.fillWidth: true
-                                    wrapMode: Text.NoWrap
-                                }
-                                StyledText {
-                                    text: modelData.description || modelData.value
-                                    textFormat: Text.PlainText
-                                    color: Theme.onSurfaceVariant
-                                    font.pixelSize: Theme.fontSizeSmall
-                                    Layout.fillWidth: true
-                                    wrapMode: Text.NoWrap
-                                    elide: Text.ElideMiddle
-                                }
+                                wrapMode: Text.NoWrap
+                                elide: Text.ElideRight
                             }
                             SharedWidgetCaption {
-                                text: modelData.status || ""
-                                color: Theme[modelData.statusRole || "onSurfaceVariant"]
+                                visible: text !== ""
+                                text: option.modelData.trailing || ""
+                                Layout.maximumWidth: option.width * 0.45
+                                wrapMode: Text.NoWrap
+                                elide: Text.ElideRight
+                            }
+                            // Room for the dot, which lies above the row's mouse area.
+                            Item {
+                                visible: statusDot.visible
+                                implicitWidth: UiConstants.STATUS_DOT
                             }
                         }
                         MouseArea {
+                            id: optionMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            onEntered: list.currentIndex = index
-                            onClicked: root.choose(index)
+                            cursorShape: Qt.PointingHandCursor
+                            onPositionChanged: list.currentIndex = option.index
+                            onClicked: root.choose(option.index)
                         }
-                        SharedWidgetToolTip {
-                            anchors.fill: parent
-                            text: modelData.help || ""
+                        // The dot alone is too small to hit.
+                        Item {
+                            id: statusDot
+                            visible: !!option.modelData.statusRole
+                            width: UiConstants.STATUS_TARGET
+                            height: UiConstants.STATUS_TARGET
+                            anchors.right: parent.right
+                            anchors.rightMargin: Theme.spacingS - (UiConstants.STATUS_TARGET - UiConstants.STATUS_DOT) / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: UiConstants.STATUS_DOT
+                                height: UiConstants.STATUS_DOT
+                                radius: width / 2
+                                color: Theme[option.modelData.statusRole || "onSurfaceVariant"]
+                            }
+                            HoverHandler {
+                                onHoveredChanged: hovered ? statusTip.schedule() : statusTip.dismiss()
+                            }
+                            DTooltipHost {
+                                id: statusTip
+                                text: option.modelData.help || null
+                                target: statusDot
+                                side: "top"
+                            }
                         }
                     }
+                }
+            }
+            // Over the rows, so that such a click chooses no entry.
+            MouseArea {
+                anchors.fill: parent
+                anchors.topMargin: searchRow.height + UiConstants.LIST_PADDING
+                visible: root.detailsOpen
+                onClicked: root.closeDetails()
+            }
+            ElevationShadow {
+                anchors.fill: detailsCard
+                visible: detailsCard.visible
+                level: Theme.elevationLevel2
+                targetRadius: surface.radius
+                targetColor: Theme.floatingSurface
+                borderColor: Theme.outline
+                borderWidth: Theme.outlineWidth
+                shadowEnabled: Theme.elevationEnabled
+            }
+            Item {
+                id: detailsCard
+                visible: root.detailsOpen
+                anchors.right: parent.right
+                anchors.rightMargin: UiConstants.LIST_PADDING
+                y: Math.min(searchRow.height + UiConstants.LIST_PADDING * 2, menu.height - surface.y - height)
+                width: Math.min(parent.width - UiConstants.LIST_PADDING * 2, detailsLoader.implicitWidth + Theme.spacingS * 2)
+                height: detailsLoader.implicitHeight + Theme.spacingS * 2
+                MouseArea {
+                    anchors.fill: parent
+                }
+                Loader {
+                    id: detailsLoader
+                    anchors.fill: parent
+                    anchors.margins: Theme.spacingS
+                    active: root.detailsOpen
+                    sourceComponent: root.details
+                    Keys.onEscapePressed: event => root.handleKey(event, false)
                 }
             }
         }

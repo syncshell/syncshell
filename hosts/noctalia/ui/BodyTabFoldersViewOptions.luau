@@ -3,19 +3,50 @@ local Layout = require("./SharedWidgetLayout.luau")
 local TextButton = require("./SharedWidgetTextButton.luau")
 local Checkbox = require("./SharedWidgetCheckbox.luau")
 local IconButton = require("./SharedWidgetIconButton.luau")
+local Dropdown = require("./SharedWidgetDropdown.luau")
 local Options = {}
+-- Right-aligned under the filter button of the open list; `top` is that button's
+-- lower edge below the header. The panel stays tall enough for the window.
+Options.place = { width = 270, height = 272, right = 7, top = 117 }
 
 function Options.trigger(controller, shown, total)
     local v = controller.view
+    local changed = v.sort ~= "name"
+    for _, enabled in v.filters do changed = changed or not enabled end
+    -- As in Omarchy, the button stands out while the view is not the default.
     local children = { IconButton.render("folder-filters", "adjustments-horizontal", function()
         v.filtersOpen, v.optionsCursor = not v.filtersOpen, 1; controller:save()
-    end, true, nil, "Filter and sort folders") }
+    end, true, changed and "secondary" or nil, "Filter and sort folders") }
+    controller.filterCount = shown < total and ("(" .. tostring(shown) .. " of " .. tostring(total) .. ")") or ""
     if shown < total then
         table.insert(children, ui.row({ key = "folder-filter-count", onClick = v.filtersOpen and function() v.filtersOpen = false; controller:save() end or nil }, {
-            Caption.hint("(" .. tostring(shown) .. " of " .. tostring(total) .. ")"),
+            Caption.hint(controller.filterCount),
         }))
     end
     return ui.row({ gap = 6, align = "center" }, children)
+end
+
+-- The host has no overlay, but a moved node is drawn and clicked where it lands:
+-- a point beside the body carries a cover, whose click closes only this window,
+-- and the window itself.
+function Options.float(controller, body, options)
+    local place, count = Options.place, #controller.filterCount
+    local function point(key, x, y, node)
+        return ui.column({ key = key, width = 1, height = 1, align = "start", translateX = x, translateY = y }, { node })
+    end
+    -- The negative gap takes back the point's own pixel.
+    return ui.row({ key = "view-options-layer", flexGrow = 1, gap = -1 }, {
+        ui.column({ flexGrow = 1, minWidth = 0, gap = 8, minHeight = place.top + place.height }, body),
+        point("view-options-cover", -400, -400, ui.row({ key = "Close view options", width = 400, height = 1400,
+            onClick = function() controller.view.filtersOpen = false; controller:save() end }, {})),
+        -- The search field ends left of the button and the count beside it.
+        point("view-options-search", -400 - place.right - 34 - (count > 0 and 6 + 5 * count or 0), place.top - 31, ui.row({ key = "Search folders", width = 400, height = 30,
+            onClick = function()
+                controller.view.selectors.folder.searchNext = true
+                controller.view.filtersOpen = false; controller:save()
+            end }, {})),
+        point("view-options-window", -place.width - place.right, place.top, options),
+    })
 end
 
 -- Omarchy's popup keys: j and k change row and wrap, h and l change column in
@@ -46,7 +77,7 @@ function Options.render(controller)
         local index = #nodes
         node.props.fill = index == cursor and "on_surface/0.18" or "#00000000"
         node.props.onHover = function(hovered)
-            if hovered and v.optionsCursor ~= index then v.optionsCursor = index; controller:save() end
+            if hovered == "true" and v.optionsCursor ~= index then v.optionsCursor = index; controller:save() end
         end
         return node
     end
@@ -91,7 +122,7 @@ function Options.render(controller)
         v.optionsCursor = step(cursor, move); controller:save()
         return true
     end
-    return ui.column({ key = "view-options", gap = 6, padding = 6, radius = 4, border = "outline_variant", borderWidth = 1 }, children)
+    return Dropdown.surface("view-options", children, { width = Options.place.width, height = Options.place.height, padding = 8, fill = "surface_container_high" })
 end
 
 return Options

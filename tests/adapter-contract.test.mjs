@@ -70,8 +70,15 @@ test("only verified lifecycle authority permits starting an offline instance", (
   assert.equal(host.setServiceEnabled(true), true);
   assert.equal(sent, "lifecycle.enable");
   assert.equal(host.rescanAllFolders(), false);
+  assert.equal(host.actionError, "Syncthing must be online");
+  // Still starting: active, not connected, nothing to start. It can be stopped.
   host.canStartService = false;
+  host._actionRequest = "";
+  assert.equal(host.runAction("lifecycle.stop", {}, "", ""), true);
+  assert.equal(host.actionError, "");
+  host.canControlService = false;
   assert.equal(host.setServiceEnabled(true), false);
+  assert.equal(host.actionError, "This Syncthing instance is externally managed");
 });
 
 test("confirmed directory creation and invitation target survive dispatch", () => {

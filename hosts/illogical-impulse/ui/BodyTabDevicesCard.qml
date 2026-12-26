@@ -15,6 +15,7 @@ SharedWidgetCard {
         return fresh ? Model.bytes(device[key]) + "/s" : "Unknown";
     }
 
+    icon: "computer"
     title: device.name || "Unnamed device"
     titleHelp: "Open this device in the Web UI"
     titleEnabled: service.online && !controller.blocked

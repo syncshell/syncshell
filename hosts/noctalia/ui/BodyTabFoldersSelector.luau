@@ -6,22 +6,28 @@ local Selector = {}
 function Selector.render(controller)
     local v, snapshot = controller.view, controller.snapshot
     local selected = Model.find(snapshot.folders, v.folderId)
-    local rows = Model.folderRows(snapshot, v, controller:rescanState())
+    -- A closed list needs no rows, and hundreds of them on every frame of the
+    -- busy animation exceed the host's CPU budget.
+    local open = ((v.selectors or {}).folder or {}).open
+    local rows = open and Model.folderRows(snapshot, v, controller:rescanState()) or {}
     for _, row in rows do
         row.role = Model.folderStateRole(row.state)
         row.description = Model.folderStateHelp(row.state)
     end
-    return Dropdown.render(controller, v, "folder", "Folder", rows, v.folderId, function(id) v.folderId = id end, {
-        selectedLabel = selected and Model.folderLabel(selected), detached = true, searchable = true,
+    local node = Dropdown.render(controller, v, "folder", "Folder", rows, v.folderId, function(id) v.folderId = id end, {
+        selectedLabel = selected and Model.folderLabel(selected), detached = true,
         openable = #(snapshot.folders or {}) > 1,
-        placeholder = "To search press '/'", help = "Select a configured folder,\nincluding unshared folders",
-        empty = "No matches", query = v.search, filtered = true, onSearch = function(text) v.search = text end,
+        help = "Select a configured folder,\nincluding unshared folders",
+        query = v.search, filtered = true, onSearch = function(text) v.search = text end,
         accessory = function() return ViewOptions.trigger(controller, #rows, #(snapshot.folders or {})) end,
-        below = function() return ViewOptions.render(controller) end,
+        onRight = function() v.filtersOpen, v.optionsCursor = true, 1; controller:save() end,
         holdsKeys = function() return v.filtersOpen end,
         -- The popup belongs to the list, so it never outlives one.
         onOpen = function() v.filtersOpen = false end,
     })
+    -- After the list, whose keys it takes over.
+    if controller.dropdownList then controller.viewOptions = ViewOptions.render(controller) end
+    return node
 end
 
 return Selector

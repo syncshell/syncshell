@@ -12,6 +12,8 @@ Item {
     property bool busy: false
     property string busyText: "Working…"
     property string tone: "foreground"
+    // Omarchy's footer buttons turn to the warning colour while they work.
+    property string busyTone: tone
     property string disabledReason: ""
     readonly property bool navigationControl: true
     objectName: text.toLowerCase().replace(/[^a-z0-9]+/g, "-")
@@ -19,8 +21,17 @@ Item {
     Accessible.description: enabled ? help : disabledReason || help
     property bool selected: false
     property bool leftAlign: false
+    // Without the family's own padding, for low rows and long captions.
+    property bool compact: false
     // Drawn right after the word, as on Omarchy's More.
     property string trailingSymbol: ""
+    // Before the word, as on Omarchy's cards.
+    property string leadingSymbol: ""
+    // The family's field for a list, with an arrow, and a dim word at its end.
+    property bool field: false
+    // "accent" for the action of a question, "tonal" for its safe answer.
+    property string fill: ""
+    property string detail: ""
     // A type role (secondary, caption) for compact rows; the family default otherwise.
     property string size: ""
     signal clicked(var source)
@@ -29,7 +40,7 @@ Item {
     Loader {
         id: content
         anchors.fill: parent
-        sourceComponent: root.iconOnly ? root.style.iconButton : root.style.button
+        sourceComponent: root.iconOnly ? root.style.iconButton : root.field ? root.style.select : root.style.button
     }
     implicitWidth: item ? item.implicitWidth : 0
     implicitHeight: item ? item.implicitHeight : 0
@@ -50,7 +61,7 @@ Item {
     Binding {
         target: root.item
         property: "selected"
-        value: root.selected
+        value: root.selected || root.fill === "accent"
     }
     // Busy controls stay readable, as on Omarchy, and ignore input instead.
     Binding {
@@ -69,8 +80,9 @@ Item {
         value: root.actionIcon
         when: root.iconOnly
     }
-    Binding { target: root.item; property: "contentColor"; value: root.style.colorFor(root.tone) }
+    Binding { target: root.item; property: "contentColor"; value: root.style.colorFor(root.busy ? root.busyTone : root.tone) }
     Binding { target: root.item; property: "destructive"; value: root.tone === "danger" }
+    Binding { target: root.item; property: "tonal"; value: root.fill === "tonal"; when: root.fill !== "" }
     Binding { target: root.item; property: "selectionState"; value: root.selectionState; when: !root.iconOnly }
     SharedWidgetDisabledHelp {
         control: root
@@ -78,7 +90,11 @@ Item {
         text: root.disabledReason || root.help
     }
     Binding { target: root.item; property: "accessibleLabel"; value: root.accessibleLabel }
+    Binding { target: root.item; property: "verticalPadding"; value: 0; when: root.compact }
+    Binding { target: root.item; property: "horizontalPadding"; value: 6; when: root.compact }
     Binding { target: root.item; property: "leftAlign"; value: root.leftAlign; when: !root.iconOnly }
+    Binding { target: root.item; property: "leadingSymbol"; value: root.leadingSymbol; when: !root.iconOnly }
+    Binding { target: root.item; property: "detail"; value: root.detail; when: root.field }
     Binding { target: root.item; property: "trailingSymbol"; value: root.trailingSymbol; when: !root.iconOnly }
     Binding { target: root.item; property: "pixelSize"; value: root.style.fontSize(root.size); when: !root.iconOnly && root.size !== "" }
     Connections {

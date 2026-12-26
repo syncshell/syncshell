@@ -49,7 +49,7 @@ local function acceptForm(controller, form)
         ui.label({ text = Model.middlePath(form.deviceId, 40), fontSize = Ui.caption, maxLines = 1, flexGrow = 1, textAlign = "end" }),
         IdCopyButton.render(controller, form.deviceId, "Copy device ID", "Copy device ID", "Device ID copied", Ui.smallControl),
     })))
-    table.insert(children, TextButton.render(controller:actionLabel("device.add", "ACCEPT REMOTE DEVICE CONNECTION", "ACCEPTING..."),
+    table.insert(children, TextButton.render(controller:actionLabel("device.add", "ACCEPT REMOTE DEVICE REQUEST", "ACCEPTING..."),
         function() controller:submitForm() end, not controller:busy() and controller.status.ready, "outline", "submit-device"))
     return ui.column({ gap = 8 }, children)
 end

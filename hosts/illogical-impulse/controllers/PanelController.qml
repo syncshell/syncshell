@@ -28,7 +28,7 @@ QtObject {
     property var draft: ({})
     property var originalShareIds: []
     property var confirmation: null
-    property bool confirmationVisible: false
+    readonly property bool confirmationVisible: confirmation !== null
     property var submitted: null
     property string copiedId: ""
     property Timer copyTimer: Timer {
@@ -48,7 +48,13 @@ QtObject {
 
     readonly property var folder: Model.byId(service.folders, folderId)
     readonly property var device: Model.byId(service.devices, deviceId)
-    readonly property var folderRows: Model.folderOptions(service.folders, service.online && service.connection.fresh, groups, sort, "")
+    readonly property var folderRows: Model.folderOptions(service.folders, service.online && service.connection.fresh, groups, sort, "", folder => folderState(folder))
+    function folderState(folder) {
+        var activity = service.currentActivity;
+        return Model.folderStatus(folder, service.online && service.connection.fresh, !!activity && activity.folderId === folder.id,
+            service.busy && (service._actionName === "folder.rescan" && service._actionTargetId === folder.id
+                || service._actionName === "folder.rescan-all" && !folder.paused));
+    }
     readonly property bool pending: submitted !== null
     readonly property bool blocked: pending || service.busy || service.refreshing === true
     // Omarchy asks when the saved service preference and systemd disagree.
@@ -212,19 +218,16 @@ QtObject {
 
     function reopen() {
         formVisible = view !== "";
-        confirmationVisible = confirmation !== null;
         focusRequested(confirmation ? "cancel-confirm" : view ? "first-field" : "panel");
     }
 
     function handleEscape() {
         if (viewOptionsOpen) {
             viewOptionsOpen = false;
-            focusRequested("folder-view-options");
         } else if (selector) {
             closeSelector();
         } else if (confirmationVisible) {
-            confirmationVisible = false;
-            restoreTrigger();
+            cancelConfirmation();
         } else if (formVisible) {
             formVisible = false;
             restoreTrigger();
@@ -237,18 +240,17 @@ QtObject {
         sort = "name";
     }
 
-    function ask(action, args, title, detail) {
+    // `about` names what the question is about, see Model.question.
+    function ask(action, args, about) {
         if (pending || confirmation || service.busy)
             return false;
-        confirmation = {
+        // A question starts without the error of an earlier action.
+        error = service.actionError = "";
+        confirmation = Object.assign(Model.question(action, about || {}), {
             action: action,
             args: Model.clone(args),
-            title: title,
-            detail: detail || "",
-            presentation: ActionModel.actionDescription(action, args, targetLabel(args)),
             generation: (action === "folder.add-existing" || action === "device.remove-folder-shares") ? draftGeneration : -1
-        };
-        confirmationVisible = true;
+        });
         focusRequested("cancel-confirm");
         return true;
     }
@@ -257,8 +259,11 @@ QtObject {
         if (pending)
             return;
         confirmation = null;
-        confirmationVisible = false;
-        restoreTrigger();
+        // A question over a form goes back into it, not to the panel.
+        if (formVisible)
+            focusRequested("first-field");
+        else
+            restoreTrigger();
     }
 
     function confirm(autoRepeat) {
@@ -268,7 +273,6 @@ QtObject {
         if (!execute(value.action, value.args, value.generation))
             return false;
         confirmation = null;
-        confirmationVisible = false;
         return true;
     }
 
@@ -292,7 +296,7 @@ QtObject {
         case "device.dismiss-pending": return service.dismissPendingDevice(a.deviceId, name);
         case "webui.remove-profile": return service.removeWebProfile();
         }
-        return service.runAction(action, a, ActionModel.actionDescription(action, a, targetLabel(a)).success, a.folderId || a.deviceId || "");
+        return service.runAction(action, a, ActionModel.successText(action, a, targetLabel(a)), a.folderId || a.deviceId || "");
     }
 
     function execute(action, args, generation) {
@@ -344,12 +348,13 @@ QtObject {
         var completed = submitted;
         submitted = null;
         if (!ok) {
-            error = String(failure && failure.message || "Operation failed");
             if (action === "folder.add-existing" && failure && failure.code === "path_missing" && !completed.args.createDirectory) {
+                // The question answers this error and clears it.
                 let args = Model.clone(completed.args);
                 args.createDirectory = true;
-                ask(action, args, "Create directory?", "Create " + args.path + " and add it to Syncthing?");
-            }
+                ask(action, args, {path: args.path});
+            } else
+                error = String(failure && failure.message || "Operation failed");
             return;
         }
         if (action === "folder.add-existing")
@@ -378,6 +383,7 @@ QtObject {
 
     function chooseFolderOffer(key) {
         if (blocked || view !== "add-folder") return false;
+        if (!key) return leaveFolderOffer();
         var row = Model.byId(offerRows, key);
         if (!row) { error = "This invitation is no longer available"; return false; }
         if (row.offer.encrypted) { error = "Encrypted invitations must be accepted in the Web UI"; return false; }
@@ -385,6 +391,19 @@ QtObject {
         idEdited = true;
         draft = Object.assign(FormModel.folderDraft(row.offer), {path: draft.path || ""});
         error = "";
+        return true;
+    }
+
+    // Back to a new folder identity; only the chosen directory stays.
+    function leaveFolderOffer() {
+        if (!draft.pendingDeviceId) return true;
+        draftGeneration++;
+        idEdited = false;
+        draft = Object.assign(FormModel.folderDraft(null), {path: draft.path || ""});
+        error = "";
+        // An ID still on its way from the core serves this draft as well.
+        if (preparing) suggestionGeneration = draftGeneration;
+        else generateFolderId();
         return true;
     }
 

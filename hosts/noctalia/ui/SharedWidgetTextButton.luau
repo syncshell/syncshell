@@ -22,8 +22,9 @@ function TextButton.chip(key, glyph, text, callback, enabled, help)
     return ui.row({ key = key, gap = 6, align = "center", height = Ui.cardControl, paddingH = 6, radius = 0, border = "outline_variant", borderWidth = 1,
         minWidth = 0, tooltip = help, onClick = enabled ~= false and callback or nil }, {
         ui.glyph({ name = glyph, size = Ui.body, color = "on_surface" }),
-        -- Leaves room for the copy button and state badge beside a long name.
-        ui.label({ text = text, fontSize = Ui.body, maxLines = 1, maxWidth = 205 }),
+        -- Leaves room for the copy button and the widest state badge,
+        -- "DISCONNECTED", beside a long name.
+        ui.label({ text = text, fontSize = Ui.body, maxLines = 1, maxWidth = 178 }),
     })
 end
 

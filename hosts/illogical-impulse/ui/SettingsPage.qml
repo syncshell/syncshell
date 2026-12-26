@@ -160,8 +160,7 @@ ColumnLayout {
         enabled: !root.controller.blocked
         onClicked: source => {
             root.controller.rememberTrigger(source);
-            root.controller.ask("lifecycle." + (root.autostart ? "disable" : "enable"), {}, "Change Syncthing service?",
-                "This changes the authorized systemd user service for this Syncthing instance.");
+            root.controller.ask("lifecycle." + (root.autostart ? "disable" : "enable"), {});
         }
     }
 
@@ -207,7 +206,7 @@ ColumnLayout {
         enabled: root.service.online && !root.service.busy
         onClicked: source => {
             root.controller.rememberTrigger(source);
-            root.controller.ask("webui.remove-profile", {}, "Clean up Syncshell Web UI profiles?", "Restore the default Syncthing Web UI, then remove only this adapter's owned profiles. Syncthing folders and configuration are kept.");
+            root.controller.ask("webui.remove-profile", {});
         }
     }
     SharedWidgetCaption {

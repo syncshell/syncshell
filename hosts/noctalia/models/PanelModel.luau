@@ -40,16 +40,21 @@ function Model.folderScanning(folder)
     return string.sub((folder.status or {}).state or "", 1, 4) == "scan"
 end
 
+local scanned, anyScanning
 -- Omarchy's rule: scanning is shown for scans this panel asked for.
 function Model.folderRescanning(snapshot, folder, rescan)
     if not folder or folder.paused or not rescan then return false end
     if rescan.action == "folder.rescan" then return rescan.folderId == folder.id end
     if rescan.action ~= "folder.rescan-all" then return false end
     if Model.folderScanning(folder) then return true end
-    for _, other in snapshot.folders or {} do
-        if Model.folderScanning(other) then return false end
+    -- Remembered per snapshot: every row asks, and each answer reads all folders.
+    if scanned ~= snapshot.folders then
+        scanned, anyScanning = snapshot.folders, false
+        for _, other in snapshot.folders or {} do
+            if Model.folderScanning(other) then anyScanning = true; break end
+        end
     end
-    return true
+    return not anyScanning
 end
 
 function Model.folderStateGroup(state)
@@ -162,6 +167,10 @@ function Model.count(value)
     if value >= 1000000 then return string.format("%.1fm", value / 1000000) end
     if value >= 1000 then return string.format(value >= 10000 and "%.0fk" or "%.1fk", value / 1000) end
     return string.format("%.0f", value)
+end
+
+function Model.fileCount(value)
+    return Model.count(value) .. (value == 1 and " file" or " files")
 end
 
 function Model.pathLabel(path)
@@ -338,8 +347,8 @@ function Model.folderMeta(snapshot, folder, scanning)
     for _, member in folder.devices or {} do
         if member.id ~= (snapshot.identity or {}).deviceId then shared += 1 end
     end
-    if shared == 0 then return Model.count(status.globalFiles) .. " files · local only" end
-    return Model.count(status.globalFiles) .. " files · " .. Model.bytes(status.globalBytes)
+    if shared == 0 then return Model.fileCount(status.globalFiles) .. " · local only" end
+    return Model.fileCount(status.globalFiles) .. " · " .. Model.bytes(status.globalBytes)
 end
 
 function Model.folderGroupRole(group)

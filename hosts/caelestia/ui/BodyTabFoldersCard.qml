@@ -105,7 +105,7 @@ SharedWidgetCard {
         implicitWidth: root.sideWidth
         busyCaption: paused ? "Forgetting..." : "Rescanning..."
         busy: root.controller.rescanning(root.folder)
-        help: !root.controller.fresh ? "Refresh current status before changing this folder" : paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
+        help: paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
         disabled: !root.folder || !root.controller.fresh || root.controller.busy
         onClicked: {
             if (!paused)
@@ -113,8 +113,10 @@ SharedWidgetCard {
             else
                 root.controller.confirm("folder.forget", {
                     folderId: root.folder.id
-                }, Model.folderPrompt("Forget", Model.label(root.folder), root.folder.id), "This removes only its Syncthing configuration. The directory and data files will not be deleted. " + (root.folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "") + "Rejoining the same remote folder requires this exact Folder ID.", {
-                    styled: true
+                }, {
+                    name: Model.label(root.folder),
+                    id: root.folder.id,
+                    marker: root.folder.markerName
                 });
         }
     }

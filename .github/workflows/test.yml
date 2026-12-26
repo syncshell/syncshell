@@ -66,7 +66,7 @@ jobs:
         run: node --test tests/device-sharing.test.mjs
       - name: Portable adapter contracts and Caelestia package
         run: |
-          node --test tests/adapter-contract.test.mjs tests/shell-texts.test.mjs tests/service-switch.test.mjs tests/caelestia-*.test.mjs
+          node --test tests/adapter-contract.test.mjs tests/shell-texts.test.mjs tests/service-switch.test.mjs tests/package-lists.test.mjs tests/caelestia-*.test.mjs
           bash integrations/caelestia/assemble.sh "$RUNNER_TEMP/caelestia-one"
           bash integrations/caelestia/assemble.sh "$RUNNER_TEMP/caelestia-two"
           diff -qr "$RUNNER_TEMP/caelestia-one" "$RUNNER_TEMP/caelestia-two"

@@ -137,7 +137,7 @@ Column {
         color: root.controller.managedStop || (root.syncthing && ["core-starting", "starting"].indexOf(root.syncthing.phase) >= 0) ? Qt.darker(root.foreground, 1.4) : root.warning
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
     }
 
     Text {
@@ -148,7 +148,7 @@ Column {
         color: root.urgent
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
     }
 
     Text {
@@ -160,7 +160,7 @@ Column {
         color: root.success
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
 
         Behavior on opacity {
             NumberAnimation {
@@ -188,7 +188,7 @@ Column {
         }
         SharedWidgetInfoPair {
             label: "Tracked"
-            value: root.connected ? root.controller.formatCount(root.controller.trackedFiles) + " files · " + root.controller.formatBytes(root.controller.trackedBytes) : "—"
+            value: root.connected ? root.controller.fileCount(root.controller.trackedFiles) + " · " + root.controller.formatBytes(root.controller.trackedBytes) : "—"
             foreground: root.foreground
             fontFamily: root.fontFamily
         }

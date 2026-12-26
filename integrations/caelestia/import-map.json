@@ -28,6 +28,7 @@
     "QtQuick.Layouts": "QtQuick.Layouts",
     "qs.components": "qs.components",
     "qs.components.controls": "qs.components.controls",
+    "qs.components.effects": "qs.components.effects",
     "\".\"": "syncshell.syncshell.hosts.caelestia.ui",
     "\"../models/PanelModel.js\"": "\"../models/PanelModel.js\"",
     "QtQuick.Controls": "QtQuick.Controls",

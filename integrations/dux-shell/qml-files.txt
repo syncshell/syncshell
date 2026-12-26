@@ -45,3 +45,4 @@ hosts/dux-shell/ui/SharedWidgetToolTip.qml
 hosts/dux-shell/ui/SharedWidgetToolbar.qml
 hosts/dux-shell/ui/SyncshellPanelPopup.qml
 hosts/dux-shell/ui/UiConstants.js
+hosts/dux-shell/ui/SharedWidgetChoice.qml

@@ -6,8 +6,54 @@ var overviewPopout = "syncshell-overview";
 function escapeStyled(value) {
     return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-function folderPrompt(verb, label, id) {
-    return verb + " folder: <b>" + escapeStyled(label) + "</b> (folder ID: " + escapeStyled(id) + ")?";
+// The questions in the words of all hosts: the button names the action. The
+// question is styled text; a device without a name goes by its short ID.
+function question(action, about) {
+    var name = "<b>" + escapeStyled(about.name || String(about.id || "").split("-")[0]) + "</b>";
+    var folderId = "Folder ID: " + about.id;
+    switch (action) {
+    case "folder.dismiss-pending":
+        return { title: "Reject folder request for " + name + " (by " + escapeStyled(about.by) + ")?",
+            detail: "The folder is not added, and this device will not offer it again.",
+            confirm: "Reject request", cancel: "Keep request" };
+    case "device.dismiss-pending":
+        return { title: "Dismiss pending request from " + name + "?",
+            detail: "It can reappear if the device connects again.",
+            confirm: "Dismiss request", cancel: "Keep request" };
+    case "device.remove":
+        return { title: "Remove " + name + " from this device?",
+            detail: "Folder sharing with it will be removed locally. Local folders and files remain.\n"
+                + "The other device is unchanged.",
+            confirm: "Remove device", cancel: "Cancel" };
+    case "folder.pause":
+        return { title: "Unlink the folder " + name + "?",
+            detail: "Syncthing will pause synchronization. Its configuration and local files remain.\n" + folderId,
+            confirm: "Unlink", cancel: "Cancel" };
+    case "folder.resume":
+        return { title: "Link the folder " + name + "?",
+            detail: "Syncthing will resume synchronization for this folder.\n" + folderId,
+            confirm: "Link", cancel: "Cancel" };
+    case "folder.forget":
+        return { title: "Forget the folder " + name + "?",
+            detail: "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
+                + (about.marker === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "")
+                + "Rejoining the same remote folder requires this exact " + folderId,
+            confirm: "Forget", cancel: "Cancel" };
+    case "folder.add-existing":
+        return { title: "Create directory?", detail: "Create " + about.path + " and add the folder?",
+            confirm: "Create and add", cancel: "Cancel" };
+    case "lifecycle.enable":
+        return { title: "Enable autostart?", detail: "Syncthing starts when you log in.",
+            confirm: "Enable", cancel: "Cancel" };
+    case "lifecycle.disable":
+        return { title: "Disable autostart?", detail: "Syncthing no longer starts when you log in.",
+            confirm: "Disable", cancel: "Cancel" };
+    case "webui.remove-profile":
+        return { title: "Restore the default Web UI?",
+            detail: "Syncthing returns to its default Web UI and the Web UI themes Syncshell added are removed. "
+                + "Folders and files stay as they are.",
+            confirm: "Restore", cancel: "Cancel" };
+    }
 }
 
 function pathLabel(path) {
@@ -65,15 +111,17 @@ function options(rows, search, filters, sort, fresh, presentation) {
             || a.id.localeCompare(b.id);
     }).map(row => {
         var state = filters === null ? deviceStatus(row, fresh) : presentation ? presentation(row) : folderStatus(row, fresh);
+        // The detail is only searched, not shown.
         return { value: row.id, label: label(row), detail: (row.path || row.address || "") + " · " + row.id,
-            status: state, help: filters === null ? state : stateHelp(state), group: filters === null ? "" : folderState(row, fresh) };
+            status: state, role: filters === null ? deviceStateRole(state) : folderStateRole(state),
+            help: filters === null ? deviceStateHelp(state) : stateHelp(state), group: filters === null ? "" : folderState(row, fresh) };
     });
 }
 function selectedId(rows, id) {
     return byId(rows, id) ? id : rows.length ? rows[0].id : "";
 }
 function initialView() {
-    return { tab: "folders", anchorCenter: 0, folderId: "", deviceId: "", search: "", filters: ["active", "errors", "paused", "ready", "unknown"],
+    return { tab: "folders", anchorCenter: 0, folderId: "", deviceId: "", filters: ["active", "errors", "paused", "ready", "unknown"],
         sort: "name", more: false, form: "", draft: {}, confirmation: null,
         settingsDraft: null };
 }
@@ -106,7 +154,9 @@ function formatCount(value) {
     if (count >= 1000) return (count / 1000).toFixed(count >= 10000 ? 0 : 1) + "k";
     return String(Math.round(count));
 }
+function fileCount(value) { return formatCount(value) + (Number(value) === 1 ? " file" : " files"); }
 function plural(count, noun) { return count + " " + noun + (count === 1 ? "" : "s"); }
+function defaultView(view) { return view.sort === "name" && initialView().filters.every(group => view.filters.includes(group)); }
 function toggle(ids, id) { return ids.includes(id) ? ids.filter(x => x !== id) : ids.concat([id]); }
 
 
@@ -122,9 +172,11 @@ function remoteShareDescription(state) {
 // One page at a time, main panel or form, as Caelestia's own popouts switch
 // pages; the host anchors its center and morphs to its height.
 function geometry(width, height, availableWidth, availableHeight, center, padding) {
-    var maxHeight = Math.max(1, availableHeight - padding * 2);
+    var maxHeight = Math.max(1, Math.floor(availableHeight - padding * 2));
     var h = Math.min(height, maxHeight);
-    var top = Math.max(0, Math.min(center - h / 2, maxHeight - h));
+    // On a whole pixel: between two, the font rounds some rows up and others
+    // down, and their signs sit a pixel off in their buttons.
+    var top = Math.max(0, Math.min(Math.round(center - h / 2), Math.floor(maxHeight - h)));
     return { width: Math.min(availableWidth - padding * 2, width), height: h, center: top + h / 2 };
 }
 function fileUrl(path) { return "file://" + String(path).split("/").map(encodeURIComponent).join("/"); }
@@ -165,6 +217,11 @@ function folderStateRole(state) {
 
 function deviceStateRole(state) {
     return state === "CONNECTED" ? "success" : state === "PAUSED" ? "warning" : "muted";
+}
+
+function deviceStateHelp(state) {
+    return state === "CONNECTED" ? "CONNECTED · Available" : state === "PAUSED" ? "PAUSED · Connections disabled"
+        : state === "UNKNOWN" ? stateHelp(state) : state;
 }
 
 // Omarchy's activity colours: info while syncing, error removing, success upload.
@@ -208,7 +265,7 @@ function folderMeta(folder, fresh, localDeviceId, rescanning) {
     var s = folder.status || {};
     var pathName = String(folder.path || "").replace(/\/+$/, "").split("/").pop();
     var suffix = folder.label && folder.label !== pathName ? " · " + folder.label : "";
-    if (!fresh) return "Last reported: " + formatCount(s.globalFiles) + " files · " + bytes(s.globalBytes) + suffix;
+    if (!fresh) return "Last reported: " + fileCount(s.globalFiles) + " · " + bytes(s.globalBytes) + suffix;
     if (s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error")
         return (s.error || (s.errors || [])[0]?.error || "Folder needs attention") + suffix;
     if (folder.paused) return "Syncing paused" + suffix;
@@ -217,7 +274,7 @@ function folderMeta(folder, fresh, localDeviceId, rescanning) {
         return formatCount(s.needTotalItems) + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining"
             + (s.needBytes > 0 ? " · " + bytes(s.needBytes) : "") + suffix;
     var localOnly = !(folder.devices || []).some(d => d.id && d.id !== localDeviceId);
-    return formatCount(s.globalFiles) + " files · " + (localOnly ? "local only" : bytes(s.globalBytes));
+    return fileCount(s.globalFiles) + " · " + (localOnly ? "local only" : bytes(s.globalBytes));
 }
 function folderActivity(folder, fresh, activity) {
     return folder && fresh && activity && activity.folderId === folder.id && activity.detail

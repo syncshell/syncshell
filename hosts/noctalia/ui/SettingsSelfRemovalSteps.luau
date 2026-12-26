@@ -14,10 +14,10 @@ function Removal.render(controller)
         table.insert(children, Caption.label("1. Syncthing is not running, so its Web UI is left as it is. You can still remove the plugin."))
     else
         table.insert(children, Caption.label("1. Remove Noctalia's Web UI profiles. If one is selected, Syncthing returns to its default Web UI; any other theme stays. Synchronized files and other adapters' profiles remain."))
-        table.insert(children, TextButton.render("Remove Noctalia profiles", function()
-            controller:confirm("Remove only Syncshell Noctalia's Web UI profiles? If one is selected, Syncthing returns to its default Web UI. Your synchronized files remain unchanged.",
+        table.insert(children, TextButton.render("Restore Syncthing's default Web UI", function()
+            controller:confirm("Restore the default Web UI?\n\nSyncthing returns to its default Web UI and the Web UI themes Syncshell added are removed. Folders and files stay as they are.",
                 "webui.remove-profile", {})
-        end, not controller:busy() and controller.status.ready, "destructive", "cleanup-profiles"))
+        end, not controller:busy() and controller.status.ready, "default", "cleanup-profiles"))
         if controller.view.profilesRemoved then
             table.insert(children, Caption.label("Profile cleanup completed.", Palette.roles.success))
         end

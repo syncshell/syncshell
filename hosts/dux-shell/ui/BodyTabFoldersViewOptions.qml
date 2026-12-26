@@ -1,59 +1,81 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Common
-import qs.DCommon.Widgets
 
+// Omarchy's view options, over the open list: checkboxes for what is shown,
+// radio buttons for the one order.
 ColumnLayout {
     id: root
     required property var controller
-    // Buttons like the sort row below: DToggle's labels fell outside this list.
+    readonly property bool all: controller.groups.length === 5
+    spacing: Theme.spacingXS
+
+    component Rule: Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: Theme.outlineWidth
+        color: Theme.outlineVariant
+    }
+    component Section: SharedWidgetCaption {
+        Layout.leftMargin: Theme.spacingS
+        font.weight: Font.Medium
+    }
+
+    Section {
+        text: "View options"
+    }
     GridLayout {
-        columns: 3
         Layout.fillWidth: true
-        SharedWidgetTextButton {
+        columns: 2
+        uniformCellWidths: true
+        columnSpacing: 0
+        rowSpacing: 0
+        SharedWidgetChoice {
             Layout.fillWidth: true
-            text: root.controller.groups.length > 0 && root.controller.groups.length < 5 ? "All (mixed)" : "All"
-            checked: root.controller.groups.length === 5
-            onClicked: root.controller.groups = checked ? [] : ["ready", "active", "errors", "paused", "unknown"]
+            text: "All"
+            help: "Show every folder"
+            checked: root.all
+            mixed: !root.all && root.controller.groups.length > 0
+            onActivated: root.controller.groups = root.all ? [] : ["ready", "active", "errors", "paused", "unknown"]
         }
         Repeater {
-            model: ["ready", "active", "errors", "paused", "unknown"]
-            SharedWidgetTextButton {
-                required property string modelData
-                Layout.fillWidth: true
-                text: modelData.charAt(0).toUpperCase() + modelData.slice(1)
-                checked: root.controller.groups.indexOf(modelData) >= 0
-                onClicked: root.controller.toggleGroup(modelData)
-            }
-        }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        Repeater {
-            model: [
-                {
-                    value: "name",
-                    label: "Name"
-                },
-                {
-                    value: "active",
-                    label: "Active first"
-                },
-                {
-                    value: "errors",
-                    label: "Errors first"
-                }
-            ]
-            SharedWidgetTextButton {
+            model: [["ready", "Ready", "Synced or newly linked"], ["active", "Active", "Currently syncing or scanning"], ["errors", "Errors", "Needs attention"], ["paused", "Paused", "Syncing is paused"], ["unknown", "Unknown", "Current status is unavailable"]]
+            SharedWidgetChoice {
                 required property var modelData
-                text: modelData.label
-                checked: root.controller.sort === modelData.value
-                onClicked: root.controller.sort = modelData.value
+                Layout.fillWidth: true
+                text: modelData[1]
+                help: modelData[2]
+                checked: root.controller.groups.indexOf(modelData[0]) >= 0
+                onActivated: root.controller.toggleGroup(modelData[0])
             }
         }
     }
+    Rule {}
+    Section {
+        text: "Sort"
+    }
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 0
+        Repeater {
+            model: [["name", "Name A-Z", "Sort folder names alphabetically"], ["active", "Active first", "Put syncing and scanning folders first"], ["errors", "Errors first", "Put folders needing attention first"]]
+            SharedWidgetChoice {
+                required property var modelData
+                Layout.fillWidth: true
+                radio: true
+                text: modelData[1]
+                help: modelData[2]
+                checked: root.controller.sort === modelData[0]
+                onActivated: root.controller.sort = modelData[0]
+            }
+        }
+    }
+    Rule {}
     SharedWidgetTextButton {
-        text: "Reset filters"
+        Layout.alignment: Qt.AlignRight
+        controlHeight: 24
+        fontSize: Theme.fontSizeSmall
+        text: "Reset defaults"
+        help: "Show all folders\nand sort by name"
         onClicked: root.controller.resetFilters()
     }
 }

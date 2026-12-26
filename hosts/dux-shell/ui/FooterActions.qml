@@ -43,7 +43,6 @@ ColumnLayout {
         SharedWidgetTextButton {
             text: "Web UI"
             iconName: "open_in_new"
-            help: "Open the Syncthing Web UI"
             enabled: !!root.controller.service && root.controller.service.online && !root.controller.busy
             onClicked: root.controller.service.openWebUi()
         }
@@ -68,9 +67,9 @@ ColumnLayout {
             text: "Rescan all folders"
             busyText: "Rescanning..."
             iconName: "refresh"
-            busy: !!root.controller.service && root.controller.service.busy && root.controller.service._actionName === "folder.rescan-all"
+            busy: !!root.controller.service && root.controller.service.rescanAllShown
             enabled: root.controller.fresh && !root.controller.busy && root.controller.service.folders.some(f => !f.paused)
-            help: !root.controller.fresh ? "Refresh current status before rescanning" : "Rescan all folders for local changes."
+            help: "Rescan all folders for local changes."
             onClicked: root.controller.service.rescanAllFolders()
         }
         SharedWidgetTextButton {
@@ -80,14 +79,13 @@ ColumnLayout {
             busyText: "Rechecking Syncthing"
             iconName: "monitor_heart"
             help: "Request latest Syncthing state.\nActive folders with current errors\nrescanned and errors rechecked."
-            busy: !!root.controller.service && (root.controller.service.refreshing || root.controller.service.busy && root.controller.service._actionName === "folder.recheck-errors")
+            busy: !!root.controller.service && root.controller.service.refreshShown
             enabled: !!root.controller.service && root.controller.service.online && !root.controller.busy
-            // Omarchy rechecks folder errors instead of a plain refresh when any exist.
-            onClicked: root.controller.service.folderProblemCount > 0 ? root.controller.service.recheckErrors() : root.controller.service.refresh()
+            onClicked: root.controller.service.refreshByHand()
         }
         SharedWidgetIconButton {
             iconName: "settings"
-            help: "Syncshell settings"
+            help: "Settings"
             onClicked: root.openSettings()
         }
     }

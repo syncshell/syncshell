@@ -40,6 +40,7 @@ hosts/caelestia/ui/SharedWidgetTextButton.qml
 hosts/caelestia/ui/SharedWidgetToolTip.qml
 hosts/caelestia/ui/SharedWidgetToolbar.qml
 hosts/caelestia/ui/SyncshellPanelPopup.qml
+hosts/caelestia/ui/SharedWidgetChoice.qml
 shared/AdapterService.qml
 shared/CoreProcess.qml
 shared/RescanTracker.qml

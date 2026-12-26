@@ -32,7 +32,7 @@ ColumnLayout {
             onClicked: root.controller.begin("add-device", {}, this)
         }
         SharedWidgetIconButton {
-            iconName: "folder_shared"
+            iconName: "folder_copy"
             help: "View folder shared\nwith selected device"
             enabled: !!root.controller.device && root.controller.fresh && !root.controller.busy
             onClicked: root.controller.begin("device-folders", root.controller.device, this)
@@ -56,18 +56,14 @@ ColumnLayout {
         options: root.pendingRows.map(device => ({
                     value: device.id,
                     label: device.name || device.id,
+                    trailing: String(device.id || "").split("-")[0],
                     description: [device.address, device.id].filter(Boolean).join(" · ")
                 }))
         enabled: root.controller.fresh && !root.controller.busy
-        acceptHelp: "Accept remote device connection"
+        acceptHelp: "Accept remote device request"
         rejectHelp: "Dismiss incoming device request"
         parentPopout: root.parentPopout
         onAccepted: (device, source) => root.controller.begin("accept-device", device, source)
         onRejected: (device, source) => root.controller.requestConfirmation("device.dismiss-pending", device, source)
-    }
-    // Spare tab height goes below everything, so both tabs keep one panel
-    // height while the card stays as compact as Omarchy's.
-    Item {
-        Layout.fillHeight: true
     }
 }

@@ -70,7 +70,8 @@ ColumnLayout {
         options: root.offers.map(offer => ({
                     value: offer.folderId + "\n" + offer.deviceId,
                     label: offer.label,
-                    description: "from " + root.controller.service.deviceName(offer.deviceId) + (offer.label === offer.folderId ? "" : " · " + offer.folderId)
+                    trailing: "(by " + root.controller.service.deviceName(offer.deviceId) + ")",
+                    description: offer.folderId
                 }))
         enabled: root.controller.fresh && !root.controller.busy
         acceptHelp: selected && selected.encrypted ? "Open Web UI to set up this encrypted share" : "Accept folder request"
@@ -81,11 +82,5 @@ ColumnLayout {
         onRejected: (offer, source) => root.controller.requestConfirmation("folder.dismiss-pending", Object.assign({
                     deviceName: root.controller.service.deviceName(offer.deviceId)
                 }, offer), source)
-    }
-    // Spare tab height goes below everything, so both tabs keep one panel
-    // height while the card stays as compact as Omarchy's.
-    Item {
-        visible: !root.empty
-        Layout.fillHeight: true
     }
 }

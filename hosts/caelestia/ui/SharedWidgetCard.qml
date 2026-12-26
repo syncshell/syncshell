@@ -8,8 +8,8 @@ import qs.services
 import "."
 
 // Omarchy's outlined card, one template for folders and devices, as in Dux:
-// the head (name button, ID copy, state chip), spare height, then three detail
-// rows beside one action. Cards fill in only the content.
+// the head (name button, ID copy, state chip), then three detail rows beside one
+// action. Cards fill in only the content.
 StyledRect {
     id: root
     property string icon: ""
@@ -40,7 +40,8 @@ StyledRect {
         id: content
         anchors.fill: parent
         anchors.margins: Tokens.padding.large
-        spacing: Tokens.spacing.small
+        // Omarchy's 6 between the head and the details.
+        spacing: Math.round(Tokens.spacing.small * 0.75)
         RowLayout {
             Layout.fillWidth: true
             spacing: Tokens.spacing.extraSmall
@@ -75,10 +76,6 @@ StyledRect {
                 colour: root.stateColour
                 help: root.stateHelp
             }
-        }
-        // Spare height from the taller tab stays inside the card.
-        Item {
-            Layout.fillHeight: true
         }
         RowLayout {
             Layout.fillWidth: true
