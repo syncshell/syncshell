@@ -5,6 +5,7 @@ WToolbarIconButton {
     id: root
     property color contentColor: Looks.colors.fg
     property bool destructive: false
+    property int symbolSize: 0
     property string label: ""
     property bool busy: false
     property string accessibleLabel: label
@@ -36,7 +37,7 @@ WToolbarIconButton {
             icon: root.icon.name
             // Waffle's set has no folder, and only a picture gallery to copy.
             source: icon === "folders" || icon === "copy" ? Qt.resolvedUrl(`${icon}.svg`) : `${Looks.iconsPath}/${icon}.svg`
-            implicitSize: 18
+            implicitSize: root.symbolSize || 18
             color: root.fgColor
         }
     }

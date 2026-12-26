@@ -24,6 +24,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   the closed one and in Omarchy
 - show the hover text of a request in the Folders tab of the Caelestia panel also
   while a device request waits in the other tab
+- make the copy sign in the cards of Caelestia and Illogical Impulse as large as the
+  sign before the name, as in the other shells
 - say "Syncing paused" for a paused folder in the Dux Shell, Caelestia and
   Illogical Impulse panels also while Syncthing is stopped, instead of "0 files",
   and keep the number of folders on Caelestia's tab then

@@ -58,6 +58,8 @@ Rectangle {
             }
             SharedWidgetIdCopyButton {
                 id: copy
+                // As the one before the name.
+                symbolSize: 16
                 style: root.style
                 controller: root.controller
                 value: root.idValue

@@ -6,6 +6,7 @@ IconToolbarButton {
     id: root
     property color contentColor: Appearance.colors.colOnLayer0
     property bool destructive: false
+    property int symbolSize: 0
     property string label: ""
     property bool busy: false
     property string accessibleLabel: label
@@ -36,6 +37,23 @@ IconToolbarButton {
         target: root.contentItem
         property: "anchors.horizontalCenterOffset"
         value: root.actionIcon === "share" ? 1 : 0
+    }
+    Binding {
+        target: root.contentItem
+        property: "iconSize"
+        value: root.symbolSize
+        when: root.symbolSize > 0
+    }
+    // A smaller glyph keeps the room of the usual one for the pointer.
+    Binding on implicitHeight {
+        when: root.symbolSize > 0
+        value: Math.max(root.implicitBackgroundHeight + root.topInset + root.bottomInset, room.implicitHeight + root.topPadding + root.bottomPadding)
+    }
+    MaterialSymbol {
+        id: room
+        visible: false
+        iconSize: 22
+        text: root.text
     }
     colText: contentColor
     toggled: selected

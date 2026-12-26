@@ -630,3 +630,9 @@ test("the link to More looks like the error beside it, and a second click closes
   assert.match(caelestia, /statusColour\(Colours\.palette, "error"\)\s+font: Tokens\.font\.label\.medium/);
   assert.match(read("hosts/noctalia/ui/BodyTabFoldersCard.luau"), /v\.more = folder\.id, not v\.more[^]*Caption\.hint\('\(see "More" below\)', "error"\)/);
 });
+
+test("the copy sign in a card is set like the sign before the name", () => {
+  assert.match(read("hosts/caelestia/ui/SharedWidgetCard.qml"), /id: copyButton[^}]*font: nameButton\.font/);
+  const [, before] = read("hosts/illogical-impulse/ui/ii/NativeButton.qml").match(/name: root\.leadingSymbol\s+size: (\d+)/);
+  assert.match(read("hosts/illogical-impulse/ui/SharedWidgetCard.qml"), new RegExp(`id: copy\\n[^}]*symbolSize: ${before}\\b`));
+});

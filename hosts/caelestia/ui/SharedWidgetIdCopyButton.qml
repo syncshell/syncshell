@@ -28,7 +28,19 @@ IconTextButton {
     label.visible: !iconOnly
     text: copied ? "Copied" : caption
     // Reserve the wider caption so feedback never resizes the row.
-    implicitWidth: iconOnly ? iconLabel.implicitWidth + horizontalPadding * 2 : Math.max(captionMetrics.advanceWidth, copiedMetrics.advanceWidth) + iconLabel.implicitWidth + spacing + horizontalPadding * 2
+    implicitWidth: iconOnly ? room.implicitWidth + horizontalPadding * 2 : Math.max(captionMetrics.advanceWidth, copiedMetrics.advanceWidth) + iconLabel.implicitWidth + spacing + horizontalPadding * 2
+    implicitHeight: (iconOnly ? room : iconLabel.parent).implicitHeight + verticalPadding * 2
+    // A smaller glyph keeps the room of the usual one for the pointer.
+    MaterialIcon {
+        id: room
+        visible: false
+        text: "content_copy"
+        fontStyle: {
+            const usual = Qt.font(Tokens.font.body.medium);
+            usual.pointSize = Math.round(usual.pointSize * 1.2);
+            return usual;
+        }
+    }
     disabled: !value
     enabled: !disabled
     activeFocusOnTab: enabled

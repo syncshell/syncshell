@@ -59,6 +59,8 @@ StyledRect {
                 visible: root.idValue !== ""
                 value: root.idValue
                 caption: ""
+                // Its glyph is set like the one before the name.
+                font: nameButton.font
                 help: root.idHelp
                 onCopySucceeded: root.idCopied()
             }
