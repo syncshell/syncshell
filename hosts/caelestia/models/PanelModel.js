@@ -282,7 +282,8 @@ function folderMeta(folder, fresh, localDeviceId, rescanning) {
     var s = folder.status || {};
     var pathName = String(folder.path || "").replace(/\/+$/, "").split("/").pop();
     var suffix = folder.label && folder.label !== pathName ? " · " + folder.label : "";
-    if (!fresh) return "Last reported: " + fileCount(s.globalFiles) + " · " + bytes(s.globalBytes) + suffix;
+    // Syncthing reports 0 files for a paused folder, which would look like a loss.
+    if (!fresh && !folder.paused) return "Last reported: " + fileCount(s.globalFiles) + " · " + bytes(s.globalBytes) + suffix;
     if (s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error")
         return (s.error || (s.errors || [])[0]?.error || "Folder needs attention") + suffix;
     if (folder.paused) return "Syncing paused" + suffix;

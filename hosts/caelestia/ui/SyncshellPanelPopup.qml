@@ -180,7 +180,7 @@ FocusScope {
                 RowLayout {
                     SharedWidgetTextButton {
                         id: folderTab
-                        caption: "Folders (" + root.controller.service.folderCount + ")"
+                        caption: "Folders (" + root.controller.service.folders.length + ")"
                         isToggle: true
                         type: TextButton.Tonal
                         checked: root.controller.view.tab === "folders"

@@ -53,3 +53,19 @@ test("one share is not called shares", () => {
   assert.equal(text(["a"]), "Removed 1 share from phone; files were kept");
   assert.equal(text(["a", "b"]), "Removed 2 shares from phone; files were kept");
 });
+
+test("a paused folder never names a size, also while Syncthing is stopped", () => {
+  const status = { state: "idle", globalFiles: 0, globalBytes: 0 };
+  for (const host of ["dux-shell", "caelestia", "illogical-impulse"]) {
+    const meta = (extra, fresh) => models[host].folderMeta({ id: "p", path: "/p", devices: [], status, ...extra }, fresh, "local", false);
+    for (const fresh of [true, false]) {
+      assert.equal(meta({ paused: true }, fresh), "Syncing paused", host);
+      // As on Omarchy, an error comes first.
+      assert.equal(meta({ paused: true, status: { ...status, error: "marker missing" } }, fresh), "marker missing", host);
+    }
+    assert.match(meta({}, false), /^Last reported: /, host);
+  }
+  // The number on the tab is that of the list below it, also while stopped.
+  const tab = readFileSync(new URL("../hosts/caelestia/ui/SyncshellPanelPopup.qml", import.meta.url), "utf8");
+  assert.match(tab, /"Folders \(" \+ root\.controller\.service\.folders\.length \+ "\)"/);
+});
