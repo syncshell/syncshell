@@ -41,8 +41,8 @@ Item {
     property string help: ""
     // An option's `info` puts an info sign before its trailing text and
     // explains it on hover, as Omarchy does for a folder that is already here.
-    readonly property var chosen: multiple ? null : options.find(o => o.value === value) || null
-    readonly property string triggerHelp: help || chosen?.info || ""
+    readonly property var current: multiple ? null : options.find(o => o.value === value) || null
+    readonly property string triggerHelp: help || current?.info || ""
     property string query: ""
     readonly property var filtered: options.filter(o => Model.matchesOption(o, query))
     // An open list does not outlive its field.
@@ -105,7 +105,7 @@ Item {
             anchors.right: triggerTrailing.left
             anchors.rightMargin: Tokens.padding.extraSmall
             anchors.verticalCenter: parent.verticalCenter
-            visible: !!root.chosen?.info
+            visible: !!root.current?.info
             text: "info"
             fill: 1
             color: Model.WARNING
@@ -118,7 +118,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, trigger.width * 0.45)
             visible: text !== ""
-            text: root.chosen?.trailing || ""
+            text: root.current?.trailing || ""
             textFormat: Text.PlainText
             elide: Text.ElideRight
             font: Tokens.font.label.medium
