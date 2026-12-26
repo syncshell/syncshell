@@ -1,6 +1,6 @@
 // Luau does not run here: these keep the points that follow Omarchy in place.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = path => readFileSync(new URL(`../hosts/${path}`, import.meta.url), "utf8");
@@ -88,4 +88,20 @@ test("accepting a request for a folder that is already here asks to share it", (
   // A request that vanished before the answer changes nothing.
   assert.match(lift("acceptConfirmation"), /not Form\.offer\(self\.snapshot, confirm\.offer\)[^]*return\s+end\s+self:send\(/);
   assert.match(lift("cancel"), /confirm\.offer then self:notice\("Folder ID is already configured", "error"\)/);
+});
+
+// Luau takes a local function that comes later for a missing global.
+test("a local function is defined above its first use", () => {
+  const root = new URL("../hosts/noctalia/", import.meta.url);
+  const late = [];
+  for (const file of readdirSync(root, { recursive: true }).filter(name => name.endsWith(".luau"))) {
+    const lines = readFileSync(new URL(file, root), "utf8").split("\n");
+    lines.forEach((line, at) => {
+      const name = line.match(/^local function (\w+)/)?.[1];
+      if (name && lines.slice(0, at).some(before => !before.trim().startsWith("--")
+          && new RegExp(`(?<![\\w.:"])${name}\\s*\\(`).test(before)))
+        late.push(`${file}: ${name}`);
+    });
+  }
+  assert.deepEqual(late, []);
 });

@@ -42,6 +42,15 @@ local function control(op, extra, callback)
     return noctalia.runAsync(args, callback or function() end)
 end
 
+-- Published for the panel and sent to the desktop, as Omarchy's notices are.
+local function announce(text, kind, panelOnly)
+    if text == nil or text == "" then return end
+    status.noticeSequence = (status.noticeSequence or 0) + 1
+    status.notice = { sequence = status.noticeSequence, text = text, kind = kind }
+    if panelOnly then return end
+    if kind == "error" then noctalia.notifyError("Syncthing", text) else noctalia.notify("Syncthing", text) end
+end
+
 local function retire(message)
     epoch += 1
     if pending then
@@ -80,15 +89,6 @@ local function dispatch(intent)
         if reply.exitCode ~= 0 then retire("Request delivery is uncertain") end
     end)
     if not launched then retire("Cannot launch request forwarding") end
-end
-
--- Published for the panel and sent to the desktop, as Omarchy's notices are.
-local function announce(text, kind, panelOnly)
-    if text == nil or text == "" then return end
-    status.noticeSequence = (status.noticeSequence or 0) + 1
-    status.notice = { sequence = status.noticeSequence, text = text, kind = kind }
-    if panelOnly then return end
-    if kind == "error" then noctalia.notifyError("Syncthing", text) else noctalia.notify("Syncthing", text) end
 end
 
 -- A rescan stays busy until Syncthing reports its folders idle again.
