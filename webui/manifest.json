@@ -1,7 +1,7 @@
 {
   "name": "syncshell-webui",
-  "version": "0.1.4",
-  "source": "13a08507509e0577c81c8d561a08d30e8df59b90",
+  "version": "0.1.8",
+  "source": "daf42eab558c8f361090aa49238889824536d293",
   "testedSyncthing": [
     "2.1.3"
   ],
