@@ -72,7 +72,8 @@ QtObject {
     property string _refreshRequest: ""
     property string _actionRequest: ""
     signal desiredStateChosen(string value)
-    property bool _serviceToggleQueued: false
+    property string _queuedToggle: ""
+    readonly property bool serviceToggling: _actionName.indexOf("lifecycle.") === 0 || _queuedToggle !== ""
     property string _actionName: ""
     property string _actionTargetId: ""
     // systemd reports the start before Syncthing answers: said once connected.
@@ -322,24 +323,25 @@ QtObject {
 
     // Runs after the core has answered: a scan left running need not end first.
     function queueServiceToggle() {
-        if (!busy || lifecycleRunning() || !canControlService)
+        if (!busy && !refreshing || lifecycleRunning() || !canControlService)
             return false;
-        _serviceToggleQueued = true;
+        if (!_queuedToggle)
+            _queuedToggle = lifecycle.active === true ? "lifecycle.stop" : "lifecycle.start";
         releaseRunningScan();
         return true;
     }
 
     function releaseRunningScan() {
-        if (_serviceToggleQueued && rescanTracker.runningFolderIds.length > 0)
+        if (_queuedToggle && rescanTracker.runningFolderIds.length > 0)
             finishAction(true, null, null);
     }
 
     function runQueuedToggle() {
-        if (!_serviceToggleQueued || busy)
+        if (!_queuedToggle || busy || refreshing)
             return;
-        _serviceToggleQueued = false;
-        var active = lifecycle.active === true;
-        runAction(active ? "lifecycle.stop" : "lifecycle.start", {}, active ? "Syncthing stopped" : "Syncthing started", "");
+        var action = _queuedToggle;
+        _queuedToggle = "";
+        runAction(action, {}, action === "lifecycle.stop" ? "Syncthing stopped" : "Syncthing started", "");
     }
 
     function clearAction() {
@@ -567,7 +569,10 @@ QtObject {
     onDesiredServiceStateChanged: configureCore()
     onFoldersChanged: rescanTracker.reconcile(scanningFolderIds())
     onStateChanged: rememberIdentity(state)
-    onRefreshingChanged: finishShownRefresh()
+    onRefreshingChanged: {
+        finishShownRefresh();
+        runQueuedToggle();
+    }
     on_ActionNameChanged: finishShownRefresh()
     onPhaseChanged: if (phase === "error" || phase.indexOf("core-") === 0)
         _startedNotice = ""

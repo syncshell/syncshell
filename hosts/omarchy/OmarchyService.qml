@@ -63,6 +63,7 @@ QtObject {
     readonly property bool serviceAvailable: !syncthingMissing && lifecyclePresentation.available
     readonly property bool serviceActive: lifecycle.active === true
     property bool serviceActionRunning: false
+    property bool stopRequested: false
     readonly property bool canControlService: !syncthingMissing && core.protocolReady && lifecyclePresentation.controllable
     property string controlError: ""
     readonly property string configuredServiceState: settings.serviceState
@@ -331,6 +332,11 @@ QtObject {
         folderMutationNotice = "";
         rescanTracker.reset();
         var id = core.action(action, args || ({}), function (ok, data, error) {
+            // The stop that follows cuts this scan short: no failure.
+            if (root.stopRequested && root.isRescanAction(contractAction) && (!ok || data && data.state === "running")) {
+                root.clearFolderAction();
+                return;
+            }
             if (!ok) {
                 if (action === "folder.add-existing" && error && error.code === "path_missing" && !args.createDirectory) {
                     root.clearFolderAction();
@@ -564,15 +570,20 @@ QtObject {
         if (!canControlService || serviceActionRunning)
             return false;
         serviceActionRunning = true;
+        stopRequested = action === "stop";
+        if (stopRequested && rescanTracker.runningFolderIds.length > 0)
+            clearFolderAction();
         controlError = "";
         var id = core.action("lifecycle." + action, {}, function (ok, data, error) {
             root.serviceActionRunning = false;
+            root.stopRequested = false;
             if (!ok)
                 root.controlError = root.actionError(error, "Could not update the Syncthing service");
         });
         if (id)
             return true;
         serviceActionRunning = false;
+        stopRequested = false;
         controlError = "Native core is not ready";
         return false;
     }

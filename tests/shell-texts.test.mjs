@@ -332,9 +332,9 @@ for (const host of ["dux-shell", "caelestia", "illogical-impulse"]) controls[hos
   const controller = read(`hosts/${host}/controllers/PanelController.qml`);
   const lift = name => one(controller, new RegExp(`^    function ${name}\\([^]*?^    }`, "m"));
   // Illogical's popup asks for the right to switch, the others' controller does.
-  const key = host !== "illogical-impulse" ? "requestServiceKey()" : "var controller = { requestServiceKey };\n"
+  const key = host !== "illogical-impulse" ? "requestServiceToggle()" : "var controller = { requestServiceToggle };\n"
     + one(read(`hosts/${host}/ui/SyncshellPanelPopup.qml`), /if \(event\.key === Qt\.Key_P .+/);
-  run(lift("requestServiceToggle") + lift("requestServiceKey") + key, { service: own, busy: false, form: "", confirmation: null,
+  run(lift("requestServiceToggle") + key, { service: own, busy: false, acceptingResults: true, submitting: false, form: "", confirmation: null,
     submittedAction: "", view: {}, send: own.send, event: { key: 1 }, Qt: { Key_P: 1 }, host: { service: own } });
   return [(model.statusVariant ?? model.iconVariant)(own), shown, started.length];
 };

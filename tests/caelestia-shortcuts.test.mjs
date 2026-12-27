@@ -10,7 +10,7 @@ test("p requests the service toggle on either tab, even with no selection", () =
     for (const selected of [null, { id: "retained", paused: false }]) {
       let toggles = 0;
       const controller = { tab, view: { tab }, folder: selected, device: selected,
-        requestServiceKey() { toggles++; } };
+        requestServiceToggle() { toggles++; } };
       const root = { Window: { window: { activeFocusItem: null } } };
       const context = vm.createContext({ Qt, controller, root, hasForm: false });
       const run = vm.runInContext(handler, context);

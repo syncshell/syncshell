@@ -31,6 +31,11 @@ TestCase {
         property string _actionName: ""
         property string _actionTargetId: ""
         property var scanningIds: []
+        property int queuedToggles: 0
+        function queueServiceToggle() {
+            queuedToggles++;
+            return true;
+        }
         function scanning(id) {
             return scanningIds.includes(id);
         }
@@ -285,12 +290,14 @@ TestCase {
             }
         }
     }
-    function test_unauthorized_busy_and_nested_actions_are_blocked() {
+    function test_unauthorized_and_nested_actions_are_blocked() {
         backend.canControlService = false;
         verify(!controller.requestServiceToggle(null));
         backend.canControlService = true;
+        // A running folder action only delays the switch.
         backend.busy = true;
-        verify(!controller.requestServiceToggle(null));
+        verify(controller.requestServiceToggle(null));
+        compare(backend.queuedToggles, 1);
         backend.busy = false;
         controller.begin("add-device", null, null);
         verify(!controller.requestServiceToggle(null));

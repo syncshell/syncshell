@@ -14,7 +14,7 @@ function service(overrides = {}) {
     profilePolicy: {},
     configPath: "", endpoint: "", credentialFile: "", tlsCertificate: "",
     expectedDeviceId: "", canControlService: false, canStartService: false,
-    _serviceToggleQueued: false,
+    _queuedToggle: "",
     online: true, busy: false, refreshing: false, baseUrl: "http://127.0.0.1:8384",
     homePath: "/home/test", actionError: "", actionNotice: "",
     folders: [], devices: [], pendingFolders: {}, localDeviceId: "",
@@ -225,6 +225,18 @@ test("a queued service toggle waits for the core's answer, not for a running sca
   // Nothing to wait for, or no authority: nothing is queued.
   const idle = service({ canControlService: true, busy: false, _actionName: "" });
   assert.equal(idle.queueServiceToggle(), false);
+  // A refresh, as whenever the panel opens, only delays it. What was asked for
+  // stays, also when the service changed meanwhile.
+  const sent = [];
+  const refreshing = service({ canControlService: true, refreshing: true, _actionName: "", _actionRequest: "", lifecycle: { active: true },
+    rescanTracker: { runningFolderIds: [], reset() {} }, core: { protocolReady: true, action: name => sent.push(name) } });
+  assert.equal(refreshing.queueServiceToggle(), true);
+  refreshing.runQueuedToggle();
+  assert.deepEqual(sent, []);
+  Object.assign(refreshing, { refreshing: false, lifecycle: { active: false } });
+  refreshing.runQueuedToggle();
+  assert.deepEqual(sent, ["lifecycle.stop"]);
+  assert.match(source, /onRefreshingChanged: {\s+finishShownRefresh\(\);\s+runQueuedToggle\(\);/);
 });
 
 test("the summary tells out of sync and waiting apart from syncing", () => {

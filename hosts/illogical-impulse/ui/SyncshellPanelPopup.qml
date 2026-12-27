@@ -80,7 +80,7 @@ FocusScope {
         if (event.key === Qt.Key_R) host.service.rescanAllFolders();
         else if (event.key === Qt.Key_W) host.service.openWebUi();
         else if (event.key === Qt.Key_S) host.settings.begin();
-        else if (event.key === Qt.Key_P && host.service.canControlService === true) controller.requestServiceKey();
+        else if (event.key === Qt.Key_P && host.service.canControlService === true) controller.requestServiceToggle();
         else if (event.key === Qt.Key_Q) host.close();
         else return;
         event.accepted = true;

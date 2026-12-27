@@ -77,6 +77,8 @@ local function dispatch(intent)
     local ownEpoch = epoch
     pending = intent
     pending.started = noctalia.nowMs()
+    -- The stop cuts a running scan short: no failure.
+    if intent.request.action == "lifecycle.stop" then status.rescan = nil end
     -- Background work does not lock the panel's controls.
     if intent.view ~= "service" and not intent.background then status.busy, status.busyAction = intent.id, intent.request.action end
     publish()

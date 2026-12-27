@@ -58,7 +58,7 @@ ColumnLayout {
             visible: !!root.service && root.service.canControlService
             hideText: true
             checked: !!root.service && root.service.lifecycle.active === true
-            enabled: !!root.service && root.service.canControlService && !root.controller.busy && !root.controller.form && !root.controller.confirmation
+            enabled: !!root.service && root.service.canControlService && !root.service.serviceToggling && !root.controller.form && !root.controller.confirmation
             onToggled: root.controller.requestServiceToggle(this)
             SharedWidgetToolTip {
                 anchors.fill: parent

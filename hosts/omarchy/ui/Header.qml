@@ -28,7 +28,7 @@ Column {
         implicitHeight: hero.implicitHeight
         readonly property bool serviceAvailable: root.syncthing ? root.syncthing.canControlService : false
         readonly property bool serviceActive: root.syncthing ? root.syncthing.serviceActive : false
-        readonly property bool serviceBusy: root.syncthing ? root.syncthing.serviceActionRunning || root.syncthing.folderMutationBusy : false
+        readonly property bool serviceBusy: root.syncthing ? root.syncthing.serviceActionRunning : false
 
         PanelHero {
             id: hero

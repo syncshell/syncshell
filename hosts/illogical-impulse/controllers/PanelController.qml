@@ -70,14 +70,11 @@ QtObject {
         return true;
     }
     function requestServiceToggle() {
+        if (service.busy || service.refreshing)
+            return service.queueServiceToggle();
         var start = service.lifecycle.active !== true;
-        service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {},
+        return service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {},
             start ? "Syncthing started" : "Syncthing stopped", "");
-    }
-    // Omarchy's switch waits for a folder action; its p key does not.
-    function requestServiceKey() {
-        if (service.busy && !service.lifecycleRunning()) service.queueServiceToggle();
-        else requestServiceToggle();
     }
     readonly property var tracked: Model.totals(service.folders)
     readonly property var diagnosticRows: Model.diagnostics(service.folders, service.online && service.connection.fresh)

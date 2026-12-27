@@ -73,7 +73,7 @@ ColumnLayout {
         StyledSwitch {
             visible: root.service.canControlService
             checked: root.service.lifecycle.active === true
-            disabled: root.controller.busy || !!root.controller.view.form || !!root.controller.view.confirmation
+            disabled: root.service.serviceToggling || !!root.controller.view.form || !!root.controller.view.confirmation
             onToggled: {
                 root.controller.requestServiceToggle();
                 checked = Qt.binding(() => root.service.lifecycle.active === true);

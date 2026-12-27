@@ -317,17 +317,12 @@ QtObject {
     }
 
     function requestServiceToggle(trigger) {
-        if (!service || !service.canControlService || busy || form || confirmation)
+        if (!service || !service.canControlService || submitting || form || confirmation)
             return false;
+        if (service.busy || service.refreshing)
+            return service.queueServiceToggle();
         var action = service.lifecycle.active ? "lifecycle.stop" : "lifecycle.start";
         return service.runAction(action, {}, service.lifecycle.active ? "Syncthing stopped" : "Syncthing started", "");
-    }
-
-    // Omarchy's switch waits for a folder action; its p key does not.
-    function requestServiceKey() {
-        if (!service || !service.busy || service.lifecycleRunning())
-            return requestServiceToggle(null);
-        return !form && !confirmation && service.canControlService ? service.queueServiceToggle() : false;
     }
 
     readonly property var drift: !!service && !form && !confirmation && service.canControlService ? Model.driftDecision(service.desiredServiceState, service.lifecycle) : null

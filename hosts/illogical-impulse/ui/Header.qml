@@ -73,7 +73,7 @@ ColumnLayout {
             Binding {
                 target: serviceSwitch.item
                 property: "enabled"
-                value: root.canControl && !root.controller.blocked
+                value: root.canControl && !root.service.serviceToggling
             }
             Connections {
                 target: serviceSwitch.item

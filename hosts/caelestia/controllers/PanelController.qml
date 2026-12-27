@@ -207,15 +207,11 @@ QtObject {
         return idSuggestionPending;
     }
     function requestServiceToggle() {
-        if (busy || submittedAction || view.form || view.confirmation || !service.canControlService)
+        if (!acceptingResults || view.form || view.confirmation || !service.canControlService)
             return false;
+        if (service.busy || service.refreshing)
+            return !submittedAction || submittedAction === service._actionName ? service.queueServiceToggle() : false;
         return send(service.lifecycle.active ? "lifecycle.stop" : "lifecycle.start", {});
-    }
-    // Omarchy's switch waits for a folder action; its p key does not.
-    function requestServiceKey() {
-        if (!service.busy || service.lifecycleRunning())
-            return requestServiceToggle();
-        return !submittedAction || submittedAction === service._actionName ? service.queueServiceToggle() : false;
     }
     readonly property var drift: !view.form && !view.confirmation && service.canControlService ? Model.driftDecision(service.desiredServiceState, service.lifecycle) : null
     function chooseDrift(item) {
