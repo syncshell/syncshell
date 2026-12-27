@@ -75,13 +75,13 @@ Column {
             AppButton {
                 id: tuiButton
                 app: "tui"
-                text: "TUI (beta)"
+                text: "TUI"
             }
 
             AppButton {
                 id: guiButton
                 app: "gui"
-                text: "GUI (beta)"
+                text: "GUI"
             }
         }
 
@@ -93,7 +93,8 @@ Column {
                 id: rescanAllButton
                 height: Style.spacing.controlHeight
                 iconText: "󰑐"
-                text: "all"
+                text: "Rescan all folders"
+                busyText: "Rescanning..."
                 tooltipText: "Rescan all folders for local changes."
                 busy: root.controller.syncthing && root.controller.syncthing.folderMutationAction === "rescan-all"
                 bordered: true

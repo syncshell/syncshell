@@ -1,4 +1,4 @@
-// "TUI (beta)" and "GUI (beta)" in Omarchy's footer start Syncshell's own
+// "TUI" and "GUI" in Omarchy's footer start Syncshell's own
 // programs, and the panel stays open beside them.
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
@@ -68,7 +68,7 @@ test("the commands stand in one place", () => {
 
 test("both buttons are reached by keys beside Web UI, dim but not dead without their program", () => {
   assert.match(footer, /keyboardRows: \[\[webUiButton, tuiButton, guiButton, rescanAllButton, settingsButton\]\]/);
-  for (const [app, label] of [["tui", "TUI (beta)"], ["gui", "GUI (beta)"]])
+  for (const [app, label] of [["tui", "TUI"], ["gui", "GUI"]])
     assert.ok(footer.replace(/\s+/g, " ").includes(`AppButton { id: ${app}Button app: "${app}" text: "${label}" }`), label);
   const button = footer.match(/component AppButton: [^]*?\n    }\n/)[0];
   assert.match(button, /tooltipText: root\.controller\.appHelp\(app\)/);
