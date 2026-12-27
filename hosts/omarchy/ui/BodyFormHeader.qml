@@ -29,6 +29,7 @@ RowLayout {
 
     Button {
         text: root.cancelText
+        focusable: true
         bordered: true
         foreground: root.cancelColor
         fontFamily: root.fontFamily

@@ -199,6 +199,7 @@ Item {
         }
 
         Button {
+            focusable: true
             visible: root.originalFolderIds.length > 0
             width: parent.width
             text: root.submitting ? "SAVING..." : "SAVE SHARING"

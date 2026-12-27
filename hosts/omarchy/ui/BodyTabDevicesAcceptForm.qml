@@ -120,6 +120,7 @@ Item {
                 value: String(root.device && root.device.id || "")
                 notice: "Device ID copied"
                 helpText: "Copy device ID"
+                focusable: true
                 controller: root.controller
                 foreground: root.foreground
                 fontFamily: root.fontFamily
@@ -128,6 +129,7 @@ Item {
         }
 
         Button {
+            focusable: true
             width: parent.width
             text: root.submitting ? "ACCEPTING..." : "ACCEPT REMOTE DEVICE REQUEST"
             bordered: true

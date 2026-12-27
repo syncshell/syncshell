@@ -22,6 +22,8 @@ Item {
     property int horizontalPadding: Style.space(4)
     property int verticalPadding: 0
     property bool hasCursor: false
+    // Forms are walked with Tab, the panel with its own cursor.
+    property bool focusable: false
     property var controller
 
     signal hovered(bool isHovered)
@@ -75,6 +77,7 @@ Item {
         id: regularButton
 
         SharedWidgetTooltipButton {
+            focusable: root.focusable
             text: root.text
             iconText: "󰆏"
             helpText: root.helpText
