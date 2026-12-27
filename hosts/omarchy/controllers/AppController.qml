@@ -96,8 +96,9 @@ QtObject {
     function start(name, done) {
         _afterLook = _afterLook.concat([function () {
                 var there = found(name);
+                // The very file: a starter may search other places by name.
                 if (there)
-                    Quickshell.execDetached(programs[name].launch.concat([target(name)]));
+                    Quickshell.execDetached(programs[name].launch.concat([files[target(name)]]));
                 done(there);
             }]);
         check();

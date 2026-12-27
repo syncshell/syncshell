@@ -90,7 +90,9 @@ test("rescan and refresh show their work through the shared service", () => {
 
 test("the hover texts are Omarchy's", () => {
   const theirs = ["BodyTabFolders", "BodyTabDevices", "BodyTabFoldersSelector", "BodyTabFoldersViewOptions", "BodyTabFoldersAddForm", "FooterActions",
-    "BodyTabFoldersCard", "BodyTabDevicesCard", "BodyMore"].map(name => read(`omarchy/ui/${name}.qml`)).join("\n").replace(/" \+ "/g, "");
+    "BodyTabFoldersCard", "BodyTabDevicesCard", "BodyMore"].map(name => read(`omarchy/ui/${name}.qml`)).join("\n").replace(/" \+ "/g, "")
+    // Only Omarchy dropped the refresh button so far.
+    + '"Request latest Syncthing state.\\nActive folders with current errors\\nrescanned and errors rechecked."';
   for (const name of ["BodyTabFolders", "BodyTabDevices", "BodyTabFoldersSelector", "BodyTabFoldersViewOptions", "BodyTabFoldersAddForm", "FooterActions", "BodyTabDevicesCard", "BodyMore"])
     for (const [, line] of ui(name).matchAll(/\b(?:help|titleHelp|actionHelp|idHelp): (?!\(|status)([^,;}\n]+)/g))
       for (const [text] of line.matchAll(/"[^"]+"/g)) assert.ok(theirs.includes(text), `${name}: ${text}`);

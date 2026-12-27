@@ -19,7 +19,8 @@ function start(missing, commands = { tui: "default", gui: "default" }) {
     _again: false, _announce: false, _afterLook: [], flagged: [], Qt: {}, Quickshell: { execDetached: args => launched.push(args.join(" ")) } });
   const names = ["isDefault", "target", "found", "defaultFound", "removal", "help", "start", "looked"];
   vm.runInContext(names.map(name => lift(apps, name)).join("")
-    + `pathMissing = name => flagged.push(name); check = () => looked(${JSON.stringify(missing.map(name => name + "\t").join("\n"))});`
+    + `pathMissing = name => flagged.push(name); check = () => looked(Object.keys(programs).flatMap(name => [programs[name].command, target(name)])
+      .map(name => name + "\\t" + (${JSON.stringify(missing)}.includes(name) ? "" : name.startsWith("/") ? name : "/found/" + name)).join("\\n"));`
     + `apps = { ${names.join(", ")}, programs };` + lift(panel, "startApp") + lift(panel, "appHelp") + lift(panel, "appFound"), context);
   return context;
 }
@@ -28,7 +29,7 @@ test("each button starts its program detached and through omarchy's launcher", (
   const context = start([]);
   context.startApp("tui");
   context.startApp("gui");
-  assert.deepEqual(context.launched, ["omarchy-launch-tui syncshell-tui", "uwsm-app -- syncshell-gui"]);
+  assert.deepEqual(context.launched, ["omarchy-launch-tui /found/syncshell-tui", "uwsm-app -- /found/syncshell-gui"]);
   assert.deepEqual([context.appStarted, context.appWarning, context.appHelp("gui")], [true, "", ""]);
 });
 
@@ -66,7 +67,7 @@ test("the commands stand in one place", () => {
 });
 
 test("both buttons are reached by keys beside Web UI, dim but not dead without their program", () => {
-  assert.match(footer, /keyboardRows: \[\[webUiButton, tuiButton, guiButton\],/);
+  assert.match(footer, /keyboardRows: \[\[webUiButton, tuiButton, guiButton, rescanAllButton, settingsButton\]\]/);
   for (const [app, label] of [["tui", "TUI (beta)"], ["gui", "GUI (beta)"]])
     assert.ok(footer.replace(/\s+/g, " ").includes(`AppButton { id: ${app}Button app: "${app}" text: "${label}" }`), label);
   const button = footer.match(/component AppButton: [^]*?\n    }\n/)[0];

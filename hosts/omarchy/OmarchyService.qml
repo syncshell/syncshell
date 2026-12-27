@@ -27,7 +27,6 @@ QtObject {
     readonly property string phase: core.starting ? "core-starting" : core.incompatible ? "core-incompatible" : core.unavailable && !core.running ? "core-unavailable" : String(connection.phase || "discovering")
     readonly property bool online: core.protocolReady && connection.online === true
     property bool refreshing: false
-    readonly property bool canRefresh: core.protocolReady && !refreshing
     readonly property bool statusFresh: core.protocolReady && connection.fresh === true
     readonly property string lastError: core.lastError || String(connection.error && connection.error.message || "")
     readonly property string recoveryWarning: core.starting ? "Starting native core" : FacadeModel.truncationWarning(truncation)
@@ -195,21 +194,14 @@ QtObject {
         });
     }
 
-    function refresh(recheckErrors, completed) {
+    function refresh() {
         packageController.updateStatus();
         if (!core.protocolReady || refreshing)
             return false;
         refreshing = true;
-        if (recheckErrors === true)
-            setFolderError("");
-        var callback = function (ok, data, error) {
+        var request = core.refresh(function () {
             root.refreshing = false;
-            if (!ok && recheckErrors === true)
-                root.setFolderError(root.actionError(error, "Could not recheck Syncthing errors"));
-            if (typeof completed === "function")
-                completed(ok, error);
-        };
-        var request = recheckErrors === true && folderProblemCount > 0 ? core.action("folder.recheck-errors", {}, callback) : core.refresh(callback);
+        });
         if (!request)
             refreshing = false;
         return !!request;

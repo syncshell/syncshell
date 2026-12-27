@@ -12,7 +12,6 @@ Item {
     property string iconText: ""
     property string tooltipText: ""
     property bool busy: false
-    property bool pulseBusyIcon: false
     property bool canActivate: true
     property bool selected: false
     property bool bordered: false
@@ -35,7 +34,6 @@ Item {
     readonly property color inertForeground: busy ? busyForeground : disabledForeground
     readonly property string inertText: busy ? busyText : text
     readonly property real busyIconRotation: inertIcon.rotation
-    readonly property real busyIconScale: inertIcon.scale
     readonly property real inertContentWidth: inertIcon.implicitWidth + inertLabel.implicitWidth + (iconText !== "" && inertText !== "" ? Style.spacing.controlGap : 0)
     signal clicked
     signal hovered(bool isHovered)
@@ -117,28 +115,7 @@ Item {
                     to: 360
                     duration: 900
                     loops: Animation.Infinite
-                    running: root.busy && !root.pulseBusyIcon
-                }
-
-                SequentialAnimation on scale {
-                    loops: Animation.Infinite
-                    running: root.busy && root.pulseBusyIcon
-                    onRunningChanged: if (!running)
-                        inertIcon.scale = 1
-
-                    NumberAnimation {
-                        from: 1
-                        to: 1.18
-                        duration: 375
-                        easing.type: Easing.OutCubic
-                    }
-
-                    NumberAnimation {
-                        from: 1.18
-                        to: 1
-                        duration: 375
-                        easing.type: Easing.InCubic
-                    }
+                    running: root.busy
                 }
             }
 

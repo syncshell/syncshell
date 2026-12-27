@@ -44,7 +44,7 @@ const markers = [
   ['"Active first"', "BodyTabFoldersViewOptions"],
   ['"Create a new folder', "BodyTabFoldersAddForm"],
   ['"Add remote device"', "BodyTabDevicesAddForm"],
-  ['"Refresh sync', "FooterActions"],
+  ["Rescan all folders", "FooterActions"],
   // Omarchy's button takes part in the popup's keyboard rows.
   ['"Less', "BodyMore", { omarchy: "SyncshellPanelPopup" }],
 ];

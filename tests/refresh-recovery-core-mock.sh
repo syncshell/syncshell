@@ -24,7 +24,7 @@ while IFS= read -r line; do
       printf '{"v":2,"type":"snapshot","revision":%s,"state":{"connection":{"phase":"ready","online":true,"fresh":true},"webUi":{"theme":"default","guiAssets":"/tmp/test-gui"},"folders":[],"counts":{}}}\n' "$revision"
     fi
   elif [[ $type == action ]] &&
-      [[ $(jq -er '.action' <<<"$line") == folder.recheck-errors ]]; then
+      [[ $(jq -er '.action' <<<"$line") == folder.rescan-all ]]; then
     ((revision += 1))
     printf '{"v":2,"type":"snapshot","revision":%s,"state":{"connection":{"phase":"ready","online":true,"fresh":true},"webUi":{"theme":"default","guiAssets":"/tmp/test-gui"},"folders":[{"id":"folder","label":"Folder","path":"/tmp/folder","paused":false,"status":{"state":"idle","pullErrors":0,"needTotalItems":0,"errors":[]}}],"counts":{"folders":1,"folderProblems":0,"syncingFolders":0}}}\n' "$revision"
   fi

@@ -63,7 +63,7 @@ ShellRoot {
                 Qt.quit();
                 return;
             }
-            if (!service.canRefresh)
+            if (!service.core.protocolReady || service.refreshing)
                 return;
             if (root.step === 0) {
                 if (!service.online || !service.settingsReady)
@@ -91,11 +91,11 @@ ShellRoot {
                 root.check(service.controlError === "service start failed", "refresh must not erase an unrelated lifecycle error");
                 root.check(service.folderStatuses.folder.errors === 1, "current folder errors did not reach QML");
                 root.step = 4;
-                root.check(service.refresh(true), "error recheck was not started");
+                root.check(service.rescanAllFolders(), "rescan of all folders was not started");
             } else {
-                if (service.folderProblemCount !== 0)
+                if (service.folderProblemCount !== 0 || service.folderMutationBusy)
                     return;
-                root.check(service.folderStatuses.folder.errors === 0, "successful recheck must replace old folder errors");
+                root.check(service.folderStatuses.folder.errors === 0, "a rescan of all folders must replace old folder errors");
                 root.loseRescan();
             }
         }

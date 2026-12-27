@@ -141,8 +141,8 @@ const footer = { "Web UI": {
     "dux-shell": /text: "Web UI"[^]*?enabled: (.+)/,
     caelestia: /caption: "Web UI"[^]*?disabled: (.+)/,
     "illogical-impulse": /text: "Web UI"[^]*?enabled: (.+)/,
+  // Omarchy has none: its panel follows Syncthing live anyway.
   }, "Refresh Sync.status": {
-    omarchy: /text: "Refresh Sync\.status"[^]*?canActivate: (.+)/,
     "dux-shell": /text: "Refresh Sync\.status"[^]*?enabled: (.+)/,
     caelestia: /caption: "Refresh Sync\.status"[^]*?disabled: (.+)/,
     "illogical-impulse": /text: "Refresh Sync\.status"[^]*?enabled: (.+)/,
