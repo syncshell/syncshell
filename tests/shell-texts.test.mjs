@@ -258,8 +258,6 @@ test("the device has its name and ID button once they are known, connected or no
     const source = read(`hosts/${host}/ui/Header.qml`), chip = source.slice(source.indexOf("SharedWidgetIdCopyButton {"));
     const value = run(one(chip, /\bvalue: (.+)/), { root: { service } });
     const button = run(one(chip, /\bvisible: (.+)/), { value });
-    // One button of glyph and words, as on Omarchy.
-    if (host !== "caelestia") assert.match(chip, /^[^}]*caption: "device ID"/);
     return [run(one(source, /text: (.+"This device")/), { root: { service } }), button, value];
   };
   const hosts = ["dux-shell", "caelestia", "illogical-impulse"];
@@ -274,7 +272,7 @@ test("the device has its name and ID button once they are known, connected or no
   for (const host of hosts) assert.deepEqual(header(host), ["This device", true, "NEW"], host);
   // The two that did this before.
   assert.match(read("hosts/omarchy/ui/Header.qml"), /visible: root\.syncthing && root\.syncthing\.displayDeviceId !== ""/);
-  assert.match(read("hosts/noctalia/ui/Header.luau"), /v\.knownDeviceName or "This device"[^]*visible = deviceId ~= nil/);
+  assert.match(read("hosts/noctalia/ui/Header.luau"), /v\.knownDeviceName or "This device"[^]*deviceId and IdCopyButton\.render/);
 });
 
 const stoppedService = { ...starting, connection: { phase: "error", online: false,
@@ -320,9 +318,9 @@ for (const host of ["dux-shell", "caelestia", "illogical-impulse"]) controls[hos
   const controller = read(`hosts/${host}/controllers/PanelController.qml`);
   const lift = name => one(controller, new RegExp(`^    function ${name}\\([^]*?^    }`, "m"));
   // Illogical's popup asks for the right to switch, the others' controller does.
-  const key = host !== "illogical-impulse" ? "requestServiceKey()" : "var controller = { requestServiceKey };\n"
+  const key = host !== "illogical-impulse" ? "requestServiceToggle()" : "var controller = { requestServiceToggle };\n"
     + one(read(`hosts/${host}/ui/SyncshellPanelPopup.qml`), /if \(event\.key === Qt\.Key_P .+/);
-  run(lift("requestServiceToggle") + lift("requestServiceKey") + key, { service: own, busy: false, form: "", confirmation: null,
+  run(lift("requestServiceToggle") + key, { service: own, busy: false, acceptingResults: true, submitting: false, form: "", confirmation: null,
     submittedAction: "", view: {}, send: own.send, event: { key: 1 }, Qt: { Key_P: 1 }, host: { service: own } });
   return [(model.statusVariant ?? model.iconVariant)(own), shown, started.length];
 };
@@ -621,11 +619,27 @@ test("the link to More looks like the error beside it, and a second click closes
 
 test("the copy sign in a card is set like the sign before the name", () => {
   assert.match(read("hosts/caelestia/ui/SharedWidgetCard.qml"), /id: copyButton[^}]*font: nameButton\.font/);
-  const [, before] = read("hosts/illogical-impulse/ui/ii/NativeButton.qml").match(/name: root\.leadingSymbol\s+size: (\d+)/);
-  assert.match(read("hosts/illogical-impulse/ui/SharedWidgetCard.qml"), new RegExp(`id: copy\\n[^}]*symbolSize: ${before}\\b`));
+  for (const family of ["ii", "waffle"]) {
+    const [, before] = read(`hosts/illogical-impulse/ui/${family}/NativeButton.qml`).match(/property int leadingSize: (\d+)/);
+    assert.match(read("hosts/illogical-impulse/ui/SharedWidgetIdCopyButton.qml"), new RegExp(`symbolSize: ${before}\\b`));
+  }
 });
 
 test("omarchy's cards stand a moment without their folder or device", () => {
   assert.match(read("hosts/omarchy/ui/BodyTabFolders.qml"), /folder: modelData \|\| \(\{\}\)/);
   assert.match(read("hosts/omarchy/ui/BodyTabDevices.qml"), /device: root\.selectedDevice \|\| \(\{\}\)/);
+});
+
+test("every shell has the same title and one copy button of glyph and \"ID\"", () => {
+  for (const host of Object.keys(shells)) {
+    const lua = host === "noctalia" ? "luau" : "qml", header = read(`hosts/${host}/ui/Header.${lua}`);
+    assert.match(header, /"Syncshell"/, host);
+    assert.match(header, /"\(BACKEND: SYNCTHING\)"/, host);
+    assert.match(read(`hosts/${host}/ui/SharedWidgetIdCopyButton.${lua}`), /text(:| =) "ID"/, host);
+    // Its places set the size, never other words or another shape.
+    for (const place of ["Header", "SharedWidgetCard"]) if (host !== "noctalia" || place === "Header") {
+      const source = read(`hosts/${host}/ui/${place}.${lua}`), use = source.slice(source.search(/IdCopyButton( \{|\.render)/)).split(/\n\s*}/)[0];
+      assert.doesNotMatch(use, /\b(caption|text|variant|iconOnly|flat):/, `${host} ${place}`);
+    }
+  }
 });

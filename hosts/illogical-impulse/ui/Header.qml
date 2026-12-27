@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../models/PanelModel.js" as Model
 
-// Omarchy's header: status icon, "Syncthing" with the device name and its ID
+// Omarchy's header: status icon, "Syncshell" with the device name and its ID
 // copy, the service switch; the status or error line, a passing notice, then
 // the folder, device and tracked totals.
 ColumnLayout {
@@ -27,11 +27,20 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
-            SharedWidgetNativeText {
-                style: root.style
-                text: "Syncthing"
-                size: "title"
-                strong: true
+            RowLayout {
+                spacing: 6
+                SharedWidgetNativeText {
+                    style: root.style
+                    text: "Syncshell"
+                    size: "title"
+                    strong: true
+                    Layout.alignment: Qt.AlignBaseline
+                }
+                SharedWidgetCaption {
+                    style: root.style
+                    text: "(BACKEND: SYNCTHING)"
+                    Layout.alignment: Qt.AlignBaseline
+                }
             }
             RowLayout {
                 spacing: 2
@@ -45,8 +54,8 @@ ColumnLayout {
                     visible: value !== ""
                     value: root.service.knownDeviceId
                     notice: "Device ID copied"
-                    // Omarchy's chip names what the glyph copies.
-                    caption: "device ID"
+                    size: "caption"
+                    symbolSize: 12
                     help: "Copy device ID"
                 }
             }
@@ -73,7 +82,7 @@ ColumnLayout {
             Binding {
                 target: serviceSwitch.item
                 property: "enabled"
-                value: root.canControl && !root.controller.blocked
+                value: root.canControl && !root.service.serviceToggling
             }
             Connections {
                 target: serviceSwitch.item

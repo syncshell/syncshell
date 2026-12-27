@@ -82,7 +82,7 @@ FocusScope {
         else if (event.key === Qt.Key_T) controller.startApp("tui");
         else if (event.key === Qt.Key_G) controller.startApp("gui");
         else if (event.key === Qt.Key_S) host.settings.begin();
-        else if (event.key === Qt.Key_P && host.service.canControlService === true) controller.requestServiceKey();
+        else if (event.key === Qt.Key_P && host.service.canControlService === true) controller.requestServiceToggle();
         else if (event.key === Qt.Key_Q) host.close();
         else return;
         event.accepted = true;

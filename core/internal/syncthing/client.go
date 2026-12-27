@@ -235,27 +235,43 @@ func (c *Client) FolderCompletion(ctx context.Context, folderID, deviceID string
 	return response, err
 }
 
+const rescanCheckInterval = time.Second
+
 // Rescan requests one verified folder scan.
 func (c *Client) Rescan(ctx context.Context, folderID string) (RescanDisposition, error) {
 	path := "/rest/db/scan"
 	if folderID != "" {
 		path += "?folder=" + url.QueryEscape(folderID)
 	}
-	err := c.request(ctx, http.MethodPost, path, nil, true, nil)
-	if err == nil {
-		return RescanCompleted, nil
+	requestContext, cancel := context.WithCancel(ctx)
+	defer cancel()
+	answer := make(chan error, 1)
+	go func() { answer <- c.request(requestContext, http.MethodPost, path, nil, true, nil) }()
+	// Syncthing answers when the scan is done. Once it is known to run, the
+	// next request, such as a stop, need not wait for that.
+	check := time.NewTicker(rescanCheckInterval)
+	defer check.Stop()
+	for {
+		select {
+		case err := <-answer:
+			if err == nil {
+				return RescanCompleted, nil
+			}
+			var requestError *Error
+			if errors.As(err, &requestError) && requestError.Code == ErrorTimeout &&
+				c.scanning(ctx, folderID) {
+				return RescanRunning, nil
+			}
+			return "", err
+		case <-check.C:
+			if c.scanning(ctx, folderID) {
+				return RescanRunning, nil
+			}
+		}
 	}
-	if c.rescanStarted(ctx, folderID, err) {
-		return RescanRunning, nil
-	}
-	return "", err
 }
 
-func (c *Client) rescanStarted(ctx context.Context, folderID string, err error) bool {
-	var requestError *Error
-	if !errors.As(err, &requestError) || requestError.Code != ErrorTimeout {
-		return false
-	}
+func (c *Client) scanning(ctx context.Context, folderID string) bool {
 	if folderID != "" {
 		status, statusErr := c.FolderStatus(ctx, folderID)
 		return statusErr == nil && strings.HasPrefix(status.State, "scan")

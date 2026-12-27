@@ -14,6 +14,7 @@ WButton {
     property string richText: ""
     property bool dimmed: false
     property string leadingSymbol: ""
+    property int leadingSize: 16
     property int symbolGap: 8
     property string trailingSymbol: ""
     property bool busy: false
@@ -77,7 +78,7 @@ WButton {
         NativeSymbol {
             visible: root.leadingSymbol !== "" && !root.busy
             name: root.leadingSymbol
-            size: 16
+            size: root.leadingSize
             color: root.contentColor
         }
         WText {

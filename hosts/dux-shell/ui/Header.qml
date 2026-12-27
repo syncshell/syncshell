@@ -27,10 +27,22 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
-            StyledText {
-                text: "Syncthing"
-                font.pixelSize: Theme.fontSizeLarge
-                font.weight: Font.Medium
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacingXS
+                StyledText {
+                    text: "Syncshell"
+                    font.pixelSize: Theme.fontSizeLarge
+                    font.weight: Font.Medium
+                    Layout.alignment: Qt.AlignBaseline
+                }
+                SharedWidgetCaption {
+                    text: "(BACKEND: SYNCTHING)"
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignBaseline
+                }
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -44,7 +56,7 @@ ColumnLayout {
                 SharedWidgetIdCopyButton {
                     visible: value !== ""
                     value: root.service ? root.service.knownDeviceId : ""
-                    caption: "device ID"
+                    fontSize: Theme.fontSizeSmall
                     helpText: "Copy device ID"
                     onCopySucceeded: root.controller.showNotice("Device ID copied", 5000)
                 }
@@ -58,7 +70,7 @@ ColumnLayout {
             visible: !!root.service && root.service.canControlService
             hideText: true
             checked: !!root.service && root.service.lifecycle.active === true
-            enabled: !!root.service && root.service.canControlService && !root.controller.busy && !root.controller.form && !root.controller.confirmation
+            enabled: !!root.service && root.service.canControlService && !root.service.serviceToggling && !root.controller.form && !root.controller.confirmation
             onToggled: root.controller.requestServiceToggle(this)
             SharedWidgetToolTip {
                 anchors.fill: parent

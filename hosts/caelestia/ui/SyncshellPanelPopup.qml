@@ -128,7 +128,7 @@ FocusScope {
             }
         }
         if (!event.isAutoRepeat && event.key === Qt.Key_P && !controller.view.confirmation && !hasForm) {
-            controller.requestServiceKey();
+            controller.requestServiceToggle();
             event.accepted = true;
             return;
         }

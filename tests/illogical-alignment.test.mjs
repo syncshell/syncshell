@@ -291,3 +291,8 @@ test("a cancelled question gives the keyboard back to the form under it", () => 
     assert.deepEqual([context.confirmation, seen], [null, [formVisible ? "first-field" : "trigger"]]);
   }
 });
+
+test("Return presses every button, also the small ones", () => {
+  for (const family of families) for (const name of ["NativeButton", "NativeIconButton"])
+    assert.match(ui(`${family}/${name}`), /event\.key === Qt\.Key_Return \|\| event\.key === Qt\.Key_Enter\) {[^}]*root\.click\(\);/, `${family}/${name}`);
+});

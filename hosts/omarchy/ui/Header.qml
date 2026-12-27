@@ -28,12 +28,12 @@ Column {
         implicitHeight: hero.implicitHeight
         readonly property bool serviceAvailable: root.syncthing ? root.syncthing.canControlService : false
         readonly property bool serviceActive: root.syncthing ? root.syncthing.serviceActive : false
-        readonly property bool serviceBusy: root.syncthing ? root.syncthing.serviceActionRunning || root.syncthing.folderMutationBusy : false
+        readonly property bool serviceBusy: root.syncthing ? root.syncthing.serviceActionRunning : false
 
         PanelHero {
             id: hero
             width: parent.width
-            title: "Syncthing"
+            title: "Syncshell"
             meta: root.controller.localDeviceName
             metaOpacity: 0
             iconSize: Style.font.displayLarge + Style.spacing.md
@@ -83,6 +83,28 @@ Column {
             }
         }
 
+        // Beside the title and on its baseline, in the style of the device name.
+        Text {
+            id: backendText
+            readonly property real titleTop: (hero.height - titleMetrics.height - Style.space(2) - deviceNameText.implicitHeight) / 2
+            anchors.left: deviceMetaRow.left
+            anchors.leftMargin: titleMetrics.advanceWidth(hero.title) + Style.space(6)
+            anchors.right: deviceMetaRow.right
+            y: hero.y + titleTop + titleMetrics.ascent - baselineOffset
+            text: "(BACKEND: SYNCTHING)"
+            textFormat: Text.PlainText
+            color: deviceNameText.color
+            font: deviceNameText.font
+            elide: Text.ElideRight
+        }
+
+        FontMetrics {
+            id: titleMetrics
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.title
+            font.bold: true
+        }
+
         Item {
             id: deviceMetaRow
             anchors.left: hero.left
@@ -116,15 +138,11 @@ Column {
                 height: Math.round(deviceNameText.implicitHeight)
                 value: root.syncthing ? root.syncthing.displayDeviceId : ""
                 notice: "Device ID copied"
-                text: "device ID"
                 helpText: "Copy device ID"
                 controller: root.controller
                 foreground: root.foreground
                 fontFamily: root.fontFamily
                 fontSize: Math.max(Style.space(8), Style.font.caption - 1)
-                iconSize: Math.max(Style.space(7), Style.font.caption - 3)
-                horizontalPadding: Style.space(4)
-                verticalPadding: 0
             }
         }
     }

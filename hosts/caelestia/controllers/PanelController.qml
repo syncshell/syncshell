@@ -265,15 +265,11 @@ QtObject {
         return idSuggestionPending;
     }
     function requestServiceToggle() {
-        if (busy || submittedAction || view.form || view.confirmation || !service.canControlService)
+        if (!acceptingResults || view.form || view.confirmation || !service.canControlService)
             return false;
+        if (service.busy)
+            return !submittedAction || submittedAction === service._actionName ? service.queueServiceToggle() : false;
         return send(service.lifecycle.active ? "lifecycle.stop" : "lifecycle.start", {});
-    }
-    // Omarchy's switch waits for a folder action; its p key does not.
-    function requestServiceKey() {
-        if (!service.busy || service.lifecycleRunning())
-            return requestServiceToggle();
-        return !submittedAction || submittedAction === service._actionName ? service.queueServiceToggle() : false;
     }
     readonly property var drift: !view.form && !view.confirmation && service.canControlService ? Model.driftDecision(service.desiredServiceState, service.lifecycle) : null
     function chooseDrift(item) {
@@ -392,7 +388,7 @@ QtObject {
             return service.removeDeviceFolderShares(args.deviceId, args.folderIds, name);
         case "lifecycle.start":
         case "lifecycle.stop":
-            return service.runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "Syncthing stopped", "");
+            return service.runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "", "");
         case "lifecycle.enable":
         case "lifecycle.disable":
             return service.setServiceEnabled(action === "lifecycle.enable");

@@ -27,7 +27,7 @@ ShellRoot {
             return;
         begun = true;
         connection(false);
-        if (service.rescanAllFolders() || service.actionError !== "Syncthing must be online" || service.rescanAllShown)
+        if (service.rescanFolder("docs") || service.actionError !== "Syncthing must be online" || service.rescanAllShown)
             return fail("an action without a connection was not refused");
         connection(true);
         if (service.actionError !== "")

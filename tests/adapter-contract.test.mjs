@@ -14,7 +14,7 @@ function service(overrides = {}) {
     profilePolicy: {},
     configPath: "", endpoint: "", credentialFile: "", tlsCertificate: "",
     expectedDeviceId: "", canControlService: false, canStartService: false,
-    _serviceToggleQueued: false,
+    _queuedToggle: "",
     online: true, busy: false, baseUrl: "http://127.0.0.1:8384",
     homePath: "/home/test", actionError: "", actionNotice: "",
     folders: [], devices: [], pendingFolders: {}, localDeviceId: "",
@@ -69,7 +69,7 @@ test("only verified lifecycle authority permits starting an offline instance", (
   });
   assert.equal(host.setServiceEnabled(true), true);
   assert.equal(sent, "lifecycle.enable");
-  assert.equal(host.rescanAllFolders(), false);
+  assert.equal(host.rescanFolder("docs"), false);
   assert.equal(host.actionError, "Syncthing must be online");
   // Still starting: active, not connected, nothing to start. It can be stopped.
   host.canStartService = false;
@@ -212,6 +212,12 @@ test("a queued service toggle waits for the core's answer, not for a running sca
   // Nothing to wait for, or no authority: nothing is queued.
   const idle = service({ canControlService: true, busy: false, _actionName: "" });
   assert.equal(idle.queueServiceToggle(), false);
+  // What was asked for stays, also when the service changed meanwhile.
+  const changed = start(false);
+  changed.host.queueServiceToggle();
+  changed.host.lifecycle = { active: false };
+  changed.answers[0](true, {}, null);
+  assert.deepEqual(changed.calls, ["folder.rescan", "lifecycle.stop"]);
 });
 
 test("the summary tells out of sync and waiting apart from syncing", () => {

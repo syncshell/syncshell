@@ -70,7 +70,8 @@ QtObject {
     property string folderIdSuggestion: ""
     property string _actionRequest: ""
     signal desiredStateChosen(string value)
-    property bool _serviceToggleQueued: false
+    property string _queuedToggle: ""
+    readonly property bool serviceToggling: _actionName.indexOf("lifecycle.") === 0 || _queuedToggle !== ""
     property string _actionName: ""
     property string _actionTargetId: ""
     // systemd reports the start before Syncthing answers: said once connected.
@@ -288,22 +289,24 @@ QtObject {
     function queueServiceToggle() {
         if (!busy || lifecycleRunning() || !canControlService)
             return false;
-        _serviceToggleQueued = true;
+        if (!_queuedToggle)
+            _queuedToggle = lifecycle.active === true ? "lifecycle.stop" : "lifecycle.start";
         releaseRunningScan();
         return true;
     }
 
     function releaseRunningScan() {
-        if (_serviceToggleQueued && rescanTracker.runningFolderIds.length > 0)
+        if (_queuedToggle && rescanTracker.runningFolderIds.length > 0)
             finishAction(true, null, null);
     }
 
     function runQueuedToggle() {
-        if (!_serviceToggleQueued || busy)
+        if (!_queuedToggle || busy)
             return;
-        _serviceToggleQueued = false;
-        var active = lifecycle.active === true;
-        runAction(active ? "lifecycle.stop" : "lifecycle.start", {}, active ? "Syncthing stopped" : "Syncthing started", "");
+        var action = _queuedToggle;
+        _queuedToggle = "";
+        // No notice about a stop: the panel says so as long as it lasts.
+        runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "", "");
     }
 
     function clearAction() {
@@ -351,7 +354,10 @@ QtObject {
         }, "", folderId);
     }
 
+    // Also behind the r key, which does nothing where the button is off.
     function rescanAllFolders() {
+        if (!online || busy || !folders.some(folder => !folder.paused))
+            return false;
         if (!runAction("folder.rescan-all", {}, "", ""))
             return false;
         _shownTimer.restart();

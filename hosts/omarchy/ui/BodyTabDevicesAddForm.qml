@@ -114,6 +114,7 @@ Item {
         }
 
         Button {
+            focusable: true
             width: parent.width
             text: root.submitting ? "ADDING..." : "ADD REMOTE DEVICE"
             bordered: true

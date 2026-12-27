@@ -134,7 +134,7 @@ FocusScope {
             item = item.parent;
         }
         if (!event.isAutoRepeat && event.key === Qt.Key_P && !controller.confirmation && !controller.form) {
-            controller.requestServiceKey();
+            controller.requestServiceToggle(null);
             event.accepted = true;
             return;
         }

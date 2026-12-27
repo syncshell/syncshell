@@ -98,6 +98,7 @@ Item {
         }
 
         Button {
+            focusable: true
             visible: root.controller.deviceOptions().length > 0
             width: parent.width
             text: root.submitting ? "SAVING..." : "SAVE SHARING"

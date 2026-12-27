@@ -1,5 +1,6 @@
 local Ui = require("./UiConstants.luau")
 local TextButton = require("./SharedWidgetTextButton.luau")
+local IdCopyButton = require("./SharedWidgetIdCopyButton.luau")
 local InfoPair = require("./SharedWidgetInfoPair.luau")
 local Model = require("../models/PanelModel.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
@@ -47,15 +48,13 @@ function Header.render(controller, compact)
         ui.image({ path = Palette.statusIcon(controller.host, variant), width = Ui.heroIcon, height = Ui.heroIcon,
             opacity = (connection.online and not managedStop) and 1 or 0.5 }),
         ui.column({ gap = 2, flexGrow = 1, minWidth = 0 }, {
-            ui.label({ text = "Syncthing", fontSize = Ui.title, fontWeight = "bold", maxLines = 1 }),
+            ui.row({ gap = 6, align = "end" }, {
+                ui.label({ text = "Syncshell", fontSize = Ui.title, fontWeight = "bold", maxLines = 1 }),
+                ui.label({ text = "(BACKEND: SYNCTHING)", color = "on_surface_variant", fontSize = Ui.caption, fontWeight = "bold", maxLines = 1 }),
+            }),
             ui.row({ gap = 6, align = "center" }, {
                 ui.label({ text = string.upper(hostname), color = "on_surface_variant", fontSize = Ui.caption, fontWeight = "bold", maxLines = 1 }),
-                -- A native button drops its glyph below the text at this size.
-                ui.row({ key = "Copy ID", gap = 3, align = "center", height = 16, paddingH = 4, radius = 2, border = "outline_variant", borderWidth = 1,
-                    visible = deviceId ~= nil, tooltip = "Copy device ID", onClick = function() controller:copy(deviceId, "Device ID copied") end }, {
-                    ui.glyph({ name = "copy", size = Ui.caption, color = "on_surface" }),
-                    ui.label({ text = "device ID", color = "on_surface", fontSize = Ui.caption - 1, maxLines = 1 }),
-                }),
+                deviceId and IdCopyButton.render(controller, deviceId, "Copy ID", "Copy device ID", "Device ID copied", Ui.caption - 1) or nil,
             }),
         }),
     }
@@ -63,17 +62,9 @@ function Header.render(controller, compact)
     if canToggle then
         table.insert(title, ui.row({ tooltip = lifecycle.active and "Stop syncing" or "Start syncing" }, {
             -- Folder actions do not block the service, as in Omarchy.
-            ui.toggle({ key = "service-toggle-" .. tostring(v.toggleRevision or 0), checked = lifecycle.active == true,
-                enabled = string.sub(controller.status.busyAction or "", 1, 10) ~= "lifecycle.",
-                onChange = function(value)
-                    -- Omarchy's switch swallows clicks during folder actions; `p` still works.
-                    local busy = controller.status.busyAction
-                    -- A scan the core stopped waiting for still counts, as in Omarchy.
-                    if (controller:busy() or controller:askedScanRunning()) and string.sub(busy or "", 1, 10) ~= "lifecycle." then
-                        v.toggleRevision = (v.toggleRevision or 0) + 1; controller:save(); return
-                    end
-                    controller:send(Model.bool(value) and "lifecycle.start" or "lifecycle.stop", {})
-                end }),
+            ui.toggle({ key = "service-toggle", checked = lifecycle.active == true,
+                enabled = string.sub(controller.status.busyAction or "", 1, 10) ~= "lifecycle." and not v.nextAction,
+                onChange = function() controller:toggleService() end }),
         }))
     end
     -- Omarchy sets the counts further from the name than from each other.

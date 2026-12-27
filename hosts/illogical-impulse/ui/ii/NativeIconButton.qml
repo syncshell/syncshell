@@ -65,6 +65,10 @@ IconToolbarButton {
     Keys.onPressed: event => {
         if (event.isAutoRepeat)
             event.accepted = true;
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            event.accepted = true;
+            root.click();
+        }
     }
     Keys.onReleased: event => {
         if (event.isAutoRepeat)
