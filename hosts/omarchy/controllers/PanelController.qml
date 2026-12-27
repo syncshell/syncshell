@@ -32,6 +32,7 @@ QtObject {
 
         function onFolderDirectoryRequired(args) {
             root.addSubmissionPending = false;
+            root.newFolderId = "";
             if (!root.addOpen || !root.opened)
                 return;
             root.folderCreationArgs = args;
@@ -42,6 +43,7 @@ QtObject {
 
         function onFolderOfferExists(args) {
             root.addSubmissionPending = false;
+            root.newFolderId = "";
             if (root.addOpen && root.opened) {
                 root.closeTransientPopupsRequested();
                 root.requestOfferShare(args.folderId, args.pendingDeviceId);
@@ -67,6 +69,7 @@ QtObject {
         function onFolderMutationErrorChanged() {
             if (root.syncthing.folderMutationError !== "") {
                 root.addSubmissionPending = false;
+                root.newFolderId = "";
             }
         }
     }
@@ -98,6 +101,8 @@ QtObject {
     property bool folderShareOpen: false
     property bool preserveStateForFolderPicker: false
     property string currentFolderId: ""
+    // Being added; chosen once it is in the list, as it may be refused.
+    property string newFolderId: ""
     property bool folderShowReady: true
     property bool folderShowActive: true
     property bool folderShowErrors: true
@@ -324,6 +329,10 @@ QtObject {
     }
 
     function ensureCurrentFolder() {
+        if (newFolderId && folderById(newFolderId)) {
+            currentFolderId = newFolderId;
+            newFolderId = "";
+        }
         if (folderById(currentFolderId))
             return;
         currentFolderId = folderRows.length > 0 ? folderRows[0].id : "";
@@ -693,8 +702,8 @@ QtObject {
         var label = String(addLabelText || "").trim();
         if (!label)
             label = pathLabel(addPathText);
-        currentFolderId = String(addIdText || "").trim();
         addSubmissionPending = syncthing.addFolder(String(addPathText || "").trim(), label, addIdText, selectedDeviceIds, selectedPendingDeviceId());
+        newFolderId = addSubmissionPending ? String(addIdText || "").trim() : "";
     }
 
     function requestForget(folder) {
@@ -724,6 +733,7 @@ QtObject {
             return;
         if (action === "create" && creation) {
             addSubmissionPending = syncthing.addFolder(creation.path, creation.label, creation.folderId, creation.deviceIds, creation.pendingDeviceId, true);
+            newFolderId = addSubmissionPending ? String(creation.folderId || "").trim() : "";
         } else if (action === "dismiss-offer")
             syncthing.dismissPendingFolder(id, deviceId, label);
         else if (action === "share-offer") {

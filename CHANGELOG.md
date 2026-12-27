@@ -101,6 +101,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   with the plain icon and "1 folder waiting for a device"
 - Omarchy: Return in "Folder ID" with an empty directory no longer adds the
   whole home directory; it now follows the same rule as the button
+- Omarchy: a refused "Add folder" no longer replaces the folder on show with
+  the ID of a folder that does not exist
 
 ## 0.2.5 - 2026-12-06
 

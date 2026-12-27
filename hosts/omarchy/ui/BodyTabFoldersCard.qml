@@ -20,8 +20,8 @@ SharedWidgetCard {
     required property color success
     required property color syncColor
 
-    readonly property bool problem: !!(folder && folder.problem)
-    readonly property bool syncing: !!(folder && folder.syncing)
+    readonly property bool problem: folder && folder.problem
+    readonly property bool syncing: folder && folder.syncing
     readonly property bool canOpen: folder && String(folder.path || "") !== ""
     readonly property var keyboardRows: [[titleButton, copyIdButton], [errorHint, actionButton]]
 

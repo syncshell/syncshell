@@ -250,3 +250,25 @@ form.addIdText = "id";
 form.syncthing.online = true;
 form.submitAddFolder();
 assert.deepEqual(added, ["/tmp/a"]);
+
+// The new folder is chosen once it exists: a refused one must not replace the
+// folder on show.
+const list = vm.createContext({
+  currentFolderId: "old", newFolderId: "", folderRows: [{ id: "old" }],
+  folderById(id) { return list.folderRows.find((row) => row.id === id); },
+  syncthing: { online: true, folderMutationBusy: false, addFolder() { return true; } },
+  addPathText: "/tmp/a", addLabelText: "", addIdText: " new ",
+  selectedDeviceIds: [], selectedPendingDeviceId() { return ""; },
+  pathLabel(path) { return path; },
+});
+vm.runInContext(method(panelController, "submitAddFolder") + "\n"
+  + method(panelController, "ensureCurrentFolder"), list);
+list.submitAddFolder();
+list.ensureCurrentFolder();
+assert.equal(list.currentFolderId, "old");
+list.folderRows = [{ id: "old" }, { id: "new" }];
+list.ensureCurrentFolder();
+assert.equal(list.currentFolderId, "new");
+list.currentFolderId = "old";
+list.ensureCurrentFolder();
+assert.equal(list.currentFolderId, "old");
