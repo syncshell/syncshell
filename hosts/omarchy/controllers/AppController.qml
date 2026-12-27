@@ -24,7 +24,8 @@ QtObject {
                 command: "syncshell-gui",
                 launch: ["uwsm-app", "--"],
                 repository: "https://github.com/syncshell/syncshell-gui",
-                install: "mise use -g github:syncshell/syncshell-gui",
+                // Omarchy does not bring the web view along.
+                install: "omarchy pkg add webkitgtk-6.0 && mise use -g github:syncshell/syncshell-gui",
                 remove: "mise unuse -g github:syncshell/syncshell-gui"
             }
         })
