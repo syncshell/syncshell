@@ -15,7 +15,7 @@ const lift = (source, name) => source.match(new RegExp(`\n    function ${name}\\
 const programs = vm.runInNewContext(apps.match(/programs: (\({[^]*?\n        }\))/)[1].replace(/^\s*\/\/.*$/gm, ""));
 
 function start(missing) {
-  const launched = [], context = vm.createContext({ programs, missingCommands: missing, launched, appStarted: false, appError: "old", checks: 0,
+  const launched = [], context = vm.createContext({ programs, missingCommands: missing, launched, appStarted: false, appWarning: "old", checks: 0,
     Quickshell: { execDetached: args => launched.push(args.join(" ")) } });
   const rename = source => source.replace(/^    function (start|installed)\(/gm, "    function $1(");
   vm.runInContext(["installed", "start"].map(name => rename(lift(apps, name))).join("")
@@ -29,24 +29,25 @@ test("each button starts its program detached and through omarchy's launcher", (
   context.startApp("tui");
   context.startApp("gui");
   assert.deepEqual(context.launched, ["omarchy-launch-tui syncshell-tui", "uwsm-app -- syncshell-gui"]);
-  assert.deepEqual([context.appStarted, context.appError, context.appHelp("gui")], [true, "", ""]);
+  assert.deepEqual([context.appStarted, context.appWarning, context.appHelp("gui")], [true, "", ""]);
 });
 
 test("a program that is not there is named instead of failing silently", () => {
   const context = start(["syncshell-gui"]);
   context.startApp("gui");
-  assert.deepEqual([context.launched.length, context.appStarted, context.appError, context.checks],
+  assert.deepEqual([context.launched.length, context.appStarted, context.appWarning, context.checks],
     [0, false, "syncshell-gui is not installed.", 1]);
   assert.equal(context.appHelp("tui"), "");
   context.startApp("tui");
-  assert.deepEqual([context.launched.length, context.appError], [1, ""]);
-  assert.match(panel, /if \(folderPickerError \|\| appError\)/);
+  assert.deepEqual([context.launched.length, context.appWarning], [1, ""]);
+  // Missing is a warning, not an error, see docs/status-colors.md.
+  assert.match(read("ui/Header.qml"), /text: root\.controller\.appWarning\s+textFormat: Text\.PlainText\s+color: root\.warning/);
 });
 
 test("the look for the programs names the missing ones", () => {
   const script = apps.match(/"sh", "-c", '([^']+)'/)[1];
   assert.equal(execFileSync("sh", ["-c", script, "sh", "sh", "no-such-program", "cat"], { encoding: "utf8" }), "no-such-program\n");
-  assert.match(panel, /if \(opened\) {\s+appError = "";\s+apps\.check\(\);/);
+  assert.match(panel, /if \(opened\) {\s+appWarning = "";\s+apps\.check\(\);/);
 });
 
 test("the commands stand in one place", () => {

@@ -67,7 +67,7 @@ function omarchy(state) {
     lastError: state.connection.error?.message || "" };
   values.summaryText = run(one(read("hosts/omarchy/OmarchyService.qml"),
     /^    function summary\(\) {[^]*?^    }/m) + "; summary()", values);
-  const controller = { syncthing: values, folderPickerError: "", appError: "",
+  const controller = { syncthing: values, folderPickerError: "",
     managedStop: values.serviceAvailable && !values.serviceActive };
   const block = name => run(`(function () ${one(panel, new RegExp(`property string ${name}: ({[^]*?^    })`, "m"))})()`,
     controller);

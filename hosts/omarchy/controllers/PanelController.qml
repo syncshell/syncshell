@@ -74,7 +74,7 @@ QtObject {
     // A program was started from this panel. It stays on show then and leaves
     // the keyboard and the clicks beside it to the program, until it closes.
     property bool appStarted: false
-    property string appError: ""
+    property string appWarning: ""
     property AppController apps: AppController {
         onStarted: root.appStarted = true
     }
@@ -159,8 +159,8 @@ QtObject {
     readonly property string toggleHint: syncthing && syncthing.serviceActive ? "Stop syncing" : "Start syncing"
     readonly property bool managedStop: syncthing && syncthing.serviceAvailable && !syncthing.serviceActive
     readonly property string visibleError: {
-        if (folderPickerError || appError)
-            return folderPickerError || appError;
+        if (folderPickerError)
+            return folderPickerError;
         if (!syncthing)
             return "";
         var quiet = (managedStop || syncthing.serviceActionRunning) && syncthing.phase.indexOf("core-") !== 0;
@@ -700,9 +700,9 @@ QtObject {
     }
 
     function startApp(name) {
-        appError = apps.start(name) ? "" : appHelp(name);
+        appWarning = apps.start(name) ? "" : appHelp(name);
         // It may have been installed since the panel opened.
-        if (appError)
+        if (appWarning)
             apps.check();
     }
 
@@ -820,7 +820,7 @@ QtObject {
     }
     onOpenedChanged: {
         if (opened) {
-            appError = "";
+            appWarning = "";
             apps.check();
             if (syncthing) {
                 syncthing.recheckSettings();
