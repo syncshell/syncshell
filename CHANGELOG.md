@@ -105,6 +105,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   the ID of a folder that does not exist
 - Omarchy: "Cancel" in "Create directory?" keeps the "Add folder" form and its
   text by mouse too, as it already did by keyboard
+- Omarchy: a double-click on "Cleanly remove" no longer answers the question it
+  opens, which removed the plugin and its settings
 
 ## 0.2.5 - 2026-12-06
 

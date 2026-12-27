@@ -12,6 +12,8 @@ FocusScope {
     property bool busy: false
     property string error: ""
     property int selectedChoice: 2
+    // The second click of the double-click that opened the question.
+    property bool settling: false
     property string fontFamily: Style.font.family
     readonly property var cardBorderSpec: Border.surfaceSpec("menu", "border", Commons.Color.menu.border, Math.max(1, Style.space(1)))
     readonly property var selectedBorderSpec: Border.surfaceSpec("menu", "selected-border", Commons.Color.menu.selectedBorder, 0)
@@ -31,8 +33,17 @@ FocusScope {
     }
 
     visible: opened
-    onOpenedChanged: if (opened)
-        selectedChoice = 2
+    onOpenedChanged: {
+        settling = opened;
+        if (opened)
+            selectedChoice = 2;
+    }
+
+    Timer {
+        interval: Qt.styleHints.mouseDoubleClickInterval
+        running: root.settling
+        onTriggered: root.settling = false
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -116,7 +127,8 @@ FocusScope {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onEntered: root.selectedChoice = choiceRow.index
-                            onClicked: root.choose()
+                            onClicked: if (!root.settling)
+                                root.choose()
                         }
                     }
                 }
