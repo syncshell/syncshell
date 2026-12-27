@@ -91,3 +91,9 @@ test("Noctalia: a stop ends the scan without an error", () => {
   assert.match(service, /if intent\.request\.action == "lifecycle\.stop" then status\.rescan = nil end/);
   assert.match(controller.match(/^function Controller:toggleService\(\)[^]*?^end/m)[0], /if pending or self\.status\.busy then\s+self\.view\.nextAction = action/);
 });
+
+test("folder and device requests wait until Syncthing runs again", () => {
+  const caelestia = read("caelestia/ui/BodyPendingRequests.qml");
+  assert.deepEqual(caelestia.match(/disabled: .+/g), Array(2).fill("disabled: !root.selected || root.controller.busy || !root.controller.fresh"));
+  assert.equal(read("illogical-impulse/ui/BodyPendingRequests.qml").match(/enabled: .+root\.service\.online/g).length, 2);
+});
