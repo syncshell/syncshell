@@ -30,7 +30,7 @@ Item {
             dangerous: true
         },
         {
-            title: "Back [q / Esc]",
+            title: "Back [q/Esc]",
             description: "Return to Syncthing",
             separatorBefore: true,
             dangerous: false

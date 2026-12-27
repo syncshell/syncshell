@@ -217,7 +217,9 @@ KeyboardPanel {
 
     focusTarget: keyCatcher
     contentWidth: fittedContentWidth(Style.space(400))
-    contentHeight: root.controller.settingsMigrationOpen ? fittedContentHeight(Style.space(520), Style.space(560)) : fittedContentHeight(content.implicitHeight + fixedActions.height + shortcutHint.implicitHeight + Style.space(fixedActions.visible ? 24 : 12), root.controller.moreOpen ? (root.controller.hasProblems ? Style.space(760) : 0) : Style.space(560))
+    // The settings menu has no footer, so it leaves no room for one.
+    readonly property real footerHeight: root.controller.settingsMenuOpen ? 0 : fixedActions.height + shortcutHint.implicitHeight + Style.space(24)
+    contentHeight: root.controller.settingsMigrationOpen ? fittedContentHeight(Style.space(520), Style.space(560)) : fittedContentHeight(content.implicitHeight + footerHeight, root.controller.moreOpen ? (root.controller.hasProblems ? Style.space(760) : 0) : Style.space(560))
 
     PanelKeyCatcher {
         id: keyCatcher
@@ -350,8 +352,8 @@ KeyboardPanel {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.rightMargin: interactive ? scrollBar.implicitWidth + Style.spacing.sm : 0
-        anchors.bottom: fixedActions.top
-        anchors.bottomMargin: Style.space(12)
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.footerHeight
         anchors.left: parent.left
         contentWidth: width
         contentHeight: content.implicitHeight
