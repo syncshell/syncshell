@@ -296,3 +296,11 @@ test("Return presses every button, also the small ones", () => {
   for (const family of families) for (const name of ["NativeButton", "NativeIconButton"])
     assert.match(ui(`${family}/${name}`), /event\.key === Qt\.Key_Return \|\| event\.key === Qt\.Key_Enter\) {[^}]*root\.click\(\);/, `${family}/${name}`);
 });
+
+test("every symbol before a word is known to both families", () => {
+  const used = new Set(["BodyMore", "FooterActions", "SharedWidgetIdCopyButton", "BodyTabFoldersCard", "BodyTabDevicesCard"]
+    .flatMap(name => [...ui(name).matchAll(/leadingSymbol: (.+)/g)].flatMap(([, value]) => [...value.matchAll(/"(\w[\w-]*)"/g)].map(([, symbol]) => symbol))));
+  assert.ok(used.has("refresh") && used.has("copy"), [...used].join());
+  for (const symbol of used) assert.match(ui("ii/NativeSymbol"), new RegExp(`\\b"?${symbol}"?: "`), symbol);
+  assert.match(ui("waffle/NativeSymbol"), /root\.name === "refresh" \? "arrow-sync"/);
+});

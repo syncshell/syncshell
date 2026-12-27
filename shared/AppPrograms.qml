@@ -27,6 +27,7 @@ QtObject {
                 command: "syncshell-tui",
                 repository: "https://github.com/syncshell/syncshell-tui",
                 needs: installWebView ? "" : "mise",
+                packages: "mise",
                 install: "mise use -g github:syncshell/syncshell-tui",
                 remove: "mise unuse -y -g github:syncshell/syncshell-tui"
             },
@@ -35,6 +36,7 @@ QtObject {
                 command: "syncshell-gui",
                 repository: "https://github.com/syncshell/syncshell-gui",
                 needs: installWebView ? "" : "WebKitGTK 6.0 and mise",
+                packages: "mise webkitgtk-6.0",
                 install: installWebView + "mise use -g github:syncshell/syncshell-gui",
                 remove: "mise unuse -y -g github:syncshell/syncshell-gui"
             }
@@ -95,8 +97,10 @@ QtObject {
     function commandWindow(name) {
         var app = programs[name];
         var removes = defaultFound(name);
-        var command = removes ? removal(name) : app.install;
-        var text = !command ? "Syncshell does not know how it was installed. The program is here:" : !removes && app.needs ? "Install " + app.needs + " with your package manager, then run this in a terminal:" : "Run this in a terminal:";
+        // Arch has both under these names; elsewhere the user knows better.
+        var arch = !!app.needs && !!files.pacman;
+        var command = removes ? removal(name) : (arch ? "sudo pacman -S --needed " + app.packages + " && " : "") + app.install;
+        var text = !command ? "Syncshell does not know how it was installed. The program is here:" : !removes && app.needs && !arch ? "Install " + app.needs + " with your package manager, then run this in a terminal:" : "Run this in a terminal:";
         return {
             title: (removes ? "Remove " : "Install ") + app.title,
             text: text,
@@ -122,7 +126,7 @@ QtObject {
         }
         var names = Object.keys(programs);
         // Set here: a binding would still hold the commands before this change.
-        lookup.command = ["sh", "-c", lookupScript, "sh"].concat(names.map(name => programs[name].command), names.map(target));
+        lookup.command = ["sh", "-c", lookupScript, "sh", "pacman"].concat(names.map(name => programs[name].command), names.map(target));
         lookup.running = true;
     }
 

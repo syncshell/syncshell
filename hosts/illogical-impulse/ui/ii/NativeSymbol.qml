@@ -9,6 +9,7 @@ MaterialSymbol {
             copy: "content_copy",
             check: "check",
             computer: "computer",
+            refresh: "refresh",
             "chevron-down": "expand_more",
             "chevron-up": "expand_less"
         })[name] || ""

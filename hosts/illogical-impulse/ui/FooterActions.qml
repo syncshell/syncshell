@@ -39,10 +39,14 @@ ColumnLayout {
         dimmed: !root.service.apps.found(app)
         onClicked: root.controller.startApp(app)
     }
-    // Opening on the left, acting on the right.
+    component Gap: Item {
+        Layout.fillWidth: true
+    }
+    // Opening on the left, acting on the right. Buttons have no frame here, so
+    // equal gaps are what makes the row even, not a wide button.
     RowLayout {
         Layout.fillWidth: true
-        spacing: root.style.spacing / 2
+        spacing: 0
         RowButton {
             objectName: "web-ui"
             keyText: "[w]"
@@ -50,18 +54,20 @@ ColumnLayout {
             enabled: root.service.online && !root.controller.blocked
             onClicked: root.service.openWebUi()
         }
+        Gap {}
         AppButton {
             app: "tui"
             keyText: "[T]"
         }
+        Gap {}
         AppButton {
             app: "gui"
             keyText: "[G]"
         }
+        Gap {}
         RowButton {
-            // The rest of the row, so it always ends with the panel.
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
+            leadingSymbol: "refresh"
+            symbolGap: 4
             text: "Rescan all folders"
             busyText: "Rescanning..."
             busyTone: "warning"
@@ -70,6 +76,7 @@ ColumnLayout {
             help: "Rescan all folders for local changes."
             onClicked: root.service.rescanAllFolders()
         }
+        Gap {}
         SharedWidgetIconButton {
             objectName: "settings"
             style: root.style

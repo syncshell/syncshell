@@ -9,6 +9,7 @@ Apps.programs = {
         command = "syncshell-tui",
         repository = "https://github.com/syncshell/syncshell-tui",
         needs = "mise",
+        packages = "mise",
         install = "mise use -g github:syncshell/syncshell-tui",
         remove = "mise unuse -y -g github:syncshell/syncshell-tui",
     },
@@ -17,6 +18,7 @@ Apps.programs = {
         command = "syncshell-gui",
         repository = "https://github.com/syncshell/syncshell-gui",
         needs = "WebKitGTK 6.0 and mise",
+        packages = "mise webkitgtk-6.0",
         install = "mise use -g github:syncshell/syncshell-gui",
         remove = "mise unuse -y -g github:syncshell/syncshell-gui",
     },
@@ -55,7 +57,7 @@ end
 
 -- Calls back with the files by name: "" for a program that is not there.
 function Apps.check(host, callback)
-    local args = { "sh", "-c", Apps.lookupScript, "sh" }
+    local args = { "sh", "-c", Apps.lookupScript, "sh", "pacman" }
     for _, name in Apps.order do
         table.insert(args, Apps.programs[name].command)
         table.insert(args, Apps.target(host, name))
@@ -89,12 +91,14 @@ function Apps.commandWindow(files, name)
     local app = Apps.programs[name]
     local file = files[app.command] or ""
     local removes = Apps.defaultFound(files, name)
-    local command = app.install
+    -- Arch has both under these names; elsewhere the user knows better.
+    local arch = (files.pacman or "") ~= ""
+    local command = (arch and "sudo pacman -S --needed " .. app.packages .. " && " or "") .. app.install
     if removes then command = string.find(file, "/mise/", 1, true) and app.remove or nil end
     return {
         title = (removes and "Remove " or "Install ") .. app.title,
         text = not command and "Syncshell does not know how it was installed. The program is here:"
-            or not removes and app.needs and "Install " .. app.needs .. " with your package manager, then run this in a terminal:"
+            or not removes and not arch and "Install " .. app.needs .. " with your package manager, then run this in a terminal:"
             or "Run this in a terminal:",
         copy = command or file,
         button = command and "Copy command" or "Copy path",

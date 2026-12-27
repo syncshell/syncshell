@@ -42,6 +42,13 @@ test("the window names the package the GUI needs, and shows what nobody can remo
   assert.deepEqual([gui.title, gui.text, gui.copy, gui.button], ["Install GUI (beta)",
     "Install WebKitGTK 6.0 and mise with your package manager, then run this in a terminal:", "mise use -g github:syncshell/syncshell-gui", "Copy command"]);
   assert.equal(tui.text, "Install mise with your package manager, then run this in a terminal:");
+  // On Arch one command installs it all, and Omarchy keeps its own.
+  context.files = { pacman: "/usr/bin/pacman" };
+  assert.deepEqual([context.commandWindow("gui").text, context.commandWindow("gui").copy], ["Run this in a terminal:",
+    "sudo pacman -S --needed mise webkitgtk-6.0 && mise use -g github:syncshell/syncshell-gui"]);
+  assert.equal(context.commandWindow("tui").copy, "sudo pacman -S --needed mise && mise use -g github:syncshell/syncshell-tui");
+  context.programs.tui.needs = "";
+  assert.equal(context.commandWindow("tui").copy, "mise use -g github:syncshell/syncshell-tui");
   context.missing = [];
   context.files = { "syncshell-tui": "/usr/bin/syncshell-tui", "syncshell-gui": "/home/me/.local/share/mise/shims/syncshell-gui" };
   assert.deepEqual([context.commandWindow("tui").copy, context.commandWindow("tui").button], ["/usr/bin/syncshell-tui", "Copy path"]);
