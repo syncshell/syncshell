@@ -19,6 +19,16 @@ QtObject {
 
     // Declared first so that a finished action closes the form before the
     // bindings below show its notice.
+    // Desktop messages appear behind the open panel.
+    property Connections appConnections: Connections {
+        target: root.apps
+
+        function onStopped(message) {
+            if (root.opened)
+                root.appWarning = message;
+        }
+    }
+
     property Connections serviceConnections: Connections {
         target: root.syncthing
 

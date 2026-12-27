@@ -3,18 +3,23 @@ import Quickshell
 import "../hosts/omarchy/controllers"
 
 // The look for the TUI and the GUI with real files: found, gone, not
-// executable, a directory, and a wrong path saved in the settings.
+// executable, a directory, and a wrong path saved in the settings. Then the
+// start of a window program that fails, ends or stays.
 ShellRoot {
     id: root
 
     property int step: 0
     property var flagged: []
+    property var messages: []
     readonly property string home: Quickshell.env("HOME")
 
     AppController {
         id: apps
         onPathMissing: function (name) {
             root.flagged = root.flagged.concat([name]);
+        }
+        onStopped: function (message) {
+            root.messages = root.messages.concat([message]);
         }
     }
 
@@ -76,6 +81,13 @@ ShellRoot {
                 break;
             case 6:
                 root.check(root.found(), [true, false, true], "what mise removed is gone, though its link is there");
+                apps.launch("gui", root.home + "/my apps/tool");
+                apps.launch("gui", root.home + "/fails here");
+                apps.launch("gui", root.home + "/stays");
+                interval = 1000;
+                break;
+            case 7:
+                root.check(root.messages, ["fails here stopped with an error. Run it in a terminal to see why."], "only the failing one is reported");
                 console.log("app lookup tests passed");
                 Qt.quit();
             }

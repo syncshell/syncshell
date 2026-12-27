@@ -1,7 +1,9 @@
 // "TUI" and "GUI" in Omarchy's footer start Syncshell's own
 // programs, and the panel stays open beside them.
 import assert from "node:assert/strict";
-import { globSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import vm from "node:vm";
@@ -13,11 +15,13 @@ const popup = read("ui/SyncshellPanelPopup.qml"), footer = read("ui/FooterAction
 const lift = (source, name) => source.match(new RegExp(`\n    function ${name}\\([^]*?\n    }\n`))[0];
 const programs = vm.runInNewContext(apps.match(/programs: (\({[^]*?\n        }\))/)[1].replace(/^\s*\/\/.*$/gm, ""));
 
+const script = name => vm.runInNewContext(apps.match(new RegExp(`${name}Script: ('.*')`))[1]);
+
 // The controller with its last look answered at once.
 function start(missing, commands = { tui: "default", gui: "default" }) {
-  const launched = [], context = vm.createContext({ programs, commands, homePath: "/home/me", missing: [], files: {}, appCommandName: "", launched, appStarted: false, appWarning: "old",
-    _again: false, _announce: false, _afterLook: [], flagged: [], Qt: {}, Quickshell: { execDetached: args => launched.push(args.join(" ")) } });
-  const names = ["isDefault", "target", "found", "defaultFound", "removal", "help", "start", "looked"];
+  const launched = [], context = vm.createContext({ programs, commands, homePath: "/home/me", missing: [], files: {}, appCommandName: "", launched, appStarted: false, appWarning: "old", terminalScript: script("terminal"), root: null, windowProgram: { createObject: (parent, values) => launched.push(["window", values.file]) },
+    _again: false, _announce: false, _afterLook: [], flagged: [], Qt: {}, Quickshell: { execDetached: args => launched.push(Array.from(args)) } });
+  const names = ["isDefault", "target", "found", "defaultFound", "removal", "help", "launch", "failedToStart", "start", "looked"];
   vm.runInContext(names.map(name => lift(apps, name)).join("")
     + `pathMissing = name => flagged.push(name); check = () => looked(Object.keys(programs).flatMap(name => [programs[name].command, target(name)])
       .map(name => name + "\\t" + (${JSON.stringify(missing)}.includes(name) ? "" : name.startsWith("/") ? name : "/found/" + name)).join("\\n"));`
@@ -29,14 +33,16 @@ test("each button starts its program detached and through omarchy's launcher", (
   const context = start([]);
   context.startApp("tui");
   context.startApp("gui");
-  assert.deepEqual(context.launched, ["omarchy-launch-tui /found/syncshell-tui", "uwsm-app -- /found/syncshell-gui"]);
+  assert.deepEqual(context.launched, [
+    ["omarchy-launch-tui", "--app-id=org.omarchy.syncshell-tui", "--title=syncshell-tui", "sh", "-c", script("terminal"), "sh", "/found/syncshell-tui"],
+    ["window", "/found/syncshell-gui"]]);
   assert.deepEqual([context.appStarted, context.appWarning, context.appHelp("gui")], [true, "", ""]);
 });
 
 test("the settings file can name another program", () => {
   const context = start(["/opt/gone"], { tui: "~/bin/my tui", gui: "/opt/gone" });
   context.startApp("tui");
-  assert.deepEqual(context.launched, ["omarchy-launch-tui /home/me/bin/my tui"]);
+  assert.equal(context.launched[0].at(-1), "/home/me/bin/my tui");
   context.startApp("gui");
   assert.equal(context.launched.length, 1);
   assert.equal(context.appWarning, "Couldn't find /opt/gone. Is there a typo in the settings file?");
@@ -135,4 +141,25 @@ test("an installed app is removed the way it came", () => {
   assert.deepEqual([shown(true, {}).title, shown(true, {}).copy], ["Install TUI (beta)", programs.tui.install]);
   const own = shown(false, { "syncshell-tui": "/home/me/.local/bin/syncshell-tui" });
   assert.deepEqual([own.title, own.copy, own.button], ["Remove TUI (beta)", "/home/me/.local/bin/syncshell-tui", "Copy path"]);
+});
+
+test("a program that stops with an error says so", () => {
+  const folder = mkdtempSync(`${tmpdir()}/syncshell-apps-`), tool = (name, body) => {
+    writeFileSync(`${folder}/${name}`, `#!/bin/sh\n${body}\n`);
+    chmodSync(`${folder}/${name}`, 0o755);
+    return `${folder}/${name}`;
+  };
+  const run = file => spawnSync("sh", ["-c", script("terminal"), "sh", file], { encoding: "utf8", input: "\n" }).stdout.trim();
+  try {
+    assert.equal(run(tool("my tool", "echo no config file; exit 3")), "no config file\n\nmy tool stopped with an error. Press Return to close.");
+    assert.deepEqual([run(tool("quits", "echo bye")), run(tool("killed", "kill -TERM $$"))], ["bye", ""]);
+    // The terminal gets its command through systemd, which fills in ${...}.
+    assert.doesNotMatch(script("terminal"), /\${/);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+  const { failedToStart } = start([]);
+  assert.deepEqual([failedToStart(254, 90), failedToStart(1, 60000), failedToStart(0, 90), failedToStart(143, 90)], [true, false, false, false]);
+  // Desktop messages appear behind the open panel, so it repeats this one.
+  assert.match(panel, /target: root\.apps\s+function onStopped\(message\) {\s+if \(root\.opened\)\s+root\.appWarning = message;/);
 });

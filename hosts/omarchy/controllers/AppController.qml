@@ -14,7 +14,6 @@ QtObject {
             tui: {
                 title: "TUI (beta)",
                 command: "syncshell-tui",
-                launch: ["omarchy-launch-tui"],
                 repository: "https://github.com/syncshell/syncshell-tui",
                 install: "mise use -g github:syncshell/syncshell-tui",
                 remove: "mise unuse -y -g github:syncshell/syncshell-tui"
@@ -22,13 +21,16 @@ QtObject {
             gui: {
                 title: "GUI (beta)",
                 command: "syncshell-gui",
-                launch: ["uwsm-app", "--"],
                 repository: "https://github.com/syncshell/syncshell-gui",
                 // Omarchy does not bring the web view along.
                 install: "omarchy pkg add webkitgtk-6.0 && mise use -g github:syncshell/syncshell-gui",
                 remove: "mise unuse -y -g github:syncshell/syncshell-gui"
             }
         })
+    // An error would close the terminal together with its own explanation;
+    // being closed (129 to 143) is none. No braces around variables: systemd
+    // would fill them in on the way.
+    readonly property string terminalScript: '"$1"; case $? in 0|129|130|137|143) ;; *) printf "\\n%s stopped with an error. Press Return to close." "$(basename -- "$1")"; read -r _;; esac'
     // From the settings file: "default", a command or a path.
     property var commands: ({
             tui: "default",
@@ -48,6 +50,8 @@ QtObject {
 
     // A path from the settings file leads nowhere.
     signal pathMissing(string name)
+    // A window program gave up right after its start.
+    signal stopped(string message)
 
     function isDefault(name) {
         return commands[name] === "default";
@@ -93,13 +97,30 @@ QtObject {
         lookup.running = true;
     }
 
+    function launch(name, file) {
+        var command = file.split("/").pop();
+        if (name === "gui")
+            windowProgram.createObject(root, {
+                file: file,
+                name: command
+            });
+        else
+            Quickshell.execDetached(["omarchy-launch-tui", "--app-id=org.omarchy." + command, "--title=" + command, "sh", "-c", terminalScript, "sh", file]);
+    }
+
+    // A window that never appears explains nothing. Later errors are for the
+    // program itself to tell, and being closed is none.
+    function failedToStart(code, milliseconds) {
+        return milliseconds < 10000 && [0, 129, 130, 137, 143].indexOf(code) < 0;
+    }
+
     // Looks again first: the program may have come or gone since.
     function start(name, done) {
         _afterLook = _afterLook.concat([function () {
                 var there = found(name);
                 // The very file: a starter may search other places by name.
                 if (there)
-                    Quickshell.execDetached(programs[name].launch.concat([files[target(name)]]));
+                    launch(name, files[target(name)]);
                 done(there);
             }]);
         check();
@@ -134,6 +155,23 @@ QtObject {
         _announce = _checked !== "";
         _checked = now;
         check();
+    }
+
+    // The shell in between is what ends with the panel, not the program. Its
+    // output goes nowhere: a closed pipe could end it.
+    property Component windowProgram: Component {
+        Process {
+            property string file
+            property string name
+            property real began: Date.now()
+            command: ["sh", "-c", 'uwsm-app -- "$1" </dev/null >/dev/null 2>&1; exit $?', "sh", file]
+            running: true
+            onExited: function (code) {
+                if (root.failedToStart(code, Date.now() - began))
+                    root.stopped(name + " stopped with an error. Run it in a terminal to see why.");
+                destroy();
+            }
+        }
     }
 
     property Process lookup: Process {

@@ -667,6 +667,9 @@ QtObject {
         onPathMissing: function (name) {
             root.notify(help(name));
         }
+        onStopped: function (message) {
+            root.notify(message);
+        }
     }
 
     property PackageController packageController: PackageController {
