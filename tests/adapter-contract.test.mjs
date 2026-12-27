@@ -69,7 +69,7 @@ test("only verified lifecycle authority permits starting an offline instance", (
   });
   assert.equal(host.setServiceEnabled(true), true);
   assert.equal(sent, "lifecycle.enable");
-  assert.equal(host.rescanAllFolders(), false);
+  assert.equal(host.rescanFolder("docs"), false);
   assert.equal(host.actionError, "Syncthing must be online");
   // Still starting: active, not connected, nothing to start. It can be stopped.
   host.canStartService = false;

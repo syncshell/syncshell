@@ -390,7 +390,10 @@ QtObject {
         }, "", folderId);
     }
 
+    // Also behind the r key, which does nothing where the button is off.
     function rescanAllFolders() {
+        if (!online || busy || refreshing || !folders.some(folder => !folder.paused))
+            return false;
         if (!runAction("folder.rescan-all", {}, "", ""))
             return false;
         _shownAction = "folder.rescan-all";

@@ -97,3 +97,15 @@ test("folder and device requests wait until Syncthing runs again", () => {
   assert.deepEqual(caelestia.match(/disabled: .+/g), Array(2).fill("disabled: !root.selected || root.controller.busy || !root.controller.fresh"));
   assert.equal(read("illogical-impulse/ui/BodyPendingRequests.qml").match(/enabled: .+root\.service\.online/g).length, 2);
 });
+
+test("r does nothing where the button is off, instead of showing an error", () => {
+  const shared = readFileSync(new URL("../shared/AdapterService.qml", import.meta.url), "utf8");
+  const press = state => {
+    const sent = [], context = vm.createContext({ online: true, busy: false, refreshing: false, folders: [{ paused: true }, { paused: false }],
+      _shownTimer: { restart() {} }, runAction: name => sent.push(name) > 0, ...state });
+    vm.runInContext(lift(shared, "rescanAllFolders"), context);
+    context.rescanAllFolders();
+    return sent.length;
+  };
+  assert.deepEqual([{}, { online: false }, { busy: true }, { refreshing: true }, { folders: [{ paused: true }] }, { folders: [] }].map(press), [1, 0, 0, 0, 0, 0]);
+});
