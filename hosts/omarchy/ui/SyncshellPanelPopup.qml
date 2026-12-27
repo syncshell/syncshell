@@ -262,7 +262,7 @@ KeyboardPanel {
             } else if (root.controller.removalConfirmOpen) {
                 removalDialog.selectedChoice = (removalDialog.selectedChoice + (direction > 0 ? 1 : 2)) % 3;
             } else if (root.controller.appCommandOpen) {
-                appCommandDialog.selectedIndex = appCommandDialog.selectedIndex === 0 ? 1 : 0;
+                appCommandDialog.selectedIndex = (appCommandDialog.selectedIndex + (direction > 0 ? 1 : 2)) % 3;
             } else if (root.controller.settingsMenuOpen) {
                 root.controller.moveSettingsSelection(direction);
             } else if (root.controller.folderConfirmOpen) {
@@ -280,7 +280,7 @@ KeyboardPanel {
             } else if (root.controller.removalConfirmOpen && dy !== 0) {
                 removalDialog.selectedChoice = (removalDialog.selectedChoice + (dy > 0 ? 1 : 2)) % 3;
             } else if (root.controller.appCommandOpen && (dx !== 0 || dy !== 0)) {
-                appCommandDialog.selectedIndex = appCommandDialog.selectedIndex === 0 ? 1 : 0;
+                appCommandDialog.move(dy);
             } else if (root.controller.settingsMenuOpen && dy !== 0) {
                 root.controller.moveSettingsSelection(dy);
             } else if (root.controller.folderConfirmOpen && (dx !== 0 || dy !== 0)) {
@@ -299,7 +299,9 @@ KeyboardPanel {
             } else if (root.controller.removalConfirmOpen) {
                 removalDialog.choose();
             } else if (root.controller.appCommandOpen) {
-                if (appCommandDialog.confirming)
+                if (appCommandDialog.linkSelected)
+                    root.controller.openAppPage();
+                else if (appCommandDialog.confirming)
                     root.controller.copyAppCommand();
                 else
                     root.controller.closeAppCommand();
@@ -675,7 +677,8 @@ KeyboardPanel {
         opened: root.controller.appCommandOpen
         z: 11
         readonly property var shown: root.controller.appCommand
-        message: shown ? shown.title + "\n\n" + shown.text + "\n\n" + shown.copy + "\n\nMore about it:\n" + shown.repository : ""
+        message: shown ? shown.title + "\n\n" + shown.text + "\n\n" + shown.copy + "\n\nMore about it:" : ""
+        link: shown ? shown.repository : ""
         cancelText: "Close"
         confirmText: shown ? shown.button : ""
         background: Commons.Color.popups.background
@@ -684,6 +687,7 @@ KeyboardPanel {
         fontFamily: root.controller.fontFamily
         onCanceled: root.controller.closeAppCommand()
         onConfirmed: root.controller.copyAppCommand()
+        onLinkOpened: root.controller.openAppPage()
     }
 
     SettingsSelfRemovalDialog {

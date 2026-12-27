@@ -961,6 +961,11 @@ QtObject {
         }
     }
 
+    function openAppPage() {
+        if (appCommand)
+            Qt.openUrlExternally(appCommand.repository);
+    }
+
     function openSyncthingPackageDocumentation() {
         Qt.openUrlExternally("https://omarchy.org/manual/other-packages/");
     }

@@ -166,3 +166,9 @@ test("a program that stops with an error says so", () => {
   // Desktop messages appear behind the open panel, so it repeats this one.
   assert.match(panel, /target: root\.apps\s+function onStopped\(message\) {\s+if \(root\.opened\)\s+root\.appWarning = message;/);
 });
+
+test("the project page opens by click and by Return on it", () => {
+  assert.match(popup, /onLinkOpened: root\.controller\.openAppPage\(\)/);
+  assert.match(popup, /if \(appCommandDialog\.linkSelected\)\s+root\.controller\.openAppPage\(\);\s+else if \(appCommandDialog\.confirming\)/);
+  assert.match(panel, /function openAppPage\(\) {\s+if \(appCommand\)\s+Qt\.openUrlExternally\(appCommand\.repository\);/);
+});
