@@ -199,7 +199,8 @@ Column {
             BodyTabFoldersCard {
                 readonly property var modelData: root.controller.currentFolderRow
                 width: parent.width
-                folder: modelData
+                // Gone for a moment while an accepted folder comes in.
+                folder: modelData || ({})
                 controller: root.controller
                 online: root.syncthing ? root.syncthing.online : false
                 mutationBusy: root.syncthing ? root.syncthing.folderMutationBusy : false

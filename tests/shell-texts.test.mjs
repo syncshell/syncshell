@@ -636,3 +636,8 @@ test("the copy sign in a card is set like the sign before the name", () => {
   const [, before] = read("hosts/illogical-impulse/ui/ii/NativeButton.qml").match(/name: root\.leadingSymbol\s+size: (\d+)/);
   assert.match(read("hosts/illogical-impulse/ui/SharedWidgetCard.qml"), new RegExp(`id: copy\\n[^}]*symbolSize: ${before}\\b`));
 });
+
+test("omarchy's cards stand a moment without their folder or device", () => {
+  assert.match(read("hosts/omarchy/ui/BodyTabFolders.qml"), /folder: modelData \|\| \(\{\}\)/);
+  assert.match(read("hosts/omarchy/ui/BodyTabDevices.qml"), /device: root\.selectedDevice \|\| \(\{\}\)/);
+});
