@@ -47,6 +47,8 @@ QtObject {
     readonly property int connectedDeviceCount: Number(counts.connectedDevices || 0)
     readonly property int folderProblemCount: Number(counts.folderProblems || 0)
     readonly property int syncingFolderCount: Number(counts.syncingFolders || 0)
+    readonly property int outOfSyncFolderCount: Number(counts.outOfSyncFolders || 0)
+    readonly property int waitingFolderCount: Number(counts.waitingFolders || 0)
     readonly property string summaryText: summary()
 
     readonly property string installationState: online ? "existing" : packageController.state
@@ -81,6 +83,7 @@ QtObject {
     property string folderMutationAction: ""
     property string folderMutationError: ""
     signal folderDirectoryRequired(var args)
+    signal folderOfferExists(var args)
     property string folderMutationNotice: ""
     property int folderMutationNoticeVisibleMs: UiConstants.NOTICE_VISIBLE_MS
     property string recentlyLinkedFolderId: ""
@@ -155,8 +158,12 @@ QtObject {
             return "Syncthing unavailable";
         if (folderProblemCount > 0)
             return folderProblemCount + " folder problem" + (folderProblemCount === 1 ? "" : "s");
+        if (outOfSyncFolderCount > 0)
+            return outOfSyncFolderCount + " folder" + (outOfSyncFolderCount === 1 ? "" : "s") + " out of sync";
         if (syncingFolderCount > 0)
             return syncingFolderCount + " folder" + (syncingFolderCount === 1 ? "" : "s") + " syncing";
+        if (waitingFolderCount > 0)
+            return waitingFolderCount + " folder" + (waitingFolderCount === 1 ? "" : "s") + " waiting for a device";
         return "Up to date";
     }
 
@@ -194,11 +201,11 @@ QtObject {
             return false;
         refreshing = true;
         if (recheckErrors === true)
-            folderMutationError = "";
+            setFolderError("");
         var callback = function (ok, data, error) {
             root.refreshing = false;
             if (!ok && recheckErrors === true)
-                root.folderMutationError = root.actionError(error, "Could not recheck Syncthing errors");
+                root.setFolderError(root.actionError(error, "Could not recheck Syncthing errors"));
             if (typeof completed === "function")
                 completed(ok, error);
         };
@@ -226,6 +233,16 @@ QtObject {
 
     function actionError(error, fallback) {
         return String(error && error.message || fallback || "Action failed");
+    }
+
+    // A failed action leaves nothing pending, so its message expires like a
+    // notice. Lasting conditions are reported through lastError instead.
+    function setFolderError(message) {
+        folderMutationError = String(message || "");
+        if (folderMutationError)
+            errorTimer.restart();
+        else
+            errorTimer.stop();
     }
 
     function notify(message, visibleMs) {
@@ -296,20 +313,20 @@ QtObject {
     function failFolderAction(error, fallback) {
         var notifyFailure = folderMutationAction === "rescan" || folderMutationAction === "rescan-all";
         clearFolderAction();
-        folderMutationError = actionError(error, fallback);
+        setFolderError(actionError(error, fallback));
         if (notifyFailure)
             notify(folderMutationError);
     }
 
     function runFolderAction(action, contractAction, folderId, args, notice) {
         if (!online || folderMutationBusy) {
-            folderMutationError = online ? "Another folder operation is already running" : "Syncthing must be online to manage folders";
+            setFolderError(online ? "Another folder operation is already running" : "Syncthing must be online to manage folders");
             return false;
         }
         folderMutationBusy = true;
         folderMutationAction = contractAction;
         folderMutationId = String(folderId || "");
-        folderMutationError = "";
+        setFolderError("");
         noticeTimer.stop();
         folderMutationNotice = "";
         rescanTracker.reset();
@@ -318,6 +335,11 @@ QtObject {
                 if (action === "folder.add-existing" && error && error.code === "path_missing" && !args.createDirectory) {
                     root.clearFolderAction();
                     root.folderDirectoryRequired(args);
+                    return;
+                }
+                if (action === "folder.add-existing" && error && error.code === "folder_exists" && args.pendingDeviceId) {
+                    root.clearFolderAction();
+                    root.folderOfferExists(args);
                     return;
                 }
                 root.failFolderAction(error, "Could not complete the folder operation");
@@ -364,11 +386,11 @@ QtObject {
     function rescanFolder(folderId) {
         var folder = configuredFolder(folderId);
         if (!folder) {
-            folderMutationError = "The selected folder is no longer configured";
+            setFolderError("The selected folder is no longer configured");
             return false;
         }
         if (folder.paused) {
-            folderMutationError = "Link the folder before rescanning it";
+            setFolderError("Link the folder before rescanning it");
             return false;
         }
         return runFolderAction("folder.rescan", "rescan", folderId, {
@@ -378,7 +400,7 @@ QtObject {
 
     function rescanAllFolders() {
         if (folders.length === 0) {
-            folderMutationError = "No folders are configured";
+            setFolderError("No folders are configured");
             return false;
         }
         return runFolderAction("folder.rescan-all", "rescan-all", "", {}, "Rescan complete for all folders");
@@ -443,6 +465,32 @@ QtObject {
         }, notice);
     }
 
+    // The folder cannot be added twice, so accepting an offer for a folder
+    // that is already here adds the offering device to it.
+    function shareFolderWithOffer(folderId, deviceId) {
+        var folder = configuredFolder(folderId);
+        if (!folder) {
+            setFolderError("The selected folder is no longer configured");
+            return false;
+        }
+        var shared = [String(deviceId || "")];
+        var members = folder.devices || [];
+        for (let i = 0; i < members.length; i++) {
+            let memberId = String((members[i] || {}).deviceID || "");
+            if (memberId && memberId !== localDeviceId && shared.indexOf(memberId) < 0)
+                shared.push(memberId);
+        }
+        var name = "Device " + shared[0].slice(0, 7);
+        for (let j = 0; j < devices.length; j++) {
+            if (String(devices[j].deviceID || "") === shared[0] && devices[j].name)
+                name = String(devices[j].name);
+        }
+        return runFolderAction("folder.set-sharing", "share", folderId, {
+            folderId: folderId,
+            deviceIds: shared
+        }, folderLabel(folderId) + " is now shared with " + name + ".");
+    }
+
     function addDevice(deviceId, name) {
         var label = String(name || "").trim() || "Device " + String(deviceId || "").slice(0, 7);
         return runFolderAction("device.add", "device-add", deviceId, {
@@ -501,7 +549,7 @@ QtObject {
 
     function clearFolderMutationMessage() {
         noticeTimer.stop();
-        folderMutationError = "";
+        setFolderError("");
         folderMutationNotice = "";
         folderMutationNoticeVisibleMs = UiConstants.NOTICE_VISIBLE_MS;
     }
@@ -656,6 +704,12 @@ QtObject {
             root.folderMutationNotice = "";
             root.folderMutationNoticeVisibleMs = UiConstants.NOTICE_VISIBLE_MS;
         }
+    }
+
+    property Timer errorTimer: Timer {
+        interval: UiConstants.NOTICE_VISIBLE_MS
+        repeat: false
+        onTriggered: root.folderMutationError = ""
     }
 
     property Timer linkedTimer: Timer {

@@ -32,6 +32,7 @@ Item {
     // "accent" for the action of a question, "tonal" for its safe answer.
     property string fill: ""
     property string detail: ""
+    property bool info: false
     // A type role (secondary, caption) for compact rows; the family default otherwise.
     property string size: ""
     signal clicked(var source)
@@ -95,6 +96,8 @@ Item {
     Binding { target: root.item; property: "leftAlign"; value: root.leftAlign; when: !root.iconOnly }
     Binding { target: root.item; property: "leadingSymbol"; value: root.leadingSymbol; when: !root.iconOnly }
     Binding { target: root.item; property: "detail"; value: root.detail; when: root.field }
+    Binding { target: root.item; property: "info"; value: root.info; when: root.field }
+    Binding { target: root.item; property: "infoColor"; value: root.style.colorFor("warning"); when: root.field }
     Binding { target: root.item; property: "trailingSymbol"; value: root.trailingSymbol; when: !root.iconOnly }
     Binding { target: root.item; property: "pixelSize"; value: root.style.fontSize(root.size); when: !root.iconOnly && root.size !== "" }
     Connections {

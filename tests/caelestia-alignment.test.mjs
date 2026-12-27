@@ -15,7 +15,7 @@ const load = path => {
 const model = load("caelestia/models/PanelModel.js"), omarchy = load("omarchy/models/PanelModel.js");
 
 test("rows carry Omarchy's words and colors for every state", () => {
-  for (const state of ["SYNCED", "LINKED", "SYNCING", "SCANNING", "SCAN+SYNC", "UNLINKED", "UNKNOWN", "ERROR"])
+  for (const state of ["SYNCED", "LINKED", "SYNCING", "SCANNING", "SCAN+SYNC", "UNLINKED", "UNKNOWN", "ERROR", "OUT OF SYNC", "WAITING"])
     assert.equal(model.stateHelp(state), omarchy.folderStateHelpText(state));
   const devices = read("omarchy/models/PanelModel.js");
   for (const state of ["CONNECTED", "PAUSED", "DISCONNECTED"]) assert.ok(devices.includes(`return "${model.deviceStateHelp(state)}"`), state);
@@ -120,7 +120,7 @@ test("the hover texts are Omarchy's", () => {
 test("a state explains itself above its dot, and the row keeps its highlight there", () => {
   const list = ui("SharedWidgetDropdown"), dot = list.slice(list.indexOf("id: statusTarget"));
   assert.match(dot, /width: 15\s+height: 15\s+SharedWidgetToolTip {\s+visible: statusTarget\.hovered/);
-  assert.match(list, /visible: rowHover\.hovered && !!row\.modelData\.help && !row\.modelData\.status/);
+  assert.match(list, /visible: rowHover\.hovered && !!text && !row\.modelData\.status/);
   // A handler inside the square would take the hover from the row's click area.
   assert.match(dot, /readonly property bool hovered: rowHover\.hovered && contains\(/);
   assert.equal(list.match(/HoverHandler {\s+id: rowHover/g).length, 1);
@@ -147,6 +147,8 @@ test("every question has the words of all hosts, and its button names the action
   assert.deepEqual(ask("folder.forget", { name: "Docs", id: "a-b", marker: ".other" }), forget(""));
   assert.deepEqual(ask("folder.forget", { name: "Docs", id: "a-b", marker: ".stfolder" }),
     forget("Syncthing will also attempt to remove its internal .stfolder marker. "));
+  assert.deepEqual(ask("folder.set-sharing", { name: "Docs", by: "phone", id: "a-b", label: "My docs" }), ["Share the folder <b>Docs</b> with phone?",
+    "Folder ID a-b already exists here under folder label My docs.", "Share", "Cancel"]);
   assert.deepEqual(ask("folder.add-existing", { path: "/x/y" }), ["Create directory?", "Create /x/y and add the folder?", "Create and add", "Cancel"]);
   assert.deepEqual(ask("lifecycle.enable"), ["Enable autostart?", "Syncthing starts when you log in.", "Enable", "Cancel"]);
   assert.deepEqual(ask("lifecycle.disable"), ["Disable autostart?", "Syncthing no longer starts when you log in.", "Disable", "Cancel"]);

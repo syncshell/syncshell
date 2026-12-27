@@ -29,6 +29,7 @@ function folderStatus(value) {
     errorDetails: status.errors || [],
     pullErrors: Number(status.pullErrors || 0),
     needTotalItems: Number(status.needTotalItems || 0),
+    outOfSync: String(status.outOfSync || ""),
     needBytes: Number(status.needBytes || 0),
     globalFiles: Number(status.globalFiles || 0),
     globalBytes: Number(status.globalBytes || 0)

@@ -283,7 +283,7 @@ function Controller:busy()
 end
 
 -- One request travels at a time. A running rescan blocks mutations only.
-function Controller:send(action, args, closeForm, requestType)
+function Controller:send(action, args, closeForm, requestType, notice)
     local mutation = action and action ~= "webui.open" and action ~= "folder.suggest-id" and action ~= "folder.recheck-errors"
         and string.sub(action, 1, 10) ~= "lifecycle."
     if self.view.pending or self.status.busy or (mutation and self.status.rescan) or not self.status.ready then return false end
@@ -299,7 +299,7 @@ function Controller:send(action, args, closeForm, requestType)
     elseif action == "folder.rescan-all" then self.view.scanAsked = "*" end
     self.view.pending = { id = id, generation = self.status.generation,
         action = action, requestType = requestType or "action", args = frozen, closeForm = closeForm,
-        notice = action and Actions.notice(action, frozen, self.snapshot) or "",
+        notice = notice or action and Actions.notice(action, frozen, self.snapshot) or "",
         formToken = self.view.form and self.view.form.token }
     -- Omarchy shows progress on the control and only folder and device changes clear the notice.
     if mutation and string.sub(action, 1, 6) ~= "webui." then self:notice("", nil); self.view.heldNotice = nil end
@@ -344,16 +344,46 @@ function Controller:confirm(message, action, args, closeForm)
     self:save()
 end
 
+-- The add form cannot accept a request for a folder that is already here: ask
+-- to share that folder with the offering device instead. False without one.
+function Controller:askOfferShare(folderId, deviceId)
+    local folder = Model.find(self.snapshot.folders, folderId)
+    if not folder then return false end
+    local device = Model.find(self.snapshot.devices, deviceId)
+    local by = Model.deviceLabel(device or { id = deviceId })
+    local label = folder.label ~= nil and folder.label ~= "" and folder.label or folder.id
+    local shared = {}
+    for _, member in folder.devices or {} do
+        if member.id ~= (self.snapshot.identity or {}).deviceId and member.id ~= deviceId then table.insert(shared, member.id) end
+    end
+    table.insert(shared, deviceId)
+    self:confirm("Share the folder " .. Model.folderLabel(folder) .. " with " .. by .. "?\n\nFolder ID " .. folder.id
+        .. " already exists here under folder label " .. label .. ".",
+        "folder.set-sharing", { folderId = folder.id, deviceIds = shared }, true)
+    if self.view.confirm then
+        self.view.confirm.offer = { folderId = folder.id, pendingDeviceId = deviceId }
+        self.view.confirm.notice = label .. " is now shared with " .. by .. "."
+        self:save()
+    end
+    return true
+end
+
 function Controller:acceptConfirmation()
     local confirm = self.view.confirm
     if not confirm or self:busy() or self.host.nowMs() - confirm.opened < 300 then return end
     self.view.confirm = nil
-    self:send(confirm.action, confirm.args, confirm.closeForm)
+    if confirm.offer and not Form.offer(self.snapshot, confirm.offer) then
+        self:notice("This folder invitation is no longer available", "error"); self:save(); return
+    end
+    self:send(confirm.action, confirm.args, confirm.closeForm, nil, confirm.notice)
 end
 
 function Controller:cancel()
     if self:busy() then return end
-    if self.view.confirm then self.view.confirm = nil
+    if self.view.confirm then
+        -- Declining to share leaves the refusal the add form would give.
+        if self.view.confirm.offer then self:notice("Folder ID is already configured", "error") end
+        self.view.confirm = nil
     elseif self.view.form and self.view.form.page then self.view.form.page = nil
     elseif self.view.form and self.view.form.picker then self.view.form.picker = nil
     else self.view.form = nil end
@@ -363,6 +393,7 @@ end
 function Controller:openForm(kind, target)
     if self:busy() and kind ~= "settings" then return end
     if self.view.form and self.view.form.kind == kind then return end
+    if kind == "acceptFolder" and self:askOfferShare(target.id, target.deviceId) then return end
     self:closeLists()
     self.view.actionCursor = nil
     self.view.formSequence += 1
@@ -404,6 +435,9 @@ function Controller:submitForm()
     local form = self.view.form
     if not form or self:busy() then return end
     local kind = form.kind
+    -- The folder may have come in while the form was open.
+    if kind == "addFolder" and form.pendingDeviceId and Form.offer(self.snapshot, form)
+        and self:askOfferShare(Form.trim(form.folderId), form.pendingDeviceId) then return end
     local problem = Form.problem(self.snapshot, form)
     if problem then self:notice(problem, "error"); self:save(); return end
     if kind == "addFolder" then

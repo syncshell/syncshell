@@ -146,16 +146,25 @@ test("action success, failure and duplicate submissions settle once", () => {
 });
 
 test("action notices use Omarchy's wording", () => {
+  let sent;
   const host = service({
     localDeviceId: "LOCAL",
     folders: [{ id: "docs", label: "Docs", devices: [{ id: "LOCAL" }] },
       { id: "work", label: "Work", devices: [{ id: "LOCAL" }, { id: "PEER" }] }],
-    devices: [{ id: "PEER", name: "laptop" }],
-    pendingFolders: { offer: { offeredBy: { PEER: { label: "Photos" } } } },
+    devices: [{ id: "PEER", name: "laptop" }, { id: "THIRD", name: "desktop" }],
+    pendingFolders: { offer: { offeredBy: { PEER: { label: "Photos" } } },
+      work: { offeredBy: { THIRD: { label: "Work" } } } },
     core: { protocolReady: true,
-      action(name, args, callback) { callback(true, {}, null); return "1"; } },
+      action(name, args, callback) { sent = { name, args }; callback(true, {}, null); return "1"; } },
     actionFinished() {},
   });
+  // An offer for a folder that is already here is marked, and accepting it
+  // keeps the devices already sharing.
+  assert.deepEqual(Array.from(host.pendingFolderOffers(), offer => [offer.folderId, offer.existing]),
+    [["offer", false], ["work", true]]);
+  host.shareFolderWithOffer("work", "THIRD");
+  assert.equal(sent.name, "folder.set-sharing");
+  assert.deepEqual(Array.from(sent.args.deviceIds), ["PEER", "THIRD"]);
   const notice = run => (run(), host.actionNotice);
   assert.equal(notice(() => host.setFolderPaused("docs", true)),
     "Synchronization for Docs paused. The folder ID, device associations, and data remain.");
@@ -172,6 +181,7 @@ test("action notices use Omarchy's wording", () => {
   assert.equal(notice(() => host.setFolderSharing("work", [])),
     "Folder sharing removed. The local folder remains configured.");
   assert.equal(notice(() => host.dismissPendingFolder("offer", "PEER")), "Rejected folder request for Photos.");
+  assert.equal(notice(() => host.shareFolderWithOffer("work", "THIRD")), "Work is now shared with desktop.");
   assert.equal(notice(() => host.addDevice("PEER", "laptop")),
     "laptop added. Add this device on laptop to complete connection.");
   assert.equal(notice(() => host.removeDevice("PEER", "laptop")), "laptop removed from this device.");
@@ -215,4 +225,14 @@ test("a queued service toggle waits for the core's answer, not for a running sca
   // Nothing to wait for, or no authority: nothing is queued.
   const idle = service({ canControlService: true, busy: false, _actionName: "" });
   assert.equal(idle.queueServiceToggle(), false);
+});
+
+test("the summary tells out of sync and waiting apart from syncing", () => {
+  const summary = counts => service({ phase: "ready", folderCount: 3, folderProblemCount: 0,
+    syncingFolderCount: 0, outOfSyncFolderCount: 0, waitingFolderCount: 0, ...counts }).summary();
+  assert.equal(summary({}), "Up to date");
+  assert.equal(summary({ syncingFolderCount: 2 }), "2 folders syncing");
+  assert.equal(summary({ outOfSyncFolderCount: 1, syncingFolderCount: 2 }), "1 folder out of sync");
+  assert.equal(summary({ waitingFolderCount: 1 }), "1 folder waiting for a device");
+  assert.equal(summary({ folderProblemCount: 1, outOfSyncFolderCount: 1 }), "1 folder problem");
 });

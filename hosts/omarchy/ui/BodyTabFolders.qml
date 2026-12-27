@@ -243,6 +243,7 @@ Column {
         foreground: root.foreground
         success: root.success
         urgent: root.urgent
+        warning: root.warning
         fontFamily: root.fontFamily
         keyboardCursor: root.keyboardCursor
         onActionHovered: function (action) {

@@ -142,9 +142,19 @@ QtObject {
         return true;
     }
 
+    // The Add form cannot accept an offer for a folder that is already here:
+    // ask to share that folder with the offering device instead.
+    function askOfferShare(offer) {
+        return ask("folder.set-sharing", {folderId: offer.folderId, offerDeviceId: offer.deviceId},
+            {name: Model.listName(service.folder(offer.folderId) || {id: offer.folderId}, service.folders),
+                by: service.deviceName(offer.deviceId), id: offer.folderId, label: service.folderLabel(offer.folderId)});
+    }
+
     function addFolder(offer) {
         if (offer && offer.encrypted)
             return service.openWebUi();
+        if (offer && offer.existing)
+            return askOfferShare(offer);
         if (!begin("add-folder", FormModel.folderDraft(offer)))
             return false;
         idEdited = !!offer;
@@ -258,6 +268,9 @@ QtObject {
     function cancelConfirmation() {
         if (pending)
             return;
+        // Declining to share leaves the refusal the Add form would give.
+        if (confirmation && confirmation.args.offerDeviceId)
+            service.actionError = "Folder ID is already configured";
         confirmation = null;
         // A question over a form goes back into it, not to the panel.
         if (formVisible)
@@ -286,7 +299,8 @@ QtObject {
         case "folder.pause": return service.setFolderPaused(a.folderId, true);
         case "folder.resume": return service.setFolderPaused(a.folderId, false);
         case "folder.add-existing": return service.addFolder(a);
-        case "folder.set-sharing": return service.setFolderSharing(a.folderId, a.deviceIds || []);
+        case "folder.set-sharing": return a.offerDeviceId ? service.shareFolderWithOffer(a.folderId, a.offerDeviceId)
+            : service.setFolderSharing(a.folderId, a.deviceIds || []);
         case "folder.dismiss-pending": return service.dismissPendingFolder(a.folderId, a.pendingDeviceId);
         case "device.add": return service.addDevice(a.deviceId, a.deviceName);
         case "device.pause": return service.setDevicePaused(a.deviceId, true, name);
@@ -387,6 +401,7 @@ QtObject {
         var row = Model.byId(offerRows, key);
         if (!row) { error = "This invitation is no longer available"; return false; }
         if (row.offer.encrypted) { error = "Encrypted invitations must be accepted in the Web UI"; return false; }
+        if (row.offer.existing) return askOfferShare(row.offer);
         draftGeneration++;
         idEdited = true;
         draft = Object.assign(FormModel.folderDraft(row.offer), {path: draft.path || ""});

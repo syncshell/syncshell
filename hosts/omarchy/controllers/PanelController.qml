@@ -40,6 +40,16 @@ QtObject {
             root.focusPanelRequested();
         }
 
+        function onFolderOfferExists(args) {
+            root.addSubmissionPending = false;
+            if (root.addOpen && root.opened) {
+                root.closeTransientPopupsRequested();
+                root.requestOfferShare(args.folderId, args.pendingDeviceId);
+                root.focusPanelRequested();
+            } else
+                root.syncthing.setFolderError("Folder ID is already configured");
+        }
+
         function onFolderIdSuggestionChanged() {
             if (root.addOpen && !root.addIdEdited && root.pendingFolderValue === "") {
                 root.addIdText = root.syncthing.folderIdSuggestion;
@@ -132,7 +142,9 @@ QtObject {
             return "notify";
         if (syncthing.serviceAvailable && !syncthing.serviceActive)
             return "pause";
-        if (syncthing.phase === "error" || hasProblems)
+        // A folder that waits for the user is not an error, but it does not
+        // resolve by itself either, so it is shown before activity.
+        if (syncthing.phase === "error" || hasProblems || syncthing.outOfSyncFolderCount > 0)
             return "notify";
         if (busy || syncthing.phase === "starting")
             return "sync";
@@ -275,6 +287,8 @@ QtObject {
         if (state === "SCAN+SYNC")
             return warning;
         if (state === "SYNCING")
+            return warning;
+        if (state === "OUT OF SYNC" || state === "WAITING")
             return warning;
         if (state === "UNKNOWN")
             return Commons.Color.muted;
@@ -583,10 +597,40 @@ QtObject {
         selectedDeviceIds = deviceId ? [deviceId] : [];
     }
 
+    function pendingOfferRow(value) {
+        for (let i = 0; i < pendingOfferRows.length; i++) {
+            if (pendingOfferRows[i].value === value)
+                return pendingOfferRows[i];
+        }
+        return null;
+    }
+
+    // The Add form cannot accept an offer for a folder that is already here:
+    // ask to share that folder with the offering device instead.
+    function requestOfferShare(folderId, deviceId) {
+        if (!syncthing || syncthing.folderMutationBusy)
+            return;
+        if (!folderById(folderId)) {
+            syncthing.setFolderError("Folder ID is already configured");
+            return;
+        }
+        syncthing.clearFolderMutationMessage();
+        folderConfirmId = String(folderId);
+        folderConfirmDeviceId = String(deviceId);
+        folderConfirmLabel = PanelModel.deviceName(syncthing.devices || [], deviceId);
+        folderConfirmAction = "share-offer";
+    }
+
     function acceptPendingFolderOffer(value) {
         var selected = String(value || "");
         if (!selected)
             return;
+        var row = pendingOfferRow(selected);
+        if (row && row.existing) {
+            let choice = JSON.parse(selected);
+            requestOfferShare(choice[0], choice[1]);
+            return;
+        }
         openAddFolder();
         if (!addOpen)
             return;
@@ -678,10 +722,23 @@ QtObject {
             addSubmissionPending = syncthing.addFolder(creation.path, creation.label, creation.folderId, creation.deviceIds, creation.pendingDeviceId, true);
         } else if (action === "dismiss-offer")
             syncthing.dismissPendingFolder(id, deviceId, label);
-        else if (action === "forget")
+        else if (action === "share-offer") {
+            addOpen = false;
+            currentFolderId = id;
+            syncthing.shareFolderWithOffer(id, deviceId);
+        } else if (action === "forget")
             syncthing.forgetFolder(id);
         else
             syncthing.setFolderLinked(id, action === "link");
+    }
+
+    // The user declined. cancelFolderAction also runs when the panel drops a
+    // dialog itself, which must stay silent.
+    function declineFolderAction() {
+        var declinedOffer = folderConfirmAction === "share-offer";
+        cancelFolderAction();
+        if (declinedOffer && syncthing)
+            syncthing.setFolderError("Folder ID is already configured");
     }
 
     function cancelFolderAction() {

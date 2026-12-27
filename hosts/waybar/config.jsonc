@@ -13,6 +13,8 @@
       "scanning": "\ue002",
       "refreshing": "\ue002",
       "waiting": "\ue002",
+      "out-of-sync": "\ue001",
+      "waiting-device": "\ue000",
       "error": "\ue001",
       "offline": "\ue001",
       "stale": "\ue001",

@@ -18,6 +18,7 @@ ColumnLayout {
                 value: offer.folderId + "\n" + offer.deviceId,
                 label: offer.label || offer.folderId,
                 trailing: "(by " + controller.service.deviceName(offer.deviceId) + ")",
+                info: Model.offerHelp(offer, controller.service.deviceName(offer.deviceId)),
                 offer: offer
             })) : controller.service.pendingDevices.map(device => ({
                 value: device.id,

@@ -13,6 +13,9 @@ Item {
     property string label: "Choose"
     property string help: ""
     property string detail: ""
+    // An info sign before the detail, explained on hover, as Omarchy does for
+    // a folder that is already here. Options carry their own `info`.
+    property string info: ""
     property var options: []
     property string selectedId: ""
     property bool multiple: false
@@ -152,7 +155,8 @@ Item {
         objectName: root.selectorKey + "-trigger"
         anchors.fill: parent
         style: root.style
-        help: root.help
+        help: root.help || (root.expanded ? "" : root.info)
+        info: root.info !== ""
         selected: root.expanded
         field: true
         detail: root.detail
@@ -313,7 +317,9 @@ Item {
             Binding { target: row.item; property: "statusText"; value: row.modelData.trailing || "" }
             Binding { target: row.item; property: "dot"; value: !!row.modelData.status }
             Binding { target: row.item; property: "statusColor"; value: root.style.colorFor(row.modelData.role || "foreground") }
-            Binding { target: row.item; property: "help"; value: row.modelData.help || "" }
+            Binding { target: row.item; property: "help"; value: row.modelData.info || row.modelData.help || "" }
+            Binding { target: row.item; property: "info"; value: !!row.modelData.info }
+            Binding { target: row.item; property: "infoColor"; value: root.style.colorFor("warning") }
             Binding { target: row.item; property: "current"; value: list.item && list.item.currentIndex === row.index && list.item.activeFocus }
             Binding { target: row.item; property: "selected"; value: root.multiple ? root.selectedIds.indexOf(row.modelData.id) >= 0 : root.selectedId === row.modelData.id }
             Connections { target: row.item; function onActivated() { root.select(row.modelData.id); } }

@@ -33,7 +33,8 @@ ColumnLayout {
         ].concat(offers.map(offer => ({
                     value: JSON.stringify([offer.folderId, offer.deviceId]),
                     label: offer.label,
-                    trailing: "(by " + root.controller.service.deviceName(offer.deviceId) + ")"
+                    trailing: "(by " + root.controller.service.deviceName(offer.deviceId) + ")",
+                    info: Model.offerHelp(offer, root.controller.service.deviceName(offer.deviceId))
                 })))
         enabled: !root.controller.busy
         onSelected: value => root.controller.chooseFolderOffer(value)

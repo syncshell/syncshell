@@ -63,6 +63,21 @@ Notable changes to Syncshell and its shell adapters are documented here.
   other shells
 - give the same installation hint in every shell but Omarchy, without the
   advice to refresh, which is no longer needed
+- accept a folder request for a folder that is already configured: the panel
+  asks whether to share the existing folder with the offering device and does
+  so on Share, instead of opening an Add form that could only fail with "folder
+  ID is already configured"; such requests are marked with a yellow info glyph
+  whose hover text explains it
+- let a failed action's message expire after 10 seconds in the Omarchy and
+  Illogical Impulse panels, like a notice, instead of staying until the next
+  action
+- stop showing an idle folder that still needs items as syncing: the sync
+  arrows and "Sync in progress" now mean a transfer that ends by itself
+- show a folder that waits for you as OUT OF SYNC with the exclamation icon
+  and "1 folder out of sync": a send-only folder with remote changes to
+  override, or a receive-only folder with local changes to revert
+- show a folder whose remaining items no connected device has as WAITING,
+  with the plain icon and "1 folder waiting for a device"
 
 ## 0.2.5 - 2026-12-06
 

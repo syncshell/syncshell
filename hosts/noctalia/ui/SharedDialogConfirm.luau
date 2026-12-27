@@ -11,6 +11,8 @@ local answers = {
     ["folder.resume"] = { "Link" },
     ["folder.forget"] = { "Forget" },
     ["folder.add-existing"] = { "Create and add" },
+    -- Asked only for a request whose folder is already here.
+    ["folder.set-sharing"] = { "Share" },
     ["webui.remove-profile"] = { "Restore" },
 }
 

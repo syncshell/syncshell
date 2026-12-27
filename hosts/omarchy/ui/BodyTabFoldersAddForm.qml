@@ -80,6 +80,7 @@ Item {
                 }
             ].concat(root.controller.pendingOfferRows)
             foreground: root.foreground
+            trailingGlyphColor: root.warning
             fontFamily: root.fontFamily
             onChanged: function (value) {
                 pendingFolderPicker.value = value;

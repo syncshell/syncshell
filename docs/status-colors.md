@@ -34,6 +34,7 @@ The Omarchy source of each rule is named in the last column, relative to
 | ------------------- | -------------------------------------- | ------------------------- | ------------------------------------------ |
 | Folder card, list   | SYNCED, LINKED                         | success                   | `PanelController.qml` `folderStateColor`   |
 | Folder card, list   | SYNCING, SCANNING, SCAN+SYNC, UNLINKED | warning                   | `PanelController.qml` `folderStateColor`   |
+| Folder card, list   | OUT OF SYNC, WAITING                   | warning                   | `PanelController.qml` `folderStateColor`   |
 | Folder card, list   | ERROR                                  | error                     | `PanelController.qml` `folderStateColor`   |
 | Folder card, list   | UNKNOWN                                | muted                     | `PanelController.qml` `folderStateColor`   |
 | Device card, list   | CONNECTED                              | success                   | `ui/BodyTabDevices.qml` `deviceStateColor` |

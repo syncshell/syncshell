@@ -35,8 +35,10 @@ local function folderRows(snapshot)
             for _, deviceId in devices do
                 local offer, device = offeredBy[deviceId], Model.find(snapshot.devices, deviceId)
                 local label = offer.label ~= nil and offer.label ~= "" and offer.label or id
-                local trailing = "(by " .. (device and Model.deviceLabel(device) or "Unknown device") .. ")"
+                local by = device and Model.deviceLabel(device) or "Unknown device"
+                local trailing = "(by " .. by .. ")"
                 table.insert(rows, { id = id .. "\n" .. deviceId, folderId = id, deviceId = deviceId, offer = offer, label = label, trailing = trailing,
+                    info = Model.offerHelp(snapshot, id, by),
                     confirmName = label .. " " .. trailing })
             end
         end

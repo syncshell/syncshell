@@ -233,7 +233,7 @@ KeyboardPanel {
             } else if (root.controller.settingsMenuOpen) {
                 root.controller.closeSettingsMenu();
             } else if (root.controller.folderConfirmOpen) {
-                root.controller.cancelFolderAction();
+                root.controller.declineFolderAction();
             } else if (root.controller.deviceConfirmOpen) {
                 root.controller.cancelDeviceAction();
             } else if (root.controller.addOpen)
@@ -287,7 +287,7 @@ KeyboardPanel {
                 if (folderConfirmDialog.confirming)
                     root.controller.confirmFolderAction();
                 else
-                    root.controller.cancelFolderAction();
+                    root.controller.declineFolderAction();
             } else if (root.controller.deviceConfirmOpen) {
                 if (deviceConfirmDialog.confirming)
                     root.controller.confirmDeviceAction();
@@ -587,6 +587,8 @@ KeyboardPanel {
             var folder = root.controller.folderById(root.controller.folderConfirmId);
             if (!folder)
                 return "Change this folder?";
+            if (root.controller.folderConfirmAction === "share-offer")
+                return "Share the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b> with " + PanelModel.escapeStyled(root.controller.folderConfirmLabel) + "?<br><br>Folder ID " + PanelModel.escapeStyled(folder.id) + " already exists here under folder label " + PanelModel.escapeStyled(folder.configuredLabel || folder.label) + ".";
             if (root.controller.folderConfirmAction === "link")
                 return "Link the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will resume synchronization for this folder.<br>Folder ID: " + PanelModel.escapeStyled(folder.id);
             if (root.controller.folderConfirmAction === "unlink")
@@ -597,6 +599,7 @@ KeyboardPanel {
         confirmText: ({
                 "create": "Create and add",
                 "dismiss-offer": "Reject request",
+                "share-offer": "Share",
                 "link": "Link",
                 "unlink": "Unlink"
             })[root.controller.folderConfirmAction] || "Forget"
@@ -605,7 +608,7 @@ KeyboardPanel {
         foreground: Commons.Color.popups.text
         selectedText: root.controller.foreground
         fontFamily: root.controller.fontFamily
-        onCanceled: root.controller.cancelFolderAction()
+        onCanceled: root.controller.declineFolderAction()
         onConfirmed: root.controller.confirmFolderAction()
     }
 

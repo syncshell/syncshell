@@ -91,6 +91,11 @@ test("folder presentation preserves state precedence, local-only and remaining b
     [folder({ state: "syncing" }), true, "", false, false, "SYNCING"],
     [folder({ state: "idle" }), true, "one", false, false, "LINKED"],
     [folder({ state: "idle" }), true, "", false, false, "SYNCED"],
+    // An idle folder that needs items is not syncing: the core says why.
+    [folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true, "", false, false, "OUT OF SYNC"],
+    [folder({ state: "idle", outOfSync: "revert" }), true, "", false, false, "OUT OF SYNC"],
+    [folder({ state: "idle", needTotalItems: 2, outOfSync: "waiting" }), true, "", false, false, "WAITING"],
+    [folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true, "", true, false, "SYNCING"],
     [folder({}), true, "", false, false, "UNKNOWN"],
   ];
   for (const [f, fresh, linked, activity, scanning, expected] of cases) {
@@ -100,6 +105,14 @@ test("folder presentation preserves state precedence, local-only and remaining b
   assert.match(model.folderMeta(folder({ state: "syncing", needTotalItems: 2, needBytes: 2048 }), true, "local", false), /2 items remaining.*2.*KiB.*Archive/);
   assert.match(model.folderMeta(folder({ state: "idle", globalFiles: 3 }, { devices: [{ id: "local" }] }), true, "local", false), /3 files.*local only/);
   assert.match(model.folderMeta(folder({ state: "idle" }), false, "local", false), /^Last reported:/);
+  assert.equal(model.folderMeta(folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true, "local", false),
+    "Remote changes · override in Web UI · Archive");
+  assert.equal(model.folderMeta(folder({ state: "idle", outOfSync: "revert" }), true, "local", false),
+    "Local changes · revert in Web UI · Archive");
+  assert.equal(model.folderMeta(folder({ state: "idle", needTotalItems: 2, outOfSync: "waiting" }), true, "local", false),
+    "2 items remaining · no device has them · Archive");
+  assert.equal(model.folderState(folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true), "errors");
+  assert.equal(model.folderState(folder({ state: "idle", needTotalItems: 1, outOfSync: "waiting" }), true), "active");
   // Omarchy: the configured label joins only transient states; counts are compact.
   const steady = { id: "x", label: "Sync Test", path: "/home/a/Sync-Test", devices: [{ id: "remote" }],
     status: { state: "idle", globalFiles: 153400, globalBytes: 138 } };
@@ -172,6 +185,10 @@ test("status icon and tooltip follow Omarchy precedence without inventing succes
   assert.equal(model.barTooltip(null), "Syncthing unavailable");
   assert.equal(model.barTooltip(s({})), "Syncthing: Up to date");
   assert.equal(model.barTooltip(s({ syncingFolderCount: 2 })), "Syncthing: Sync in progress...");
+  // A folder that waits for the user shows the mark, not the sync arrows.
+  assert.equal(model.statusVariant(s({ outOfSyncFolderCount: 1, syncingFolderCount: 1 })), "notify");
+  assert.equal(model.barTooltip(s({ outOfSyncFolderCount: 1, syncingFolderCount: 1, summaryText: "1 folder out of sync" })),
+    "Syncthing: 1 folder out of sync");
   // refreshing alone shows the sync icon but is not a sync in progress
   assert.equal(model.barTooltip(s({ refreshing: true })), "Syncthing: Up to date");
   assert.equal(model.barTooltip(s({ online: false, syncingFolderCount: 2, summaryText: "Syncthing unavailable" })), "Syncthing: Syncthing unavailable");
@@ -239,4 +256,55 @@ test("search needs a substring of a path, not scattered letters", () => {
   assert.equal(model.matchesOption(option, "alpha"), false);
   assert.equal(model.matchesOption(option, "pdfr"), true);
   assert.equal(model.matchesOption(option, ".cache/fx"), true);
+});
+
+test("an offer for a folder that is already here asks to share it", () => {
+  const source = readFileSync(new URL("../hosts/caelestia/controllers/PanelController.qml", import.meta.url), "utf8");
+  const method = name => source.match(new RegExp("^    function " + name + "\\([^]*?^    }", "m"))[0];
+  let shared;
+  let saved;
+  const offer = { folderId: "libraries", deviceId: "OPTI", label: "libraries", existing: true };
+  const service = { actionError: "", busy: false, refreshing: false,
+    pendingFolderOffers: () => [offer], folder: id => id === "libraries" ? { id, label: "Libraries" } : null,
+    folderLabel: () => "Libraries", deviceName: () => "optiplex", device: () => null,
+    setFolderSharing(...args) { saved = args; return true; },
+    shareFolderWithOffer(...args) { shared = args; return true; } };
+  const panel = vm.createContext({ Model: { clone: value => JSON.parse(JSON.stringify(value)), question: model.question, label: model.label }, service,
+    view: { form: "", confirmation: null, draft: {} }, error: "", busy: false, fresh: true,
+    acceptingResults: true, submittedAction: "", submitted: null,
+    restoreFocus() {}, reconcile() {}, suggestFolderId() {} });
+  panel.update = values => { panel.view = Object.assign({}, panel.view, values); };
+  for (const name of ["openForm", "confirmOfferShare", "chooseFolderOffer", "confirm", "cancelConfirmation",
+    "validTarget", "send", "dispatch", "acceptConfirmation"])
+    vm.runInContext(method(name), panel);
+  // The checkmark asks instead of opening the Add form.
+  panel.openForm("add-folder", offer);
+  assert.equal(panel.view.form, "");
+  const asked = panel.view.confirmation;
+  assert.equal(asked.title, "Share the folder <b>Libraries</b> with optiplex?");
+  assert.equal(asked.detail, "Folder ID libraries already exists here under folder label Libraries.");
+  assert.deepEqual([asked.confirm, asked.cancel], ["Share", "Cancel"]);
+  // Cancel leaves the usual refusal in the header and changes nothing.
+  panel.cancelConfirmation();
+  assert.equal(panel.view.confirmation, null);
+  assert.equal(service.actionError, "Folder ID is already configured");
+  assert.equal(shared, undefined);
+  // Share keeps the devices already sharing; the core answers for set-sharing.
+  panel.openForm("add-folder", offer);
+  panel.acceptConfirmation();
+  assert.deepEqual(Array.from(shared), ["libraries", "OPTI"]);
+  assert.equal(saved, undefined);
+  assert.equal(panel.submittedAction, "folder.set-sharing");
+  // Picking the offer inside the Add form asks as well.
+  panel.submittedAction = "";
+  panel.view = { form: "add-folder", confirmation: null, draft: { folderId: "typed" } };
+  assert.equal(panel.chooseFolderOffer(JSON.stringify(["libraries", "OPTI"])), true);
+  assert.equal(panel.view.confirmation.args.offerDeviceId, "OPTI");
+  assert.equal(panel.view.draft.folderId, "typed");
+  // An offer that vanished before the answer changes nothing.
+  shared = undefined;
+  service.pendingFolderOffers = () => [];
+  panel.acceptConfirmation();
+  assert.equal(shared, undefined);
+  assert.match(panel.error, /invitation changed or disappeared/);
 });

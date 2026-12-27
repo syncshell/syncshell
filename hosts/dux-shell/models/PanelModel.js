@@ -69,6 +69,8 @@ function folderGroup(folder, fresh) {
     var status = folder.status || {};
     if (status.error || status.pullErrors > 0 || (status.errors || []).length || status.state === "error")
         return "errors";
+    if (status.outOfSync)
+        return status.outOfSync === "waiting" ? "active" : "errors";
     if (status.state === "syncing" || String(status.state).indexOf("scan") === 0
             || status.needTotalItems > 0)
         return "active";
@@ -119,7 +121,7 @@ function folderStateRole(state) {
         return "success";
     if (state === "ERROR")
         return "error";
-    if (["UNLINKED", "SCANNING", "SCAN+SYNC", "SYNCING"].indexOf(state) >= 0)
+    if (["UNLINKED", "SCANNING", "SCAN+SYNC", "SYNCING", "OUT OF SYNC", "WAITING"].indexOf(state) >= 0)
         return "warning";
     return "onSurfaceVariant";
 }
@@ -215,11 +217,14 @@ function folderStatus(folder, fresh, recentlyLinkedId, activity, rescanning) {
     if (folder.paused) return "UNLINKED";
     var s = folder.status || {};
     if (s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error") return "ERROR";
-    var syncing = s.needTotalItems > 0 || s.state === "syncing" || !!activity;
+    // Set by the core for an idle folder that still differs from the cluster:
+    // it is not syncing, it waits for the user or for a device.
+    var syncing = !s.outOfSync && s.needTotalItems > 0 || s.state === "syncing" || !!activity;
     if (rescanning || String(s.state).indexOf("scan") === 0)
         return syncing ? "SCAN+SYNC" : "SCANNING";
     if (folder.id === recentlyLinkedId) return "LINKED";
     if (syncing) return "SYNCING";
+    if (s.outOfSync) return s.outOfSync === "waiting" ? "WAITING" : "OUT OF SYNC";
     return s.state === "idle" ? "SYNCED" : "UNKNOWN";
 }
 function deviceStateHelp(state) {
@@ -229,7 +234,8 @@ function stateHelp(state) {
     return state + " · " + ({ UNKNOWN: "Status unavailable", UNLINKED: "Syncing paused",
         ERROR: "Needs attention", SCANNING: "Rescanning local files",
         SYNCING: "Applying changes", "SCAN+SYNC": "Rescanning and syncing",
-        LINKED: "Newly linked", SYNCED: "Up to date" }[state] || "Status unavailable");
+        LINKED: "Newly linked", SYNCED: "Up to date", "OUT OF SYNC": "Waits for your decision",
+        WAITING: "No connected device has the data" }[state] || "Status unavailable");
 }
 // Like Omarchy, the configured label joins only transient states.
 function folderMeta(folder, fresh, localDeviceId, rescanning) {
@@ -241,6 +247,11 @@ function folderMeta(folder, fresh, localDeviceId, rescanning) {
         return (s.error || (s.errors || [])[0]?.error || "Folder needs attention") + suffix;
     if (folder.paused) return "Syncing paused" + suffix;
     if (rescanning || String(s.state).indexOf("scan") === 0) return "Scanning local changes" + suffix;
+    if (s.outOfSync === "override") return "Remote changes · override in Web UI" + suffix;
+    if (s.outOfSync === "revert") return "Local changes · revert in Web UI" + suffix;
+    if (s.outOfSync === "waiting")
+        return formatCount(s.needTotalItems) + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining · no device has "
+            + (s.needTotalItems === 1 ? "it" : "them") + suffix;
     if (s.needTotalItems > 0 || s.state === "syncing")
         return formatCount(s.needTotalItems) + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining"
             + (s.needBytes > 0 ? " · " + bytes(s.needBytes) : "") + suffix;
@@ -290,7 +301,8 @@ function statusVariant(a) {
     if (!a || String(a.phase).indexOf("core-") === 0) return "notify";
     if (a.canControlService && a.lifecycle && a.lifecycle.active === false) return "pause";
     if (!a.online) return ["discovering", "loading", "starting"].indexOf(a.phase) >= 0 ? "sync" : "notify";
-    if (a.folderProblemCount > 0) return "notify";
+    // A folder that waits for the user does not resolve by itself.
+    if (a.folderProblemCount > 0 || a.outOfSyncFolderCount > 0) return "notify";
     if (a.refreshing || syncInProgress(a)) return "sync";
     return "default";
 }
@@ -298,7 +310,7 @@ function barTooltip(a) {
     if (!a) return "Syncthing unavailable";
     if (a.installation && a.installation.available === false) return "Syncthing: Syncthing is not installed";
     if (a.canControlService && a.lifecycle && a.lifecycle.active === false) return "Syncthing: Syncing stopped";
-    if (syncInProgress(a)) return "Syncthing: Sync in progress...";
+    if (!(a.outOfSyncFolderCount > 0) && syncInProgress(a)) return "Syncthing: Sync in progress...";
     return "Syncthing: " + a.summaryText;
 }
 function formatCount(value) {
@@ -319,6 +331,12 @@ function confirmText(action, target) {
 function escapeStyled(value) {
     return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
+// Omarchy's words for a request whose folder is already here: accepting it
+// shares that folder instead of adding one.
+function offerHelp(offer, by) {
+    return offer.existing ? "This folder already exists here.\nAccepting shares it with " + by + "." : "";
+}
+
 function folderPrompt(verb, label) {
     return verb + " the folder <b>" + escapeStyled(label) + "</b>?";
 }
@@ -340,6 +358,10 @@ function confirmWording(action, t) {
     if (action === "folder.resume")
         return { title: folderPrompt("Link", folderName(t)), styled: true, confirm: "Link",
             message: "Syncthing will resume synchronization for this folder.\nFolder ID: " + t.id };
+    if (action === "folder.share-offer")
+        return { title: "Share the folder <b>" + escapeStyled(t.folderName || t.folderId) + "</b> with " + escapeStyled(t.deviceName || name) + "?",
+            styled: true, confirm: "Share",
+            message: "Folder ID " + t.folderId + " already exists here under folder label " + (t.folderLabel || t.folderId) + "." };
     if (action === "device.remove")
         return { title: "Remove <b>" + escapeStyled(name) + "</b> from this device?", styled: true, confirm: "Remove device",
             message: "Folder sharing with it will be removed locally. Local folders and files remain.\nThe other device is unchanged." };

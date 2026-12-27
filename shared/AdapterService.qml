@@ -54,6 +54,8 @@ QtObject {
     readonly property int connectedDeviceCount: Number(counts.connectedDevices || 0)
     readonly property int folderProblemCount: Number(counts.folderProblems || 0)
     readonly property int syncingFolderCount: Number(counts.syncingFolders || 0)
+    readonly property int outOfSyncFolderCount: Number(counts.outOfSyncFolders || 0)
+    readonly property int waitingFolderCount: Number(counts.waitingFolders || 0)
     readonly property string phase: core.starting ? "core-starting" : core.incompatible ? "core-incompatible" : core.unavailable && !core.running ? "core-unavailable" : String(connection.phase || "discovering")
     readonly property string lastError: actionError || core.lastError || String(connection.error && connection.error.message || "")
     readonly property string summaryText: summary()
@@ -99,8 +101,12 @@ QtObject {
             return connection.authorized === false && connection.healthy === true ? "Syncthing authorization failed" : "Syncthing unavailable";
         if (folderProblemCount > 0)
             return folderProblemCount + " folder problem" + (folderProblemCount === 1 ? "" : "s");
+        if (outOfSyncFolderCount > 0)
+            return outOfSyncFolderCount + " folder" + (outOfSyncFolderCount === 1 ? "" : "s") + " out of sync";
         if (syncingFolderCount > 0)
             return syncingFolderCount + " folder" + (syncingFolderCount === 1 ? "" : "s") + " syncing";
+        if (waitingFolderCount > 0)
+            return waitingFolderCount + " folder" + (waitingFolderCount === 1 ? "" : "s") + " waiting for a device";
         return folderCount === 0 ? "No folders configured" : "Up to date";
     }
 
@@ -194,7 +200,10 @@ QtObject {
                     folderId: folderId,
                     deviceId: deviceId,
                     label: String(offer.label || folderId),
-                    encrypted: offer.receiveEncrypted === true || offer.remoteEncrypted === true
+                    encrypted: offer.receiveEncrypted === true || offer.remoteEncrypted === true,
+                    // Accepting such an offer shares the folder that is
+                    // already here instead of adding one.
+                    existing: folder(folderId) !== null
                 });
             }
         }
@@ -426,6 +435,19 @@ QtObject {
             folderId: String(folderId || ""),
             deviceIds: shared
         }, notice, String(folderId || ""));
+    }
+
+    // The folder cannot be added twice, so accepting an offer for a folder
+    // that is already here adds the offering device to it.
+    function shareFolderWithOffer(folderId, deviceId) {
+        var offering = String(deviceId || "");
+        var shared = remoteDeviceIdsForFolder(folderId);
+        if (shared.indexOf(offering) < 0)
+            shared.push(offering);
+        return runAction("folder.set-sharing", {
+            folderId: String(folderId || ""),
+            deviceIds: shared
+        }, folderLabel(folderId) + " is now shared with " + deviceName(offering) + ".", String(folderId || ""));
     }
 
     function addDevice(deviceId, name) {
