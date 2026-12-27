@@ -1,5 +1,6 @@
 local Ui = require("./UiConstants.luau")
 local TextButton = require("./SharedWidgetTextButton.luau")
+local IdCopyButton = require("./SharedWidgetIdCopyButton.luau")
 local InfoPair = require("./SharedWidgetInfoPair.luau")
 local Model = require("../models/PanelModel.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
@@ -47,15 +48,13 @@ function Header.render(controller, compact)
         ui.image({ path = Palette.statusIcon(controller.host, variant), width = Ui.heroIcon, height = Ui.heroIcon,
             opacity = (connection.online and not managedStop) and 1 or 0.5 }),
         ui.column({ gap = 2, flexGrow = 1, minWidth = 0 }, {
-            ui.label({ text = "Syncthing", fontSize = Ui.title, fontWeight = "bold", maxLines = 1 }),
+            ui.row({ gap = 6, align = "end" }, {
+                ui.label({ text = "Syncshell", fontSize = Ui.title, fontWeight = "bold", maxLines = 1 }),
+                ui.label({ text = "(BACKEND: SYNCTHING)", color = "on_surface_variant", fontSize = Ui.caption, fontWeight = "bold", maxLines = 1 }),
+            }),
             ui.row({ gap = 6, align = "center" }, {
                 ui.label({ text = string.upper(hostname), color = "on_surface_variant", fontSize = Ui.caption, fontWeight = "bold", maxLines = 1 }),
-                -- A native button drops its glyph below the text at this size.
-                ui.row({ key = "Copy ID", gap = 3, align = "center", height = 16, paddingH = 4, radius = 2, border = "outline_variant", borderWidth = 1,
-                    visible = deviceId ~= nil, tooltip = "Copy device ID", onClick = function() controller:copy(deviceId, "Device ID copied") end }, {
-                    ui.glyph({ name = "copy", size = Ui.caption, color = "on_surface" }),
-                    ui.label({ text = "device ID", color = "on_surface", fontSize = Ui.caption - 1, maxLines = 1 }),
-                }),
+                deviceId and IdCopyButton.render(controller, deviceId, "Copy ID", "Copy device ID", "Device ID copied", Ui.caption - 1) or nil,
             }),
         }),
     }

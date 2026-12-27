@@ -115,7 +115,6 @@ Item {
             }
 
             SharedWidgetIdCopyButton {
-                Layout.preferredWidth: Style.space(18)
                 Layout.preferredHeight: Style.space(18)
                 value: String(root.device && root.device.id || "")
                 notice: "Device ID copied"
@@ -124,7 +123,7 @@ Item {
                 controller: root.controller
                 foreground: root.foreground
                 fontFamily: root.fontFamily
-                iconSize: Math.max(Style.space(7), Style.font.caption - 3)
+                fontSize: Style.font.caption
             }
         }
 

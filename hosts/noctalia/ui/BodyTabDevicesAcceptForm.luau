@@ -23,7 +23,7 @@ function Form.render(controller, form)
     end
     table.insert(children, inline("Device ID", ui.row({ gap = 6, align = "center", flexGrow = 1 }, {
         ui.label({ text = Model.middlePath(form.deviceId, 40), fontSize = Ui.caption, maxLines = 1, flexGrow = 1, textAlign = "end" }),
-        IdCopyButton.render(controller, form.deviceId, "Copy device ID", "Copy device ID", "Device ID copied", Ui.smallControl),
+        IdCopyButton.render(controller, form.deviceId, "Copy device ID", "Copy device ID", "Device ID copied", Ui.caption),
     })))
     table.insert(children, TextButton.render(controller:actionLabel("device.add", "ACCEPT REMOTE DEVICE REQUEST", "ACCEPTING..."),
         function() controller:submitForm() end, not controller:busy() and controller.status.ready, "outline", "submit-device"))

@@ -43,10 +43,22 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
-            StyledText {
+            RowLayout {
                 Layout.fillWidth: true
-                text: "Syncthing"
-                font: Tokens.font.title.medium
+                spacing: Tokens.spacing.small
+                StyledText {
+                    text: "Syncshell"
+                    font: Tokens.font.title.medium
+                    Layout.alignment: Qt.AlignBaseline
+                }
+                StyledText {
+                    text: "(BACKEND: SYNCTHING)"
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.label.medium
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignBaseline
+                }
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -63,7 +75,7 @@ ColumnLayout {
                 SharedWidgetIdCopyButton {
                     visible: value !== ""
                     value: root.service.knownDeviceId
-                    caption: "device ID"
+                    font: Tokens.font.label.medium
                     help: "Copy device ID"
                     onCopySucceeded: root.controller.showNotice("Device ID copied", 5000)
                 }

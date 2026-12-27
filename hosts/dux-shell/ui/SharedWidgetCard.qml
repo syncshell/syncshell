@@ -71,7 +71,6 @@ StyledRect {
             SharedWidgetIdCopyButton {
                 id: copyButton
                 controlHeight: nameButton.height
-                caption: ""
                 value: root.idValue
                 helpText: root.idHelp
                 onCopySucceeded: root.idCopied()

@@ -27,7 +27,7 @@ const partial = [
   ["SharedWidgetStateChip", ["omarchy", "caelestia", "noctalia"], "part of the card itself elsewhere"],
   ["SharedWidgetToolTip", ["omarchy", "dux-shell", "caelestia"], "the others take the host's tooltip"],
   ["SharedWidgetHoverHelp SharedWidgetDisabledHelp", ["illogical-impulse"], "bring that tooltip to parts without one"],
-  ["SharedWidgetTooltipButton SharedWidgetTooltipActionButton", ["omarchy"], "the shell's own buttons with our tooltip"],
+  ["SharedWidgetTooltipButton", ["omarchy"], "the shell's own buttons with our tooltip"],
   ["SharedWidgetHoverChoice", ["omarchy"], "only its keyboard cursor follows the pointer"],
   ["SharedWidgetChoice", ["dux-shell", "caelestia"], "the hosts have no small checkbox and radio button"],
   ["SharedWidgetCheckbox", ["noctalia"], "the host only has a switch"],

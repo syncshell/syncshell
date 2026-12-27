@@ -30,7 +30,7 @@ Item {
     // Before the word, as on Omarchy's cards.
     property string leadingSymbol: ""
     property int symbolGap: 8
-    // Of an icon alone; 0 is the family's own size.
+    // Of an icon alone or before the word; 0 is the family's own size.
     property int symbolSize: 0
     // The family's field for a list, with an arrow, and a dim word at its end.
     property bool field: false
@@ -87,6 +87,7 @@ Item {
         when: root.iconOnly
     }
     Binding { target: root.item; property: "symbolSize"; value: root.symbolSize; when: root.iconOnly }
+    Binding { target: root.item; property: "leadingSize"; value: root.symbolSize; when: !root.iconOnly && !root.field && root.symbolSize > 0 }
     Binding { target: root.item; property: "contentColor"; value: root.style.colorFor(root.busy ? root.busyTone : root.tone) }
     Binding { target: root.item; property: "destructive"; value: root.tone === "danger" }
     Binding { target: root.item; property: "tonal"; value: root.fill === "tonal"; when: root.fill !== "" }

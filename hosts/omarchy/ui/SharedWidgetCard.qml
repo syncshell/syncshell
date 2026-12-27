@@ -79,15 +79,13 @@ BorderSurface {
 
         SharedWidgetIdCopyButton {
             id: copyIdControl
-            variant: "panel"
-            size: titleControl.implicitHeight
+            height: titleControl.implicitHeight
             value: root.idValue
             notice: root.idNotice
             helpText: root.idHelp
             controller: root.controller
             foreground: root.foreground
             fontFamily: root.fontFamily
-            fontSize: Style.font.caption
             hasCursor: root.keyboardCursor === copyIdControl
             onHovered: function (hovered) {
                 if (hovered)

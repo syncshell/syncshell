@@ -16,7 +16,7 @@ ShellRoot {
         { item: addFolder, buttons: ["CANCEL", "BROWSE", "NEW ID", "ADD FOLDER"] },
         { item: shareFolder, buttons: ["CANCEL", "SAVE SHARING"] },
         { item: addDevice, buttons: ["CANCEL", "ADD REMOTE DEVICE"] },
-        { item: acceptDevice, buttons: ["CANCEL", "copy", "ACCEPT REMOTE DEVICE REQUEST"] },
+        { item: acceptDevice, buttons: ["CANCEL", "ID", "ACCEPT REMOTE DEVICE REQUEST"] },
         { item: deviceFolders, buttons: ["CANCEL", "SAVE SHARING"] }
     ]
 
@@ -129,7 +129,7 @@ ShellRoot {
     }
 
     function name(item) {
-        return item && item.hasOwnProperty("iconText") ? item.text || "copy" : "";
+        return item && item.hasOwnProperty("iconText") ? item.text : "";
     }
 
     // One round of Tab; Return on the last button sends the form.
