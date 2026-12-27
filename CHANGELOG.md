@@ -103,6 +103,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   whole home directory; it now follows the same rule as the button
 - Omarchy: a refused "Add folder" no longer replaces the folder on show with
   the ID of a folder that does not exist
+- Omarchy: "Cancel" in "Create directory?" keeps the "Add folder" form and its
+  text by mouse too, as it already did by keyboard
 
 ## 0.2.5 - 2026-12-06
 

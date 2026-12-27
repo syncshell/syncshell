@@ -11,6 +11,8 @@ Popup {
     required property Item panel
     required property Item trigger
     property bool shown: false
+    // A question about the form lies over the panel, so outside the form.
+    property bool questionOpen: false
 
     parent: trigger
     x: {
@@ -29,7 +31,7 @@ Popup {
     bottomMargin: Math.max(Style.space(8), panel.QsWindow.window?.barBelow || 0)
     padding: Style.space(8)
     focus: true
-    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+    closePolicy: questionOpen ? Popup.CloseOnEscape : Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
 
     // Closing resets the form state after its visibility binding settles.
     Binding {

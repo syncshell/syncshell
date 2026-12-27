@@ -145,6 +145,7 @@ Column {
         panel: root.cardAnchor
         trigger: root.addTrigger
         shown: root.controller.addOpen && root.visible && root.controller.opened
+        questionOpen: root.controller.folderConfirmOpen
         onClosed: {
             if (!root.controller.preserveStateForFolderPicker) {
                 root.controller.closeAddFolder();
