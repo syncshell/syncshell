@@ -4,6 +4,7 @@ local SnapshotStore = require("./hosts/noctalia/transport/SnapshotStore.luau")
 local JsonFrame = require("./hosts/noctalia/transport/JsonFrame.luau")
 local Requests = require("./hosts/noctalia/transport/Requests.luau")
 local Settings = require("./hosts/noctalia/controllers/SettingsController.luau")
+local Apps = require("./hosts/noctalia/controllers/AppController.luau")
 local Palette = require("./hosts/noctalia/controllers/ThemePaletteController.luau")
 
 local binary = noctalia.pluginDir() .. "/bin/syncshell-core"
@@ -360,6 +361,15 @@ function onConfigChanged()
     webUiCheck, webUiChanged = true, settings.webUi ~= previous.webUi
     if settings.refreshSeconds ~= previous.refreshSeconds or settings.probeSeconds ~= previous.probeSeconds
         or settings.serviceState ~= previous.serviceState then configureNeeded = true end
+    -- A saved path that leads nowhere is said at once; the panel may be closed.
+    if settings.tuiCommand ~= previous.tuiCommand or settings.guiCommand ~= previous.guiCommand then
+        Apps.check(noctalia, function(files)
+            for _, name in Apps.order do
+                local help = Apps.help(noctalia, files, name)
+                if help ~= "" and not Apps.isDefault(noctalia, name) then noctalia.notify("Syncthing", help) end
+            end
+        end)
+    end
     -- Icon and Web UI choices do not need a new worker.
     if workerConfig(settings) == workerConfig(previous) then return end
     cleanupReady = false

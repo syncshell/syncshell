@@ -90,6 +90,18 @@ min = 1
 max = 3600
 
 [[setting]]
+key = "tuiCommand"
+type = "string"
+label_key = "settings.tuiCommand.label"
+default = "default"
+
+[[setting]]
+key = "guiCommand"
+type = "string"
+label_key = "settings.guiCommand.label"
+default = "default"
+
+[[setting]]
 key = "webUi"
 type = "select"
 label_key = "settings.webUi.label"
@@ -125,4 +137,4 @@ max_height = 760
 placement = "attached"
 open_near_click = true
 keyboard_focus = "exclusive"
-capture_keys = ["r", "w", "p", "s", "q", "h", "j", "k", "l", "space", "Up", "Down", "Alt+Up", "Alt+Down", "Alt+Left", "Alt+Return"]
+capture_keys = ["r", "w", "t", "g", "p", "s", "q", "h", "j", "k", "l", "space", "Up", "Down", "Alt+Up", "Alt+Down", "Alt+Left", "Alt+Return"]

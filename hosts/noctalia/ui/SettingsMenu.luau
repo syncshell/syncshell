@@ -2,6 +2,7 @@ local Ui = require("./UiConstants.luau")
 local Caption = require("./SharedWidgetCaption.luau")
 local Layout = require("./SharedWidgetLayout.luau")
 local Hint = require("./FooterShortcutHint.luau")
+local Apps = require("../controllers/AppController.luau")
 local SettingsMenu = {}
 
 local function row(key, title, description, callback, color, fill)
@@ -13,6 +14,10 @@ end
 
 function SettingsMenu.render(controller)
     local form = controller.view.form
+    local function app(name)
+        return row("settings-" .. name, (Apps.defaultFound(controller.appFiles, name) and "Remove " or "Install ") .. Apps.programs[name].title,
+            "Show the command to copy", function() controller:showAppCommand(name) end)
+    end
     return ui.column({ key = "settings-menu", gap = 4 }, {
         Caption.render("SETTINGS"),
         row("settings-open", "Open settings file", "Edit icon and Web UI preferences", function() controller:cancel(); controller:openSettingsFile() end, nil,
@@ -25,6 +30,9 @@ function SettingsMenu.render(controller)
         row("settings-removal", "Cleanly remove Syncthing plugin", "Remove owned Web UI profiles and leave other themes", function()
             form.page = "removal"; controller:save()
         end, "error"),
+        Layout.separator(),
+        app("tui"),
+        app("gui"),
         Layout.separator(),
         -- The menu is driven by keys too: say how, beside the way back.
         ui.column({ key = "settings-back", gap = 2, padding = 8, radius = 0, fill = "#00000000", onClick = function() controller:cancel() end }, {

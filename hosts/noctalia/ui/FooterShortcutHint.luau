@@ -12,12 +12,13 @@ local function shortcut(key, rest, off)
 end
 FooterShortcutHint.shortcut = shortcut
 
+-- The buttons above carry their own keys: w, t and g.
 function FooterShortcutHint.render(controller)
     local s = controller.snapshot
     -- Only s works before Syncthing is installed.
     local missing = not (s.connection or {}).online and Model.syncthingMissing(controller.status, s)
     return ui.row({ key = "shortcut-hint", gap = 12, align = "center", justify = "center" }, {
-        shortcut("r", "escan", missing), shortcut("w", "ebUI", missing), shortcut("p", "ause/continue", missing), shortcut("s", "ettings"),
+        shortcut("r", "escan", missing), shortcut("p", "ause/continue", missing), shortcut("s", "ettings"),
     })
 end
 

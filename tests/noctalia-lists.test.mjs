@@ -62,12 +62,9 @@ test("a long list scrolls instead of paging, and builds only the rows near the v
   assert.match(read("noctalia/ui/BodyTabFoldersSelector.luau"), /open and Model\.folderRows\([^\n]*\) or \{\}/);
 });
 
-test("refresh and rescan all stay visible for 1.5 s", () => {
+test("rescan all stays visible for 1.5 s", () => {
   assert.match(controller, /local feedbackMs = 1500/);
-  assert.match(controller, /refreshUntil = self\.host\.nowMs\(\) \+ feedbackMs/);
   assert.match(controller, /rescanUntil = self\.host\.nowMs\(\) \+ feedbackMs/);
-  // The notice must also come when the answer takes longer than that.
-  assert.match(controller, /refreshSucceeded = true; self:finishRefresh\(\)/);
   // Its result waits until the button is done.
   assert.match(controller, /rescanAllShown\(\) then self\.view\.heldNotice = notice\.text/);
   assert.match(controller, /v\.rescanUntil = nil; changed = true\s+if v\.heldNotice then self:notice\(v\.heldNotice/);

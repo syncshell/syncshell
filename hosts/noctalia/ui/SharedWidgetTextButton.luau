@@ -1,4 +1,5 @@
 local Ui = require("./UiConstants.luau")
+local Palette = require("../controllers/ThemePaletteController.luau")
 local TextButton = {}
 
 function TextButton.render(text, callback, enabled, variant, key, tooltip)
@@ -16,6 +17,17 @@ function TextButton.tinted(key, text, glyph, color, callback, enabled, help, hei
     table.insert(children, ui.label({ text = text, color = color, fontSize = Ui.body, maxLines = 1 }))
     return ui.row({ key = key, gap = 4, align = "center", height = height or Ui.cardControl, paddingH = glyph and 12 or 6, radius = 6, border = "outline_variant", borderWidth = 1,
         tooltip = help, opacity = enabled and 1 or 0.5, onClick = enabled and callback or nil }, children)
+end
+
+-- A native outline button has one color for its text; here the key in front,
+-- which does the same, has its own. Dimmed looks off but still takes a click.
+function TextButton.keyed(key, keyText, text, callback, enabled, dimmed, help)
+    local lit = enabled ~= false and not dimmed
+    return ui.row({ key = key, gap = 0, align = "center", height = Ui.control, paddingH = 8, radius = 6, border = "outline_variant", borderWidth = 1,
+        tooltip = help ~= "" and help or nil, opacity = lit and 1 or 0.5, onClick = enabled ~= false and callback or nil }, {
+        ui.label({ text = keyText, color = lit and Palette.roles.warning or "on_surface", fontSize = Ui.body, maxLines = 1 }),
+        ui.label({ text = text, color = "on_surface", fontSize = Ui.body, maxLines = 1 }),
+    })
 end
 
 function TextButton.chip(key, glyph, text, callback, enabled, help)

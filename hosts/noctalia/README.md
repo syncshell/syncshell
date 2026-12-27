@@ -60,8 +60,9 @@ publication work outside this implementation.
 
 The overview provides aggregate file/byte totals, service and connection
 status, folder/device cards, activity, transfer rates, sharing, invitations,
-scans and Web UI controls. Refresh rechecks problem folders when connected
-and retries discovery when disconnected. Forget requires unlinking first;
+scans and Web UI controls. The TUI and the GUI start from the footer; one that
+is missing shows how to install it, and `tuiCommand` and `guiCommand` in the
+settings name other programs. Forget requires unlinking first;
 it removes folder configuration while leaving local files intact.
 
 Folder and device selectors have adjacent contextual actions. The folder
@@ -112,7 +113,8 @@ Unsubmitted drafts are never written to disk.
 
 | View         | Owned keys                                               |
 | ------------ | -------------------------------------------------------- |
-| Overview     | r rescan, w Web UI, p service, s settings, q close       |
+| Overview     | r rescan, w Web UI, t TUI, g GUI, p service, s settings  |
+| Overview     | q closes                                                 |
 | Action rows  | Up/Down, j/k or h/l selects; Space activates             |
 | Selection    | Up/Down or j/k selects; Enter or Space chooses; / search |
 | Selection    | q or Alt+Left clears the search, then closes the list    |

@@ -96,6 +96,9 @@ function Header.render(controller, compact)
         local quiet = managedStop or connection.phase == "starting" or warning == "Starting native core"
         table.insert(children, ui.label({ text = warning, color = quiet and "on_surface_variant" or Palette.roles.warning, fontSize = Ui.bodySmall, maxLines = 0 }))
     end
+    if controller.view.appWarning then
+        table.insert(children, ui.label({ text = controller.view.appWarning, color = Palette.roles.warning, fontSize = Ui.bodySmall, maxLines = 0 }))
+    end
     local actionRunning = string.sub(controller.status.busyAction or "", 1, 10) == "lifecycle."
     local connectionFailure = not managedStop and not missing and not actionRunning and connection.error and connection.error.message
     local v2 = controller.view

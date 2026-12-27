@@ -175,6 +175,7 @@ function onOpen()
     render()
     -- As Omarchy does on opening, without waiting for the next timed refresh.
     controller:refreshInBackground()
+    controller:checkApps()
 end
 
 function onClose()
@@ -201,6 +202,13 @@ function onKey(chord, pressed)
         if chord == "Alt+Left" then v.details = nil; controller:save() end
         return
     end
+    -- The address stands above the answers.
+    if v.confirm and v.confirm.link then
+        local onLink = v.confirm.choice == "link"
+        if chord == "cursor-up" then v.confirm.choice = "link"; controller:save(); return end
+        if onLink and chord == "Alt+Return" then controller:openAppPage(); return end
+        if onLink and (oneAxis[chord] or chord == "Alt+Down") then v.confirm.choice = "cancel"; controller:save(); return end
+    end
     if v.confirm then
         chord = oneAxis[chord] or chord
         if chord == "Alt+Left" then controller:cancel()
@@ -225,6 +233,8 @@ function onKey(chord, pressed)
     if v.form then return end
     if chord == "r" then controller:rescanAll()
     elseif chord == "w" then controller:openWebUi()
+    elseif chord == "t" then controller:startApp("tui")
+    elseif chord == "g" then controller:startApp("gui")
     elseif chord == "s" then controller:openForm("settings")
     elseif chord == "p" then controller:toggleService()
     end
