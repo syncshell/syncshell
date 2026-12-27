@@ -76,7 +76,10 @@ Item {
     // Escape empties that before it closes the list.
     function handleKey(event, editing) {
         var last = filteredOptions.length - 1;
-        if (event.key === Qt.Key_Escape || !editing && event.text === "q") {
+        // The next field would be the search, which closes the open details.
+        if (!editing && event.key === Qt.Key_Tab && detailsLoader.item)
+            detailsLoader.item.nextItemInFocusChain().forceActiveFocus(Qt.TabFocusReason);
+        else if (event.key === Qt.Key_Escape || !editing && event.text === "q") {
             if (detailsOpen)
                 closeDetails();
             else if (editing || searchText !== "") {

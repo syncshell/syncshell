@@ -22,6 +22,7 @@ Notable changes to Syncshell and its shell adapters are documented here.
   Illogical Impulse too, and hide it in Noctalia while its form is open
 - show the sender of a folder request on the right in Noctalia's open list, as in
   the closed one and in Omarchy
+- reach the view options of the Dux Shell folder list with Tab again
 - show the hover text of a request in the Folders tab of the Caelestia panel also
   while a device request waits in the other tab
 - make the copy sign in the cards of Caelestia and Illogical Impulse as large as the
