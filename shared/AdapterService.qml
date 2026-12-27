@@ -341,7 +341,8 @@ QtObject {
             return;
         var action = _queuedToggle;
         _queuedToggle = "";
-        runAction(action, {}, action === "lifecycle.stop" ? "Syncthing stopped" : "Syncthing started", "");
+        // No notice about a stop: the panel says so as long as it lasts.
+        runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "", "");
     }
 
     function clearAction() {

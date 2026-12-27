@@ -322,7 +322,7 @@ QtObject {
         if (service.busy || service.refreshing)
             return service.queueServiceToggle();
         var action = service.lifecycle.active ? "lifecycle.stop" : "lifecycle.start";
-        return service.runAction(action, {}, service.lifecycle.active ? "Syncthing stopped" : "Syncthing started", "");
+        return service.runAction(action, {}, service.lifecycle.active ? "" : "Syncthing started", "");
     }
 
     readonly property var drift: !!service && !form && !confirmation && service.canControlService ? Model.driftDecision(service.desiredServiceState, service.lifecycle) : null
@@ -373,7 +373,7 @@ QtObject {
                 createDirectory: true
             }));
         else if (action === "lifecycle.start" || action === "lifecycle.stop")
-            accepted = service.runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "Syncthing stopped", "");
+            accepted = service.runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "", "");
         if (!accepted)
             return reject(service.actionError || "Action is unavailable");
         return true;

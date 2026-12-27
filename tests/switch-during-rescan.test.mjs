@@ -33,6 +33,12 @@ test("the switch and p go through one function that a scan does not block", () =
   assert.doesNotMatch(noctalia, /toggleRevision/);
 });
 
+test("no shell keeps a notice about the stop for the next start", () => {
+  const shared = readFileSync(new URL("../shared/AdapterService.qml", import.meta.url), "utf8");
+  for (const source of [shared, ...["caelestia", "dux-shell", "illogical-impulse"].map(host => read(`${host}/controllers/PanelController.qml`))])
+    assert.doesNotMatch(source, /Syncthing stopped/);
+});
+
 test("Omarchy: a stop ends the scan without an error", () => {
   const source = read("omarchy/OmarchyService.qml");
   const start = (tracked = true) => {

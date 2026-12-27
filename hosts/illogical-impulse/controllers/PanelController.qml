@@ -74,7 +74,7 @@ QtObject {
             return service.queueServiceToggle();
         var start = service.lifecycle.active !== true;
         return service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {},
-            start ? "Syncthing started" : "Syncthing stopped", "");
+            start ? "Syncthing started" : "", "");
     }
     readonly property var tracked: Model.totals(service.folders)
     readonly property var diagnosticRows: Model.diagnostics(service.folders, service.online && service.connection.fresh)
