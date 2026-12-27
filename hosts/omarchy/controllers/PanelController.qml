@@ -92,8 +92,21 @@ QtObject {
     // The app whose command is on show, to install or to remove it.
     property string appCommandName: ""
     readonly property bool appCommandOpen: appCommandName !== ""
-    readonly property bool appCommandRemoves: appCommandOpen && apps.defaultFound(appCommandName)
-    readonly property string appCommand: !appCommandOpen ? "" : appCommandRemoves ? apps.programs[appCommandName].remove : apps.programs[appCommandName].install
+    readonly property var appCommand: {
+        if (!appCommandOpen || !apps)
+            return null;
+        var app = apps.programs[appCommandName];
+        var removes = apps.defaultFound(appCommandName);
+        var command = removes ? apps.removal(appCommandName) : app.install;
+        return {
+            title: (removes ? "Remove " : "Install ") + app.title,
+            text: command ? "Run this in a terminal:" : "Syncshell does not know how it was installed. The program is here:",
+            copy: command || apps.files[app.command] || "",
+            button: command ? "Copy command" : "Copy path",
+            notice: command ? "Command copied. Run it in a terminal." : "Path copied.",
+            repository: app.repository
+        };
+    }
     property bool moreOpen: false
     property bool settingsMenuOpen: false
     property bool removalConfirmOpen: false
@@ -812,7 +825,12 @@ QtObject {
             return;
         apps.start(name, function (found) {
             appStarted = appStarted || found;
-            appWarning = appHelp(name);
+            appWarning = "";
+            // What is only missing can be installed right here.
+            if (!found && apps.isDefault(name))
+                appCommandName = name;
+            else
+                appWarning = appHelp(name);
         });
     }
 
@@ -825,10 +843,11 @@ QtObject {
     }
 
     function copyAppCommand() {
-        Quickshell.execDetached(["wl-copy", "--", appCommand]);
+        var shown = appCommand;
+        Quickshell.execDetached(["wl-copy", "--", shown.copy]);
         // The notice is part of the main view.
         closeSettingsMenu();
-        showNotice("Command copied. Run it in a terminal.");
+        showNotice(shown.notice);
     }
 
     function closeAppCommand() {

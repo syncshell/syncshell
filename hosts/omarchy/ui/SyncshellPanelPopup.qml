@@ -31,10 +31,10 @@ KeyboardPanel {
             focusPanel();
     }
     // Something lies over the panel's buttons.
-    readonly property bool covered: confirmationOpen || !!root.controller && (root.controller.settingsMenuOpen || root.controller.settingsMigrationOpen || root.controller.serviceStateDialogOpen)
+    readonly property bool covered: confirmationOpen || !!root.controller && (root.controller.settingsMenuOpen || root.controller.appCommandOpen || root.controller.settingsMigrationOpen || root.controller.serviceStateDialogOpen)
     onCoveredChanged: hoverChoice.rest()
     // What in the panel needs the keyboard, or a click beside it.
-    readonly property bool keyboardNeeded: !!root.controller && (confirmationOpen || root.controller.addOpen || root.controller.folderShareOpen || root.controller.settingsMenuOpen || root.controller.removalConfirmOpen || root.controller.settingsMigrationOpen || root.controller.serviceStateDialogOpen) || folderOverview.popupOpen || folderOverview.childPopupOpen || remoteDevices.popupOpen || remoteDevices.addOpen || remoteDevices.acceptOpen || remoteDevices.foldersOpen
+    readonly property bool keyboardNeeded: !!root.controller && (confirmationOpen || root.controller.addOpen || root.controller.folderShareOpen || root.controller.settingsMenuOpen || root.controller.appCommandOpen || root.controller.removalConfirmOpen || root.controller.settingsMigrationOpen || root.controller.serviceStateDialogOpen) || folderOverview.popupOpen || folderOverview.childPopupOpen || remoteDevices.popupOpen || remoteDevices.addOpen || remoteDevices.acceptOpen || remoteDevices.foldersOpen
     readonly property bool stepAside: !!root.controller && root.controller.appStarted && !keyboardNeeded
     // Omarchy's own switch for this; an older panel may not have it.
     onStepAsideChanged: if ("yielding" in root)
@@ -670,14 +670,10 @@ KeyboardPanel {
         anchors.fill: parent
         opened: root.controller.appCommandOpen
         z: 11
-        message: {
-            if (!root.controller.appCommandOpen)
-                return "";
-            var app = root.controller.apps.programs[root.controller.appCommandName];
-            return (root.controller.appCommandRemoves ? "Remove " : "Install ") + app.title + "\n\nRun this in a terminal:\n\n" + root.controller.appCommand + "\n\nMore about it:\n" + app.repository;
-        }
+        readonly property var shown: root.controller.appCommand
+        message: shown ? shown.title + "\n\n" + shown.text + "\n\n" + shown.copy + "\n\nMore about it:\n" + shown.repository : ""
         cancelText: "Close"
-        confirmText: "Copy command"
+        confirmText: shown ? shown.button : ""
         background: Commons.Color.popups.background
         foreground: Commons.Color.popups.text
         selectedText: root.controller.foreground

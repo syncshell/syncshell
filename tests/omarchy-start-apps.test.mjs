@@ -15,11 +15,11 @@ const programs = vm.runInNewContext(apps.match(/programs: (\({[^]*?\n        }\)
 
 // The controller with its last look answered at once.
 function start(missing, commands = { tui: "default", gui: "default" }) {
-  const launched = [], context = vm.createContext({ programs, commands, homePath: "/home/me", missing: [], launched, appStarted: false, appWarning: "old",
+  const launched = [], context = vm.createContext({ programs, commands, homePath: "/home/me", missing: [], files: {}, appCommandName: "", launched, appStarted: false, appWarning: "old",
     _again: false, _announce: false, _afterLook: [], flagged: [], Qt: {}, Quickshell: { execDetached: args => launched.push(args.join(" ")) } });
-  const names = ["isDefault", "target", "found", "defaultFound", "help", "start", "looked"];
+  const names = ["isDefault", "target", "found", "defaultFound", "removal", "help", "start", "looked"];
   vm.runInContext(names.map(name => lift(apps, name)).join("")
-    + `pathMissing = name => flagged.push(name); check = () => looked(${JSON.stringify(missing.join("\n"))});`
+    + `pathMissing = name => flagged.push(name); check = () => looked(${JSON.stringify(missing.map(name => name + "\t").join("\n"))});`
     + `apps = { ${names.join(", ")}, programs };` + lift(panel, "startApp") + lift(panel, "appHelp") + lift(panel, "appFound"), context);
   return context;
 }
@@ -39,14 +39,16 @@ test("the settings file can name another program", () => {
   context.startApp("gui");
   assert.equal(context.launched.length, 1);
   assert.equal(context.appWarning, "Couldn't find /opt/gone. Is there a typo in the settings file?");
+  assert.equal(context.appCommandName, "", "a typo needs no installation");
   assert.deepEqual([context.appFound("tui"), context.appFound("gui")], [true, false]);
 });
 
 test("a program that is not there is named instead of failing silently", () => {
   const context = start(["syncshell-gui"]);
   context.startApp("gui");
-  assert.deepEqual([context.launched.length, context.appStarted, context.appWarning],
-    [0, false, "syncshell-gui is not installed. Install it in the settings (gear icon)."]);
+  // A click shows how to install it, right there.
+  assert.deepEqual([context.launched.length, context.appStarted, context.appWarning, context.appCommandName], [0, false, "", "gui"]);
+  assert.equal(context.appHelp("gui"), "syncshell-gui is not installed. Click to see how to install it.");
   assert.equal(context.appHelp("tui"), "");
   context.startApp("tui");
   assert.deepEqual([context.launched.length, context.appWarning], [1, ""]);
@@ -119,4 +121,17 @@ test("the settings file names the programs, and older files need not", () => {
   for (const wrong of ["", "bin/tui", "/opt/", "two words"])
     assert.equal(commands(`${older}[apps]\ntui_command = "${wrong}"\n`), "tui_command must be default, a command, or a full path", wrong);
   assert.match(commands(older + '[apps]\nother = "x"\n'), /^Unknown setting apps\.other/);
+});
+
+test("an installed app is removed the way it came", () => {
+  const context = start([]);
+  const removal = place => { context.files = { "syncshell-tui": place }; return context.removal("tui"); };
+  assert.equal(removal("/home/me/.local/share/mise/shims/syncshell-tui"), "mise unuse -g github:syncshell/syncshell-tui");
+  assert.equal(removal("/usr/bin/syncshell-tui"), "omarchy pkg drop $(pacman -Qoq /usr/bin/syncshell-tui)");
+  assert.equal(removal("/home/me/.local/bin/syncshell-tui"), "", "somebody's own file");
+  const shown = (missing, files) => vm.runInNewContext(`(() => ${panel.match(/appCommand: ({[^]*?\n    })/)[1]})()`,
+    { appCommandOpen: true, appCommandName: "tui", apps: { programs, files, defaultFound: () => !missing, removal: () => "" } });
+  assert.deepEqual([shown(true, {}).title, shown(true, {}).copy], ["Install TUI (beta)", programs.tui.install]);
+  const own = shown(false, { "syncshell-tui": "/home/me/.local/bin/syncshell-tui" });
+  assert.deepEqual([own.title, own.copy, own.button], ["Remove TUI (beta)", "/home/me/.local/bin/syncshell-tui", "Copy path"]);
 });

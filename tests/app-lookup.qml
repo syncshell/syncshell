@@ -49,6 +49,8 @@ ShellRoot {
             case 1:
                 root.check(root.found(), [true, false, true], "the default programs");
                 root.check(root.flagged, [], "a missing default is no typo");
+                root.check(apps.files["syncshell-tui"].split("/").pop(), "syncshell-tui", "where the program is");
+                root.check(apps.removal("tui"), "", "a file of nobody's package");
                 root.use(root.home + "/my apps/tool", "~/plain.txt");
                 break;
             case 2:

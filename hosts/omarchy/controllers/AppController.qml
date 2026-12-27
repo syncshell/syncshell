@@ -36,7 +36,10 @@ QtObject {
         })
     // Programs that the last look did not find; empty until it is done.
     property var missing: []
-    readonly property string lookupScript: 'for name do case $name in */*) [ -f "$name" ] && [ -x "$name" ];; *) command -v -- "$name" >/dev/null;; esac || printf "%s\\n" "$name"; done'
+    // The files of the found ones.
+    property var files: ({})
+    // One line per program: its name, then its file if it is there.
+    readonly property string lookupScript: 'for name do case $name in */*) file=$name; [ -f "$file" ] && [ -x "$file" ] || file=;; *) file=$(command -v -- "$name");; esac; printf "%s\\t%s\\n" "$name" "$file"; done'
     property string _checked: ""
     property bool _again: false
     property bool _announce: false
@@ -62,11 +65,19 @@ QtObject {
         return missing.indexOf(programs[name].command) < 0;
     }
 
+    // The command that takes it away the way it came, or "" if nobody knows.
+    function removal(name) {
+        var file = files[programs[name].command] || "";
+        if (/\/mise\//.test(file))
+            return programs[name].remove;
+        return /^\/usr\/(?!local\/)/.test(file) ? "omarchy pkg drop $(pacman -Qoq " + file + ")" : "";
+    }
+
     function help(name) {
         if (found(name))
             return "";
         if (isDefault(name))
-            return programs[name].command + " is not installed. Install it in the settings (gear icon).";
+            return programs[name].command + " is not installed. Click to see how to install it.";
         return "Couldn't find " + commands[name] + ". Is there a typo in the settings file?";
     }
 
@@ -93,7 +104,13 @@ QtObject {
     }
 
     function looked(text) {
-        missing = text.split("\n").filter(line => line !== "");
+        var there = ({});
+        text.split("\n").filter(line => line !== "").forEach(function (line) {
+            var parts = line.split("\t");
+            there[parts[0]] = parts[1];
+        });
+        files = there;
+        missing = Object.keys(there).filter(name => there[name] === "");
         if (_again) {
             _again = false;
             Qt.callLater(check);
