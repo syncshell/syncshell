@@ -57,7 +57,7 @@ QtObject {
                 || service._actionName === "folder.rescan-all" && !folder.paused));
     }
     readonly property bool pending: submitted !== null
-    readonly property bool blocked: pending || service.busy || service.refreshing === true
+    readonly property bool blocked: pending || service.busy
     // Omarchy asks when the saved service preference and systemd disagree.
     readonly property var drift: view === "" && !confirmation && service.canControlService === true
         ? Model.driftDecision(service.desiredServiceState, service.lifecycle) : null
@@ -90,6 +90,48 @@ QtObject {
         : view === "add-device" || view === "accept-device"
             ? FormModel.deviceValidation(draft.deviceId, service.localDeviceId, service.devices) : ""
     readonly property bool targetMissing: view === "share-folder" && !service.folder(draft.folderId) || view === "device-folders" && !service.device(draft.deviceId)
+
+    // Once the TUI or the GUI runs, the panel stays but leaves it the keyboard.
+    property bool appStarted: false
+    property string appWarning: ""
+    signal appCommandCopied
+    property Connections appResults: Connections {
+        target: root.service.apps || null
+        function onStopped(message) { root.appWarning = message; }
+    }
+    function panelOpened() {
+        appStarted = false;
+        appWarning = "";
+        service.apps.check();
+    }
+    function startApp(name) {
+        service.apps.start(name, function (found) {
+            appStarted = appStarted || found;
+            // What is only missing can be installed right here.
+            var missing = !found && service.apps.isDefault(name);
+            appWarning = missing ? "" : service.apps.help(name);
+            if (missing) showAppCommand(name);
+        });
+    }
+    function showAppCommand(name) {
+        if (confirmation)
+            return;
+        var shown = service.apps.commandWindow(name);
+        confirmation = {
+            title: shown.title,
+            detail: shown.text + "\n\n" + shown.copy + "\n\nMore about it:",
+            link: shown.repository,
+            copy: shown.copy,
+            notice: shown.notice,
+            confirm: shown.button,
+            cancel: "Close"
+        };
+        focusRequested("cancel-confirm");
+    }
+    function openAppPage() {
+        if (confirmation && confirmation.link)
+            Qt.openUrlExternally(confirmation.link);
+    }
 
     signal focusRequested(string key)
     signal closeRequested
@@ -277,10 +319,10 @@ QtObject {
     }
 
     function cancelConfirmation() {
-        if (pending)
+        if (pending && !(confirmation && confirmation.copy))
             return;
         // Declining to share leaves the refusal the Add form would give.
-        if (confirmation && confirmation.args.offerDeviceId)
+        if (confirmation && confirmation.args && confirmation.args.offerDeviceId)
             service.actionError = "Folder ID is already configured";
         confirmation = null;
         // A question over a form goes back into it, not to the panel.
@@ -291,6 +333,15 @@ QtObject {
     }
 
     function acceptConfirmation(autoRepeat) {
+        if (!autoRepeat && confirmation && confirmation.copy) {
+            service.apps.copyText(confirmation.copy);
+            service.actionNotice = confirmation.notice;
+            confirmation = null;
+            // The notice is part of the main page.
+            appCommandCopied();
+            restoreTrigger();
+            return true;
+        }
         if (autoRepeat || !confirmation || pending)
             return false;
         var value = confirmation;

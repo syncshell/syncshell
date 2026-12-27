@@ -7,7 +7,14 @@ Item {
     property bool iconOnly: false
     property string actionIcon: "refresh"
     property string text: ""
-    property string accessibleLabel: text
+    // The key that does the same, in front of the text: "[w]" and "ebUI".
+    property string keyText: ""
+    // Neither holds markup of its own.
+    property bool underlined: false
+    readonly property string richText: busy ? "" : underlined ? "<u>" + text + "</u>" : keyText === "" ? "" : (enabled && !dimmed ? '<font color="' + style.colorFor("warning") + '">' + keyText + "</font>" : keyText) + text
+    // Looks disabled, but a click still says why.
+    property bool dimmed: false
+    property string accessibleLabel: keyText + text
     property string help: ""
     property bool busy: false
     property string busyText: "Working…"
@@ -89,6 +96,8 @@ Item {
     Binding { target: root.item; property: "symbolSize"; value: root.symbolSize; when: root.iconOnly }
     Binding { target: root.item; property: "contentColor"; value: root.style.colorFor(root.busy ? root.busyTone : root.tone) }
     Binding { target: root.item; property: "destructive"; value: root.tone === "danger" }
+    Binding { target: root.item; property: "richText"; value: root.richText; when: !root.iconOnly && !root.field }
+    Binding { target: root.item; property: "dimmed"; value: root.dimmed; when: !root.iconOnly && !root.field }
     Binding { target: root.item; property: "tonal"; value: root.fill === "tonal"; when: root.fill !== "" }
     Binding { target: root.item; property: "selectionState"; value: root.selectionState; when: !root.iconOnly }
     SharedWidgetDisabledHelp {
@@ -108,7 +117,7 @@ Item {
     Binding { target: root.item; property: "trailingSymbol"; value: root.trailingSymbol; when: !root.iconOnly }
     Binding { target: root.item; property: "pixelSize"; value: root.style.fontSize(root.size); when: !root.iconOnly && root.size !== "" }
     // Waffle's own button takes its label's size from here.
-    Binding { target: root.item; property: "font.pixelSize"; value: root.style.fontSize(root.size); when: !root.iconOnly && root.size === "caption" }
+    Binding { target: root.item; property: "font.pixelSize"; value: root.style.fontSize(root.size); when: !root.iconOnly && (root.size === "caption" || root.size === "body") }
     Connections {
         target: root.item
         function onActivated() {

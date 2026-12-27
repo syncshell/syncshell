@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Omarchy's footer: launchers on one row, the panel-wide actions and settings
-// on the next, both captions in Omarchy's words.
+// Omarchy's footer: the programs, the rescan and the settings in one row, in
+// Omarchy's words.
 ColumnLayout {
     id: root
     required property var host
@@ -19,41 +19,49 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            active: root.service.busy || root.service.refreshing
+            active: root.service.busy
             sourceComponent: root.style.busyIndicator
         }
     }
-    Row {
-        spacing: root.style.spacing
-        SharedWidgetTextButton {
-            style: root.style
-            text: "Web UI"
+    component RowButton: SharedWidgetTextButton {
+        Layout.preferredHeight: root.style.smallControlHeight
+        compact: true
+        style: root.style
+        size: "secondary"
+    }
+    // Dim without its program, but still there for a click or Return, which
+    // then say what is missing.
+    component AppButton: RowButton {
+        required property string app
+        objectName: app
+        text: "UI"
+        help: root.service.apps.help(app)
+        dimmed: !root.service.apps.found(app)
+        onClicked: root.controller.startApp(app)
+    }
+    // Opening on the left, acting on the right.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: root.style.spacing / 2
+        RowButton {
+            objectName: "web-ui"
+            keyText: "[w]"
+            text: "ebUI"
             enabled: root.service.online && !root.controller.blocked
             onClicked: root.service.openWebUi()
         }
-        Repeater {
-            model: ["TUI", "GUI"]
-            SharedWidgetTextButton {
-                required property string modelData
-                style: root.style
-                text: modelData
-                enabled: false
-                disabledReason: "To be added soon."
-            }
+        AppButton {
+            app: "tui"
+            keyText: "[T]"
         }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: root.style.spacing
-        // Fixed shares, so nothing moves; "Rechecking Syncthing" is the longest.
-        SharedWidgetTextButton {
+        AppButton {
+            app: "gui"
+            keyText: "[G]"
+        }
+        RowButton {
+            // The rest of the row, so it always ends with the panel.
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            Layout.preferredHeight: root.style.smallControlHeight
-            Layout.horizontalStretchFactor: 46
-            compact: true
-            style: root.style
-            size: "secondary"
             text: "Rescan all folders"
             busyText: "Rescanning..."
             busyTone: "warning"
@@ -61,23 +69,6 @@ ColumnLayout {
             enabled: root.service.rescanAllShown || root.service.online && !root.controller.blocked && (root.service.folders || []).some(folder => !folder.paused)
             help: "Rescan all folders for local changes."
             onClicked: root.service.rescanAllFolders()
-        }
-        SharedWidgetTextButton {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            Layout.preferredHeight: root.style.smallControlHeight
-            Layout.horizontalStretchFactor: 54
-            compact: true
-            objectName: "refresh"
-            style: root.style
-            size: "secondary"
-            text: "Refresh Sync.status"
-            busyText: "Rechecking Syncthing"
-            busyTone: "warning"
-            busy: root.service.refreshShown
-            enabled: root.service.refreshShown || root.service.online && !root.controller.blocked
-            help: "Request latest Syncthing state.\nActive folders with current errors\nrescanned and errors rechecked."
-            onClicked: root.service.refreshByHand()
         }
         SharedWidgetIconButton {
             objectName: "settings"

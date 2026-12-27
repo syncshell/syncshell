@@ -38,8 +38,12 @@ Scope {
         offset: controller.formOffset
     }, host.edge, style.barGap - root.cardInset, 12, root.cardInset * 2)
 
+    // Beside a started program the panel lets go of the keyboard, until it
+    // needs it. Only the grab: switching the window's own focus ends that too.
+    readonly property bool stepAside: controller.appStarted && !sideVisible && !controller.drift
+    onStepAsideChanged: stepAside ? releaseFocus() : registerFocus()
     function registerFocus() {
-        if (host.family !== "ii")
+        if (host.family !== "ii" || stepAside)
             return;
         GlobalFocusGrab.addDismissable(main);
         if (sideVisible)
@@ -136,7 +140,7 @@ Scope {
     }
 
     HyprlandFocusGrab {
-        active: root.host.family === "waffle"
+        active: root.host.family === "waffle" && !root.stepAside
         windows: root.sideVisible ? [main, side] : [main]
         onCleared: root.host.close()
     }

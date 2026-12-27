@@ -5,6 +5,8 @@ ColumnLayout {
     id: root
     required property var style
     required property var controller
+    // The command window sends nothing, so nothing has to finish first.
+    readonly property bool commandOnly: !!root.controller.confirmation && !!root.controller.confirmation.copy
     spacing: style.spacing
     SharedWidgetNativeText {
         style: root.style
@@ -19,6 +21,18 @@ ColumnLayout {
         Layout.topMargin: root.style.spacing
         text: root.controller.confirmation ? root.controller.confirmation.detail : ""
     }
+    SharedWidgetTextButton {
+        objectName: "confirmation-link"
+        style: root.style
+        visible: text !== ""
+        tone: "accent"
+        underlined: true
+        compact: true
+        compactPadding: 0
+        size: "body"
+        text: root.controller.confirmation && root.controller.confirmation.link || ""
+        onClicked: root.controller.openAppPage()
+    }
     // The safe answer is preselected. No red: no question deletes a file.
     RowLayout {
         Layout.fillWidth: true
@@ -32,8 +46,8 @@ ColumnLayout {
             style: root.style
             fill: "accent"
             text: root.controller.confirmation ? root.controller.confirmation.confirm : ""
-            enabled: !root.controller.blocked
-            busy: root.controller.pending
+            enabled: root.commandOnly || !root.controller.blocked
+            busy: !root.commandOnly && root.controller.pending
             onClicked: root.controller.acceptConfirmation(false)
         }
         SharedWidgetTextButton {
@@ -43,7 +57,7 @@ ColumnLayout {
             style: root.style
             fill: "tonal"
             text: root.controller.confirmation ? root.controller.confirmation.cancel : ""
-            enabled: !root.controller.pending
+            enabled: root.commandOnly || !root.controller.pending
             onClicked: root.controller.cancelConfirmation()
         }
     }

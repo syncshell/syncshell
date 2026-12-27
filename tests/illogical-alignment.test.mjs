@@ -80,19 +80,15 @@ test("icon buttons are squares as high as the list beside them", () => {
   assert.match(ui("SharedWidgetDropdown"), /implicitHeight: style\.controlHeight/);
 });
 
-test("rescan and refresh show their work through the shared service", () => {
+test("rescan shows its work through the shared service", () => {
   const footer = ui("FooterActions");
   assert.match(footer, /busyTone: "warning"\s+busy: root\.service\.rescanAllShown/);
-  assert.match(footer, /busyTone: "warning"\s+busy: root\.service\.refreshShown/);
-  assert.match(footer, /onClicked: root\.service\.refreshByHand\(\)/);
   assert.doesNotMatch(read("illogical-impulse/IllogicalService.qml"), /refreshStatus/);
 });
 
 test("the hover texts are Omarchy's", () => {
   const theirs = ["BodyTabFolders", "BodyTabDevices", "BodyTabFoldersSelector", "BodyTabFoldersViewOptions", "BodyTabFoldersAddForm", "FooterActions",
-    "BodyTabFoldersCard", "BodyTabDevicesCard", "BodyMore"].map(name => read(`omarchy/ui/${name}.qml`)).join("\n").replace(/" \+ "/g, "")
-    // Only Omarchy dropped the refresh button so far.
-    + '"Request latest Syncthing state.\\nActive folders with current errors\\nrescanned and errors rechecked."';
+    "BodyTabFoldersCard", "BodyTabDevicesCard", "BodyMore"].map(name => read(`omarchy/ui/${name}.qml`)).join("\n").replace(/" \+ "/g, "");
   for (const name of ["BodyTabFolders", "BodyTabDevices", "BodyTabFoldersSelector", "BodyTabFoldersViewOptions", "BodyTabFoldersAddForm", "FooterActions", "BodyTabDevicesCard", "BodyMore"])
     for (const [, line] of ui(name).matchAll(/\b(?:help|titleHelp|actionHelp|idHelp): (?!\(|status)([^,;}\n]+)/g))
       for (const [text] of line.matchAll(/"[^"]+"/g)) assert.ok(theirs.includes(text), `${name}: ${text}`);
@@ -119,8 +115,8 @@ test("cards name their kind and the header's words stand on one line", () => {
   assert.match(ui("BodyTabDevicesCard"), /icon: "computer"/);
   for (const family of families) assert.match(ui(`${family}/NativeButton`), /name: root\.leadingSymbol/);
   assert.equal(ui("SharedWidgetInfoPair").match(/Layout\.alignment: Qt\.AlignBaseline/g).length, 2);
-  // Low rows drop their padding, so the panel actions name their height.
-  assert.equal(ui("FooterActions").match(/Layout\.preferredHeight: root\.style\.smallControlHeight/g).length, 2);
+  // Low rows drop their padding, so the footer's buttons name their height.
+  assert.match(ui("FooterActions"), /component RowButton: SharedWidgetTextButton {\s+Layout\.preferredHeight: root\.style\.smallControlHeight\s+compact: true/);
 });
 
 test("a state explains itself above its dot, not anywhere in the row", () => {

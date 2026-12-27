@@ -11,6 +11,9 @@ RippleButton {
     property bool destructive: false
     property string selectionState: ""
     property string label: ""
+    // The same label with marked parts.
+    property string richText: ""
+    property bool dimmed: false
     property string leadingSymbol: ""
     property int symbolGap: 8
     property string trailingSymbol: ""
@@ -61,6 +64,7 @@ RippleButton {
     contentItem: RowLayout {
         id: nativeContent
         spacing: root.symbolGap
+        opacity: root.dimmed ? 0.4 : 1
         NativeSelectionMark {
             selection: root.selectionState
             visible: root.selectionState !== ""
@@ -88,8 +92,8 @@ RippleButton {
             Layout.fillWidth: root.trailingSymbol === ""
             font.pixelSize: root.pixelSize
             color: root.toggled && root.enabled ? Appearance.colors.colOnPrimary : root.contentColor
-            text: root.label
-            textFormat: Text.PlainText
+            text: root.richText || root.label
+            textFormat: root.richText ? Text.StyledText : Text.PlainText
             horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter
             elide: Text.ElideRight
         }

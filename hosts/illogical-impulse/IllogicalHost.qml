@@ -30,6 +30,7 @@ Scope {
     function close() {
         openTimer.stop();
         panelController.presentationActive = false;
+        panelController.appStarted = false;
         opened = false;
         if (trigger)
             trigger.forceActiveFocus();
@@ -102,6 +103,7 @@ Scope {
         onTriggered: {
             if (root.enabled && !GlobalStates.screenLocked && Quickshell.screens.indexOf(root.invokingScreen) >= 0) {
                 panelController.presentationActive = true;
+                panelController.panelOpened();
                 root.opened = true;
                 panelController.reopen();
             }
@@ -145,6 +147,11 @@ Scope {
         id: illogicalService
         active: root.enabled && Config.ready && settingsController.ready && root.predecessorExited
         monochromeIcon: settingsController.values.monochrome
+        apps.terminal: String(Config.options.apps.terminal).trim().split(/\s+/).concat("-e")
+        apps.commands: ({
+                tui: settingsController.values.tuiCommand,
+                gui: settingsController.values.guiCommand
+            })
         desiredServiceState: settingsController.values.desiredServiceState || "enabled"
         onDesiredStateChosen: value => settingsController.saveDesiredState(value)
         probeIntervalSeconds: settingsController.values.probeIntervalSeconds
@@ -162,6 +169,7 @@ Scope {
         id: panelController
         service: illogicalService
         onCloseRequested: root.close()
+        onAppCommandCopied: settingsController.opened = false
     }
     SettingsController {
         id: settingsController

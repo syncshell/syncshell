@@ -1,4 +1,5 @@
 import QtQuick
+import "../../../shared/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 
@@ -15,7 +16,9 @@ QtObject {
             refreshIntervalSeconds: 60,
             webUi: "default",
             // Omarchy's saved service preference, compared with systemd's autostart.
-            desiredServiceState: "enabled"
+            desiredServiceState: "enabled",
+            tuiCommand: "default",
+            guiCommand: "default"
         })
     property var draft: ({})
     property bool opened: false
@@ -48,7 +51,7 @@ QtObject {
         }
     }
     function save(palette, reapply) {
-        if (saving || service.busy || service.refreshing || !hasDraft)
+        if (saving || service.busy || !hasDraft)
             return false;
         var probe = Number(draft.probeIntervalSeconds), refresh = Number(draft.refreshIntervalSeconds);
         if (!Number.isInteger(probe) || probe < 1 || probe > 3600 || !Number.isInteger(refresh) || refresh < 60 || refresh > 3600) {
@@ -59,11 +62,18 @@ QtObject {
             error = "Choose a supported Web UI profile";
             return false;
         }
+        var tui = String(draft.tuiCommand || "").trim() || "default", gui = String(draft.guiCommand || "").trim() || "default";
+        if (!Paths.isAppCommand(tui) || !Paths.isAppCommand(gui)) {
+            error = "The TUI and the GUI must be default, a command, or a full path";
+            return false;
+        }
         error = "";
         keepOpen = reapply === true;
         submitted = Object.assign({}, draft, {
             probeIntervalSeconds: probe,
-            refreshIntervalSeconds: refresh
+            refreshIntervalSeconds: refresh,
+            tuiCommand: tui,
+            guiCommand: gui
         });
         saving = true;
         if (reapply === true || submitted.webUi !== values.webUi) {
@@ -165,6 +175,9 @@ QtObject {
                 for (let key of ["configPath", "lifecycleUnit", "lifecycleConfig"])
                     if (next[key] !== undefined && typeof next[key] !== "string")
                         throw new Error("Invalid Syncshell settings; correct " + root.path);
+                for (let key of ["tuiCommand", "guiCommand"])
+                    if (next[key] !== undefined && !Paths.isAppCommand(next[key]))
+                        throw new Error("The TUI and the GUI must be default, a command, or a full path; correct " + root.path);
                 root.values = Object.assign({}, root.values, next);
                 root.ready = true;
             } catch (error) {

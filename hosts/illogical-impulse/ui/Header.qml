@@ -89,6 +89,14 @@ ColumnLayout {
         tone: Model.connectionRole(root.service)
         visible: text !== ""
     }
+    SharedWidgetNativeText {
+        objectName: "app-warning"
+        style: root.style
+        Layout.fillWidth: true
+        text: root.controller.appWarning
+        tone: "warning"
+        visible: text !== ""
+    }
     // Omarchy's passing notice, green, under the status.
     SharedWidgetNativeText {
         objectName: "action-notice"

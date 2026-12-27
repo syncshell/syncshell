@@ -2,14 +2,15 @@ import QtQuick
 import QtQuick.Layouts
 import "../models/PanelModel.js" as Model
 
-// Omarchy's footer hint: keys in the warning colour, the rest muted.
+// Omarchy's footer hint: keys in the warning colour, the rest muted. The
+// buttons above carry their own: w, t and g.
 Item {
     id: root
     required property var style
     required property var service
     // Only s works before Syncthing is installed.
     readonly property bool syncthingMissing: Model.syncthingMissing(service)
-    readonly property var shortcuts: [["r", "escan"], ["w", "ebUI"], ["p", "ause/continue"], ["s", "ettings"]]
+    readonly property var shortcuts: [["r", "escan"], ["p", "ause/continue"], ["s", "ettings"]]
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
     Row {

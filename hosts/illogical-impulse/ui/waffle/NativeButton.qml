@@ -10,6 +10,9 @@ WButton {
     property bool destructive: false
     property string selectionState: ""
     property string label: ""
+    // The same label with marked parts.
+    property string richText: ""
+    property bool dimmed: false
     property string leadingSymbol: ""
     property int symbolGap: 8
     property string trailingSymbol: ""
@@ -53,7 +56,7 @@ WButton {
     contentItem: RowLayout {
         id: nativeContent
         spacing: root.symbolGap
-        opacity: root.enabled ? 1 : 0.4
+        opacity: root.enabled && !root.dimmed ? 1 : 0.4
         NativeSelectionMark {
             selection: root.selectionState
             visible: root.selectionState !== ""
@@ -80,8 +83,8 @@ WButton {
         WText {
             Layout.fillWidth: root.trailingSymbol === ""
             color: root.checked && root.enabled ? Looks.colors.accentFg : root.contentColor
-            text: root.label
-            textFormat: Text.PlainText
+            text: root.richText || root.label
+            textFormat: root.richText ? Text.StyledText : Text.PlainText
             horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter
             elide: Text.ElideRight
             font: root.font

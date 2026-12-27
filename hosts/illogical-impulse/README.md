@@ -95,14 +95,15 @@ folder offers open the Web UI.
 Escape closes the innermost selector, confirmation or form first. Closing the
 panel or changing family retains drafts and frozen confirmations; explicit
 Cancel discards them. Submitted actions cannot be repeated. Shortcuts outside
-text editors are `r` refresh, `w` Web UI, `p` folder pause/resume, `s` rescan
-all
-and `q` close. Directory browsing uses a parented, directory-capable Qt dialog.
+text editors are `r` rescan all, `w` Web UI, `t` TUI, `g` GUI, `p` start or
+stop the service, `s` settings and `q` close. The TUI opens in the terminal from
+ii's own settings. Directory browsing uses a parented, directory-capable Qt dialog.
 
 Settings live at `$XDG_CONFIG_HOME/syncshell/illogical-impulse.json` (default
 `~/.config/syncshell/illogical-impulse.json`), outside the payload. They control
-the icon (themed by default, branded optional), probe/refresh intervals, and
-default/Modern/host-themed Web UI. Optional `configPath`, `lifecycleUnit` and `lifecycleConfig` select another
+the icon (themed by default, branded optional), probe/refresh intervals, the
+programs behind the TUI and GUI buttons, and default/Modern/host-themed Web UI.
+Optional `configPath`, `lifecycleUnit` and `lifecycleConfig` select another
 Syncthing instance and the user unit that controls it (default
 `syncthing.service`). Family and bar placement remain authoritative in the
 shell's own config.
