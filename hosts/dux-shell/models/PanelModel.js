@@ -304,7 +304,7 @@ function statusVariant(a) {
     if (!a.online) return ["discovering", "loading", "starting"].indexOf(a.phase) >= 0 ? "sync" : "notify";
     // A folder that waits for the user does not resolve by itself.
     if (a.folderProblemCount > 0 || a.outOfSyncFolderCount > 0) return "notify";
-    if (a.refreshing || syncInProgress(a)) return "sync";
+    if (syncInProgress(a)) return "sync";
     return "default";
 }
 function barTooltip(a) {
@@ -343,6 +343,8 @@ function folderPrompt(verb, label) {
 }
 
 function confirmWording(action, t) {
+    if (action === "app.command")
+        return { title: t.title, message: t.text + "\n\n" + t.copy + "\n\nMore about it:", confirm: t.button, cancel: "Close" };
     // A device without a name goes by its short ID; the full one overflows.
     var name = t.name || t.label || String(t.deviceId || t.id || "").split("-")[0];
     if (action === "folder.add-existing")

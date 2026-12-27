@@ -11,6 +11,12 @@ import "UiConstants.js" as UiConstants
 FocusScope {
     id: root
     property string text: ""
+    // The key that does the same, in front of the text: "[w]" and "ebUI".
+    property string keyText: ""
+    // Looks disabled, but a click still says why.
+    property bool dimmed: false
+    // A web address: underlined, in the accent color.
+    property bool link: false
     property string iconName: ""
     property string help: ""
     property bool primary: false
@@ -33,7 +39,7 @@ FocusScope {
     readonly property string caption: busy && busyText ? busyText : text
     readonly property string shownIcon: busy && !iconName ? "sync" : iconName
     // Busy reads as such, also while the button takes no input.
-    readonly property color foreground: busy ? Theme.warning : !enabled || !canActivate ? Theme.onSurface_38 : primary || checked ? Theme.onPrimary : textColor
+    readonly property color foreground: busy ? Theme.warning : !enabled || !canActivate || dimmed ? Theme.onSurface_38 : primary || checked ? Theme.onPrimary : link ? Theme.primary : textColor
     signal clicked
 
     function activateKey(event) {
@@ -50,7 +56,7 @@ FocusScope {
     Keys.onPressed: event => activateKey(event)
     TextMetrics {
         id: textMetrics
-        text: root.text
+        text: root.keyText + root.text
         font.pixelSize: root.fontSize
     }
     TextMetrics {
@@ -59,12 +65,12 @@ FocusScope {
         font.pixelSize: root.fontSize
     }
     Accessible.role: Accessible.Button
-    Accessible.name: help || text
+    Accessible.name: help || keyText + text
     StyledRect {
         id: surface
         anchors.fill: parent
         radius: Theme.buttonRadius(width, height, root.controlHeight, stateLayer.pressed, !root.flat)
-        color: (!root.enabled || !root.canActivate) && !root.busy && !root.flat ? Theme.onSurface_12 : root.primary || root.checked ? Theme.primary : root.flat ? "transparent" : Theme.chipSurface
+        color: (!root.enabled || !root.canActivate || root.dimmed) && !root.busy && !root.flat ? Theme.onSurface_12 : root.primary || root.checked ? Theme.primary : root.flat ? "transparent" : Theme.chipSurface
         FocusRing {
             visible: root.activeFocus
         }
@@ -108,6 +114,16 @@ FocusScope {
                     }
                 }
             }
+            StyledText {
+                id: key
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.keyText !== ""
+                wrapMode: Text.NoWrap
+                text: root.keyText
+                textFormat: Text.PlainText
+                font.pixelSize: root.fontSize
+                color: root.enabled && !root.dimmed ? Theme.warning : root.foreground
+            }
             // Width from the text and the room left, not from a layout's
             // cached hint, so swapped busy captions never stay cut.
             StyledText {
@@ -120,6 +136,7 @@ FocusScope {
                 elide: Text.ElideRight
                 text: root.caption
                 textFormat: Text.PlainText
+                font.underline: root.link
                 // A longer busy text gets smaller instead of cut.
                 font.pixelSize: root.busy && busyMetrics.advanceWidth > surface.width - root.minPadding * 2 - root.iconRoom ? Theme.fontSizeSmall : root.fontSize
                 color: root.foreground

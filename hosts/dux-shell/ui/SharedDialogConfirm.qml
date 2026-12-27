@@ -14,7 +14,9 @@ FocusScope {
     readonly property var target: request ? request.target : ({})
     readonly property string action: request ? request.action : ""
     readonly property var text: Model.confirmText(action, target)
-    // 0 confirms, 1 cancels.
+    // The command window sends nothing, so nothing has to finish first.
+    readonly property bool busy: !!controller && controller.busy && action !== "app.command"
+    // 0 confirms, 1 cancels, 2 opens the address above them.
     property int selectedButton: 1
     implicitHeight: content.implicitHeight
     focus: true
@@ -25,9 +27,11 @@ FocusScope {
         cancelButton.forceActiveFocus(Qt.TabFocusReason);
     }
     function activate(button) {
-        if (!root.controller || root.controller.busy)
+        if (!root.controller || root.busy)
             return;
-        if (button === 0)
+        if (button === 2)
+            root.controller.openAppPage();
+        else if (button === 0)
             root.controller.acceptConfirmation();
         else
             root.controller.cancelConfirmation();
@@ -35,7 +39,7 @@ FocusScope {
     Component.onCompleted: selectCancel()
     onRequestChanged: selectCancel()
     Keys.onPressed: event => {
-        if (event.isAutoRepeat || controller.busy) {
+        if (event.isAutoRepeat || busy) {
             event.accepted = true;
             return;
         }
@@ -47,6 +51,13 @@ FocusScope {
         case Qt.Key_Right:
             selectedButton = event.key === Qt.Key_Left ? 1 : 0;
             (selectedButton === 0 ? confirmButton : cancelButton).forceActiveFocus(Qt.TabFocusReason);
+            break;
+        case Qt.Key_Up:
+        case Qt.Key_Down:
+            if (!link.visible)
+                return;
+            selectedButton = event.key === Qt.Key_Up ? 2 : 1;
+            (selectedButton === 2 ? link : cancelButton).forceActiveFocus(Qt.TabFocusReason);
             break;
         case Qt.Key_Return:
         case Qt.Key_Enter:
@@ -61,7 +72,7 @@ FocusScope {
         id: content
         width: parent.width
         spacing: Theme.spacingL
-        enabled: !root.controller || !root.controller.busy
+        enabled: !root.busy
         StyledText {
             width: parent.width
             text: root.text.title
@@ -71,12 +82,27 @@ FocusScope {
             color: Theme.onSurface
             wrapMode: Text.Wrap
         }
-        StyledText {
+        Column {
             width: parent.width
-            text: root.text.message
-            textFormat: Text.PlainText
-            color: Theme.onSurfaceVariant
-            wrapMode: Text.Wrap
+            StyledText {
+                width: parent.width
+                text: root.text.message
+                textFormat: Text.PlainText
+                color: Theme.onSurfaceVariant
+                wrapMode: Text.Wrap
+            }
+            SharedWidgetTextButton {
+                id: link
+                visible: root.action === "app.command"
+                text: root.action === "app.command" ? root.target.repository : ""
+                flat: true
+                link: true
+                horizontalPadding: 0
+                KeyNavigation.tab: cancelButton
+                onActiveFocusChanged: if (activeFocus)
+                    root.selectedButton = 2
+                onClicked: root.activate(2)
+            }
         }
         Row {
             width: parent.width
@@ -103,7 +129,7 @@ FocusScope {
                 wrapText: true
                 text: root.text.confirm
                 variant: "filled"
-                KeyNavigation.tab: cancelButton
+                KeyNavigation.tab: link.visible ? link : cancelButton
                 onActiveFocusChanged: if (activeFocus)
                     root.selectedButton = 0
                 onClicked: root.activate(0)

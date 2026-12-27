@@ -20,7 +20,6 @@ TestCase {
                 fresh: true
             })
         property bool busy: false
-        property bool refreshing: false
         property bool canControlService: true
         property var lifecycle: ({
                 active: false,

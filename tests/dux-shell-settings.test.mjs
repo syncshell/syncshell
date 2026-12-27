@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
+const Paths = vm.createContext({});
+vm.runInContext(readFileSync(new URL("../shared/Paths.js", import.meta.url), "utf8")
+  .replace(".pragma library", ""), Paths);
 const source = readFileSync(new URL(
   "../hosts/dux-shell/controllers/SettingsController.qml", import.meta.url), "utf8");
 const defaults = source.match(/readonly property var defaults:\s*(\(\{[^]*?^\s*\}\))/m);
@@ -12,7 +15,7 @@ function settings(data = {}) {
   const writes = [];
   const context = vm.createContext({
     owner: "omarchy-QOL/syncshell", pluginId: "syncshell", pluginData: data,
-    pluginService: { savePluginData: (...args) => writes.push(args) },
+    Paths, pluginService: { savePluginData: (...args) => writes.push(args) },
   });
   context.root = context;
   context.defaults = vm.runInContext(defaults[1], context);
@@ -53,6 +56,7 @@ test("settings updates write one owned object and reject invalid values", () => 
     ["refreshIntervalSeconds", 1], ["refreshIntervalSeconds", 59],
     ["refreshIntervalSeconds", 3601], ["webUiTheme", "unknown"],
     ["iconStyle", "unknown"], ["desiredServiceState", "start"],
+    ["tuiCommand", ""], ["tuiCommand", "two words"], ["guiCommand", "bin/gui"],
   ]) {
     assert.equal(context.save(key, value), false);
   }

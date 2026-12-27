@@ -35,7 +35,7 @@ QtObject {
     readonly property var folderOptions: Model.folderOptions(service ? service.folders : [], fresh, groups, sort, folder => root.folderStatus(folder))
     readonly property var deviceOptions: Model.deviceOptions(service ? service.remoteDevices() : [], fresh)
     readonly property var shareableDeviceOptions: Model.deviceOptions(service ? service.shareableDevices() : [], fresh)
-    readonly property bool busy: submitting || !!service && (service.busy || service.refreshing)
+    readonly property bool busy: submitting || !!service && service.busy
 
     property string recentlyLinkedFolderId: ""
     property Timer linkedFeedback: Timer {
@@ -54,6 +54,50 @@ QtObject {
     }
     function folderStatus(folder) {
         return Model.folderStatus(folder, fresh, recentlyLinkedFolderId, folderActive(folder), rescanning(folder));
+    }
+
+    // Once the TUI or the GUI runs, the panel stays but leaves it the keyboard.
+    property bool appStarted: false
+    property string appWarning: ""
+    readonly property bool keyboardNeeded: form !== "" || confirmation !== null || !!drift
+    readonly property var apps: service ? service.apps || null : null
+    property Connections appResults: Connections {
+        target: root.apps
+        function onStopped(message) {
+            root.appWarning = message;
+        }
+    }
+    function panelOpened() {
+        appStarted = false;
+        appWarning = "";
+        if (apps)
+            apps.check();
+    }
+    function startApp(name) {
+        if (!apps)
+            return;
+        apps.start(name, function (found) {
+            appStarted = appStarted || found;
+            // What is only missing can be installed right here.
+            var missing = !found && apps.isDefault(name);
+            appWarning = missing ? "" : apps.help(name);
+            if (missing && !confirmation && !form)
+                confirmation = {
+                    action: "app.command",
+                    target: apps.commandWindow(name)
+                };
+        });
+    }
+    function copyAppCommand() {
+        var shown = confirmation.target;
+        apps.copyText(shown.copy);
+        confirmation = null;
+        focusRequested(null);
+        showNotice(shown.notice);
+    }
+    function openAppPage() {
+        if (confirmation && confirmation.action === "app.command")
+            Qt.openUrlExternally(confirmation.target.repository);
     }
 
     signal focusRequested(var target)
@@ -205,7 +249,7 @@ QtObject {
     }
 
     function connectionChanged() {
-        if (submitting || confirmation || form) {
+        if (submitting || form || confirmation && confirmation.action !== "app.command") {
             submitting = false;
             pendingAction = "";
             submittedDraft = null;
@@ -232,7 +276,7 @@ QtObject {
     }
 
     function cancelConfirmation() {
-        if (submitting)
+        if (submitting && confirmation.action !== "app.command")
             return false;
         // Declining to share leaves the refusal the Add form would give.
         if (confirmation && confirmation.action === "folder.share-offer")
@@ -341,6 +385,10 @@ QtObject {
     }
 
     function acceptConfirmation() {
+        if (confirmation && confirmation.action === "app.command") {
+            copyAppCommand();
+            return true;
+        }
         if (busy || !confirmation || !service)
             return false;
         var request = confirmation;

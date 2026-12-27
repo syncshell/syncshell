@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.Common
 import qs.DCommon.Widgets
+import qs.Services
 import qs.Modules.Plugins as Plugins
 import "../controllers"
 import "../../../shared/Paths.js" as Paths
@@ -17,6 +18,12 @@ Plugins.PluginSettings {
     property var host: pluginService ? pluginService.getGlobalVar(pluginId, "host", null) : null
     property bool confirmCleanup: false
     property bool confirmAutostart: false
+    // Omarchy's window with the command, as part of the page.
+    property string appShown: ""
+    readonly property var apps: host && host.service ? host.service.apps : null
+    onAppsChanged: if (apps)
+        apps.check()
+    readonly property var appCommand: apps && appShown !== "" ? apps.commandWindow(appShown) : null
     readonly property bool autostart: !!root.host && !!root.host.service && String(root.host.service.lifecycle.unitFileState || "").indexOf("enabled") === 0
     property SettingsController settings: SettingsController {
         pluginId: root.pluginId
@@ -86,6 +93,76 @@ Plugins.PluginSettings {
                 text: !!root.host && root.host.theme.busy ? "Applying..." : "Apply Web UI selection"
                 enabled: !!root.host && !!root.host.service && root.host.service.online && !root.host.theme.busy
                 onClicked: root.host.theme.schedule()
+            }
+            StyledText {
+                Layout.fillWidth: true
+                text: "What the TUI and GUI buttons start: a command or a full path, or \"default\" for Syncshell's own apps."
+                wrapMode: Text.WordWrap
+                color: Theme.onSurfaceVariant
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                DTextField {
+                    Layout.fillWidth: true
+                    labelText: "TUI"
+                    text: root.settings.values.tuiCommand
+                    onEditingFinished: root.settings.save("tuiCommand", text.trim() || "default")
+                }
+                DTextField {
+                    Layout.fillWidth: true
+                    labelText: "GUI"
+                    text: root.settings.values.guiCommand
+                    onEditingFinished: root.settings.save("guiCommand", text.trim() || "default")
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: !!root.apps
+                Repeater {
+                    model: ["tui", "gui"]
+                    DButton {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        text: root.apps ? (root.apps.defaultFound(modelData) ? "Remove " : "Install ") + root.apps.programs[modelData].title : ""
+                        onClicked: root.appShown = root.appShown === modelData ? "" : modelData
+                    }
+                }
+            }
+            StyledText {
+                Layout.fillWidth: true
+                visible: !!root.appCommand
+                text: root.appCommand ? root.appCommand.title + "\n" + root.appCommand.text + "\n\n" + root.appCommand.copy + "\n\nMore about it:" : ""
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+            }
+            SharedWidgetTextButton {
+                visible: !!root.appCommand
+                text: root.appCommand ? root.appCommand.repository : ""
+                flat: true
+                link: true
+                horizontalPadding: 0
+                onClicked: Qt.openUrlExternally(root.appCommand.repository)
+            }
+            RowLayout {
+                visible: !!root.appCommand
+                DButton {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    variant: "tonal"
+                    text: "Close"
+                    onClicked: root.appShown = ""
+                }
+                DButton {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    text: root.appCommand ? root.appCommand.button : ""
+                    onClicked: {
+                        root.apps.copyText(root.appCommand.copy);
+                        ToastService.showInfo(root.appCommand.notice);
+                        root.appShown = "";
+                    }
+                }
             }
             RowLayout {
                 Layout.fillWidth: true

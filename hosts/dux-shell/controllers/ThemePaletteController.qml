@@ -46,7 +46,7 @@ QtObject {
     }
 
     function apply() {
-        if (!dirty || !service || !service.online || service.busy || service.refreshing || busy)
+        if (!dirty || !service || !service.online || service.busy || busy)
             return;
         var noLongerSelected = paletteOnly && (selection !== "dms" || service.webUi.theme !== "syncshell-dms-themed");
         dirty = false;
@@ -64,7 +64,7 @@ QtObject {
     }
 
     function cleanup() {
-        if (!service || !service.online || service.busy || service.refreshing || busy)
+        if (!service || !service.online || service.busy || busy)
             return false;
         dirty = false;
         pendingKey = "remove";

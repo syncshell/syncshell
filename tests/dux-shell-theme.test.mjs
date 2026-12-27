@@ -14,7 +14,7 @@ function theme() {
     pendingKey: "", pendingSelection: "", error: "", dirty: false, paletteOnly: false,
     initialized: true, debounce: { restart() {} },
     service: {
-      online: true, busy: false, refreshing: false,
+      online: true, busy: false,
       webUi: { theme: "syncshell-dms-themed" },
       applyWebProfile(style, palette) { writes.push({ style, palette }); return true; },
       setWebUiTheme(style) { writes.push({ style }); return true; },

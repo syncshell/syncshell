@@ -351,15 +351,13 @@ test("share descriptions preserve remote acceptance and pause explanations", () 
 
 test("bar icon and tooltip follow Omarchy precedence without inventing success", () => {
   const base = { phase: "ready", online: true, canControlService: false, lifecycle: {}, installation: { available: true },
-    folderProblemCount: 0, syncingFolderCount: 0, refreshing: false, busy: false, currentActivity: {}, summaryText: "Up to date" };
+    folderProblemCount: 0, syncingFolderCount: 0, busy: false, currentActivity: {}, summaryText: "Up to date" };
   const s = over => Object.assign({}, base, over);
   assert.equal(model.statusVariant(null), "notify");
   assert.equal(model.statusVariant(s({ canControlService: true, lifecycle: { active: false }, online: false })), "pause");
   assert.equal(model.statusVariant(s({ online: false, phase: "error" })), "notify");
-  assert.equal(model.statusVariant(s({ refreshing: true })), "sync");
   assert.equal(model.statusVariant(s({})), "default");
   assert.equal(model.barTooltip(s({})), "Syncthing: Up to date");
-  assert.equal(model.barTooltip(s({ refreshing: true })), "Syncthing: Up to date");
   assert.equal(model.barTooltip(s({ syncingFolderCount: 1 })), "Syncthing: Sync in progress...");
   // A folder that waits for the user shows the mark, not the sync arrows.
   assert.equal(model.statusVariant(s({ outOfSyncFolderCount: 1, syncingFolderCount: 1 })), "notify");

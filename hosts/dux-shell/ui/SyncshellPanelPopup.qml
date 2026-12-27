@@ -57,9 +57,17 @@ FocusScope {
         if (claimingKeyboard)
             keyboardClaim.restart();
     }
+    // Beside a started program the panel takes no keys and lets clicks through
+    // to it, until something in it needs them.
+    readonly property bool stepAside: controller.appStarted && !controller.keyboardNeeded
+    onStepAsideChanged: {
+        releasePopoutKeyboard();
+        if (parentPopout)
+            parentPopout.backgroundInteractive = !stepAside;
+    }
     function releasePopoutKeyboard() {
         if (parentPopout)
-            parentPopout.customKeyboardFocus = !sideWindow.visible ? null : !confirming ? WlrKeyboardFocus.None : claimingKeyboard ? WlrKeyboardFocus.Exclusive : null;
+            parentPopout.customKeyboardFocus = stepAside ? WlrKeyboardFocus.None : !sideWindow.visible ? null : !confirming ? WlrKeyboardFocus.None : claimingKeyboard ? WlrKeyboardFocus.Exclusive : null;
     }
     Timer {
         id: keyboardClaim
@@ -130,6 +138,11 @@ FocusScope {
             event.accepted = true;
             return;
         }
+        if (!event.isAutoRepeat && (event.key === Qt.Key_T || event.key === Qt.Key_G) && !controller.confirmation && !controller.form) {
+            controller.startApp(event.key === Qt.Key_T ? "tui" : "gui");
+            event.accepted = true;
+            return;
+        }
         if (event.isAutoRepeat || controller.busy || controller.confirmation || controller.form)
             return;
         var service = controller.service;
@@ -172,9 +185,11 @@ FocusScope {
     Connections {
         target: root.parentPopout
         function onOpened() {
+            root.controller.panelOpened();
             Qt.callLater(root.restoreFocus);
         }
         function onPopoutClosed() {
+            root.controller.appStarted = false;
             root.parentPopout.transientSurfaceTracker.closeAll();
         }
     }

@@ -38,9 +38,13 @@ NixOS support claim is made yet.
 
 The DMS plugin manager owns enable/disable and removal. One daemon owns the
 worker regardless of bar or monitor count. Both mouse buttons open the panel.
-Shortcuts outside text fields are `r` (rescan), `w` (Web UI), `p` (start/stop
-the authorized service), `s` (settings) and `q` (close). Escape closes the
-innermost menu, confirmation or form first.
+Shortcuts outside text fields are `r` (rescan), `w` (Web UI), `t` (TUI), `g`
+(GUI), `p` (start/stop the authorized service), `s` (settings) and `q` (close).
+Escape closes the innermost menu, confirmation or form first.
+
+The TUI and the GUI start with DMS's own terminal and launch prefix. Which
+programs they are is a Syncshell setting; one that is missing shows how to
+install it.
 
 Settings live in DMS plugin settings under the `syncshell` object, with an
 explicit schema and owner. An incompatible schema or another plugin's data

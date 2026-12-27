@@ -74,6 +74,14 @@ ColumnLayout {
         visible: text !== ""
         color: Theme[Model.connectionRole(root.service)]
     }
+    StyledText {
+        Layout.fillWidth: true
+        text: root.controller.appWarning
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        visible: text !== ""
+        color: Theme.warning
+    }
     // Omarchy shows an action notice in green for a while, then fades it out
     // instead of keeping it in the header.
     property string shownNotice: ""
