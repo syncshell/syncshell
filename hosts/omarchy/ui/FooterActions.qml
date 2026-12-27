@@ -16,14 +16,15 @@ Column {
     }
     readonly property var keyboardRows: [[webUiButton, tuiButton, guiButton], [rescanAllButton, refreshStatusButton, settingsButton]]
 
-    // Bright also without its program: the click then says what is missing.
+    // Dim without its program, but still there for a click or Return, which
+    // then say what is missing: the keyboard has no hover text.
     component AppButton: SharedWidgetTextButton {
         id: appButton
         required property string app
         height: Style.spacing.controlHeight
         tooltipText: root.controller.appHelp(app)
         bordered: true
-        foreground: root.controller.foreground
+        foreground: root.controller.appFound(app) ? root.controller.foreground : root.controller.dim
         fontFamily: root.controller.fontFamily
         fontSize: Style.font.body
         horizontalPadding: Style.space(6)

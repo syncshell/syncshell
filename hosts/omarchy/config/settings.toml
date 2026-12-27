@@ -21,3 +21,9 @@ folder_sort = "name"
 # Folder groups the selector shows: ["all"], or a list of one or more of
 # "ready", "active", "errors", "paused", "unknown"; [] shows none
 folder_filters = ["all"]
+
+[apps]
+# The programs behind the TUI and GUI buttons
+# "default": Syncshell's own; or the command or full path of another program
+tui_command = "default"
+gui_command = "default"

@@ -1,5 +1,5 @@
 .pragma library
-// Host-only: models the four preferences kept in Omarchy's own settings file.
+// Host-only: models the preferences kept in Omarchy's own settings file.
 
 var DefaultIconStyle = "themed";
 var DefaultWebUiTheme = "omarchy";
@@ -12,6 +12,13 @@ var FolderSorts = ["name", "active-first", "errors-first"];
 var FolderGroups = ["ready", "active", "errors", "paused", "unknown"];
 var DefaultFolderSort = "name";
 var DefaultFolderFilters = FolderGroups.slice();
+var DefaultAppCommand = "default";
+var Sections = {
+    style: ["icon_style", "web_ui_theme"],
+    service: ["service_state", "probe_interval_seconds"],
+    view: ["folder_sort", "folder_filters"],
+    apps: ["tui_command", "gui_command"]
+};
 
 function stripComment(line) {
     var quote = "";
@@ -81,9 +88,7 @@ function parse(raw, allowOlder) {
             version: version === null ? 0 : version
         };
     }
-    var styleSectionSeen = false;
-    var serviceSectionSeen = false;
-    var viewSectionSeen = false;
+    var sectionsSeen = ({});
     var rootStyleSetting = false;
 
     for (let i = 0; i < lines.length; i++) {
@@ -93,18 +98,13 @@ function parse(raw, allowOlder) {
         let header = line.match(/^\[([A-Za-z_][A-Za-z0-9_-]*)\]$/);
         if (header) {
             section = header[1];
-            if (section !== "style" && section !== "service" && section !== "view") {
+            if (!Sections.hasOwnProperty(section)) {
                 return invalid("Unknown settings section " + section + " on line " + (i + 1));
             }
-            if ((section === "style" && styleSectionSeen) || (section === "service" && serviceSectionSeen) || (section === "view" && viewSectionSeen)) {
+            if (sectionsSeen[section]) {
                 return invalid("Duplicate settings section " + section + " on line " + (i + 1));
             }
-            if (section === "style")
-                styleSectionSeen = true;
-            else if (section === "service")
-                serviceSectionSeen = true;
-            else
-                viewSectionSeen = true;
+            sectionsSeen[section] = true;
             continue;
         }
         let assignment = line.match(/^([A-Za-z_][A-Za-z0-9_-]*)\s*=\s*(.+)$/);
@@ -122,13 +122,11 @@ function parse(raw, allowOlder) {
             }
             continue;
         }
-        let styleSetting = key === "icon_style" || key === "web_ui_theme";
-        let serviceSetting = key === "service_state" || key === "probe_interval_seconds";
-        let viewSetting = key === "folder_sort" || key === "folder_filters";
-        if ((section === "service" && !serviceSetting) || (section === "view" && !viewSetting) || (section !== "service" && section !== "view" && !styleSetting)) {
+        // Files without a version have the style settings outside a section.
+        if (Sections[section || "style"].indexOf(key) < 0) {
             return invalid("Unknown setting " + (section ? section + "." : "") + key + " on line " + (i + 1));
         }
-        if (!section && styleSetting)
+        if (!section)
             rootStyleSetting = true;
         if (values[key] !== undefined) {
             return invalid("Duplicate setting " + key + " on line " + (i + 1));
@@ -160,10 +158,10 @@ function parse(raw, allowOlder) {
     if (sourceVersion !== SupportedVersion && !(allowOlder && (sourceVersion === 0 || sourceVersion === 1))) {
         return invalid("Unsupported settings version " + sourceVersion + "; expected " + SupportedVersion);
     }
-    if (version !== null || styleSectionSeen) {
+    if (version !== null || sectionsSeen.style) {
         if (version === null)
             return invalid("Missing setting version");
-        if (!styleSectionSeen)
+        if (!sectionsSeen.style)
             return invalid("Missing settings section style");
         if (rootStyleSetting) {
             return invalid("Style settings must be inside [style]");
@@ -199,6 +197,14 @@ function parse(raw, allowOlder) {
     }
     if (values.folder_filters === undefined)
         values.folder_filters = DefaultFolderFilters.slice();
+    // [apps] is optional as well.
+    for (let i = 0; i < Sections.apps.length; i++) {
+        let key = Sections.apps[i];
+        if (values[key] === undefined)
+            values[key] = DefaultAppCommand;
+        if (!/^(~?\/.*[^\/]|[^\/\s]+)$/.test(values[key]))
+            return invalid(key + " must be default, a command, or a full path");
+    }
 
     return {
         error: "",
@@ -208,7 +214,11 @@ function parse(raw, allowOlder) {
         serviceState: values.service_state,
         probeIntervalSeconds: values.probe_interval_seconds,
         folderSort: values.folder_sort,
-        folderFilters: values.folder_filters
+        folderFilters: values.folder_filters,
+        appCommands: {
+            tui: values.tui_command,
+            gui: values.gui_command
+        }
     };
 }
 
@@ -246,7 +256,7 @@ function migrate(raw) {
 
     raw.split(/\r?\n/).forEach(function (line) {
         var code = stripComment(line).trim();
-        if (code === "[style]" || code === "[service]" || code === "[view]") {
+        if (/^\[(style|service|view|apps)\]$/.test(code)) {
             if (inService)
                 addServiceDefaults();
             inService = code === "[service]";
@@ -417,6 +427,10 @@ function defaults() {
         serviceState: DefaultServiceState,
         probeIntervalSeconds: DefaultProbeIntervalSeconds,
         folderSort: DefaultFolderSort,
-        folderFilters: DefaultFolderFilters.slice()
+        folderFilters: DefaultFolderFilters.slice(),
+        appCommands: {
+            tui: DefaultAppCommand,
+            gui: DefaultAppCommand
+        }
     };
 }

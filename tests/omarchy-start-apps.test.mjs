@@ -1,7 +1,6 @@
 // "TUI (beta)" and "GUI (beta)" in Omarchy's footer start Syncshell's own
 // programs, and the panel stays open beside them.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -14,13 +13,14 @@ const popup = read("ui/SyncshellPanelPopup.qml"), footer = read("ui/FooterAction
 const lift = (source, name) => source.match(new RegExp(`\n    function ${name}\\([^]*?\n    }\n`))[0];
 const programs = vm.runInNewContext(apps.match(/programs: (\({[^]*?\n        }\))/)[1].replace(/^\s*\/\/.*$/gm, ""));
 
-function start(missing) {
-  const launched = [], context = vm.createContext({ programs, missingCommands: missing, launched, appStarted: false, appWarning: "old", checks: 0,
-    Quickshell: { execDetached: args => launched.push(args.join(" ")) } });
-  const rename = source => source.replace(/^    function (start|installed)\(/gm, "    function $1(");
-  vm.runInContext(["installed", "start"].map(name => rename(lift(apps, name))).join("")
-    + "started = () => { appStarted = true }; apps = { start, installed, programs, check() { checks++ } };"
-    + lift(panel, "startApp") + lift(panel, "appHelp"), context);
+// The controller with its last look answered at once.
+function start(missing, commands = { tui: "default", gui: "default" }) {
+  const launched = [], context = vm.createContext({ programs, commands, homePath: "/home/me", missing: [], launched, appStarted: false, appWarning: "old",
+    _again: false, _announce: false, _afterLook: [], flagged: [], Qt: {}, Quickshell: { execDetached: args => launched.push(args.join(" ")) } });
+  const names = ["isDefault", "target", "found", "defaultFound", "help", "start", "looked"];
+  vm.runInContext(names.map(name => lift(apps, name)).join("")
+    + `pathMissing = name => flagged.push(name); check = () => looked(${JSON.stringify(missing.join("\n"))});`
+    + `apps = { ${names.join(", ")}, programs };` + lift(panel, "startApp") + lift(panel, "appHelp") + lift(panel, "appFound"), context);
   return context;
 }
 
@@ -32,11 +32,21 @@ test("each button starts its program detached and through omarchy's launcher", (
   assert.deepEqual([context.appStarted, context.appWarning, context.appHelp("gui")], [true, "", ""]);
 });
 
+test("the settings file can name another program", () => {
+  const context = start(["/opt/gone"], { tui: "~/bin/my tui", gui: "/opt/gone" });
+  context.startApp("tui");
+  assert.deepEqual(context.launched, ["omarchy-launch-tui /home/me/bin/my tui"]);
+  context.startApp("gui");
+  assert.equal(context.launched.length, 1);
+  assert.equal(context.appWarning, "Couldn't find /opt/gone. Is there a typo in the settings file?");
+  assert.deepEqual([context.appFound("tui"), context.appFound("gui")], [true, false]);
+});
+
 test("a program that is not there is named instead of failing silently", () => {
   const context = start(["syncshell-gui"]);
   context.startApp("gui");
-  assert.deepEqual([context.launched.length, context.appStarted, context.appWarning, context.checks],
-    [0, false, "syncshell-gui is not installed.", 1]);
+  assert.deepEqual([context.launched.length, context.appStarted, context.appWarning],
+    [0, false, "syncshell-gui is not installed. Install it in the settings (gear icon)."]);
   assert.equal(context.appHelp("tui"), "");
   context.startApp("tui");
   assert.deepEqual([context.launched.length, context.appWarning], [1, ""]);
@@ -44,10 +54,8 @@ test("a program that is not there is named instead of failing silently", () => {
   assert.match(read("ui/Header.qml"), /text: root\.controller\.appWarning\s+textFormat: Text\.PlainText\s+color: root\.warning/);
 });
 
-test("the look for the programs names the missing ones", () => {
-  const script = apps.match(/"sh", "-c", '([^']+)'/)[1];
-  assert.equal(execFileSync("sh", ["-c", script, "sh", "sh", "no-such-program", "cat"], { encoding: "utf8" }), "no-such-program\n");
-  assert.match(panel, /if \(opened\) {\s+appWarning = "";\s+apps\.check\(\);/);
+test("the panel looks for the programs again whenever it opens", () => {
+  assert.match(panel, /if \(opened\) {\s+appWarning = "";\s+if \(apps\)\s+apps\.check\(\);/);
 });
 
 test("the commands stand in one place", () => {
@@ -55,12 +63,13 @@ test("the commands stand in one place", () => {
     assert.doesNotMatch(read(file), /syncshell-(tui|gui)/, file);
 });
 
-test("both buttons are bright and reached by keys beside Web UI", () => {
+test("both buttons are reached by keys beside Web UI, dim but not dead without their program", () => {
   assert.match(footer, /keyboardRows: \[\[webUiButton, tuiButton, guiButton\],/);
   for (const [app, label] of [["tui", "TUI (beta)"], ["gui", "GUI (beta)"]])
     assert.ok(footer.replace(/\s+/g, " ").includes(`AppButton { id: ${app}Button app: "${app}" text: "${label}" }`), label);
   const button = footer.match(/component AppButton: [^]*?\n    }\n/)[0];
   assert.match(button, /tooltipText: root\.controller\.appHelp\(app\)/);
+  assert.match(button, /foreground: root\.controller\.appFound\(app\) \? root\.controller\.foreground : root\.controller\.dim/);
   assert.doesNotMatch(button, /canActivate|enabled:|closeRequested/);
 });
 
@@ -83,4 +92,31 @@ test("the panel steps aside until something in it needs the keyboard, and stops 
   // Omarchy 4.5 has no such switch; the panel must still load there.
   assert.match(popup, /if \("yielding" in root\)\s+root\["yielding"\] = stepAside/);
   assert.match(panel, /} else {\s+appStarted = false;\s+persistFolderView\(\);/);
+});
+
+test("the settings menu offers to install what is missing and to remove what is there", () => {
+  const rows = missing => {
+    const apps = { programs, defaultFound: name => !missing.includes(programs[name].command) };
+    return vm.runInNewContext(`(() => ${panel.match(/settingsRows: ({[^]*?\n    })/)[1]})()`, { apps });
+  };
+  assert.deepEqual(Array.from(rows(["syncshell-gui"]), row => row.title), ["Open settings file", "Cleanly remove Syncthing plugin",
+    "Remove TUI (beta)", "Install GUI (beta)", "Back [q/Esc]"]);
+  // A line above the two and one below.
+  assert.deepEqual(Array.from(rows([]), row => !!row.separatorBefore), [false, false, true, false, true]);
+  for (const name of ["tui", "gui"])
+    assert.ok(programs[name].install && programs[name].remove && programs[name].repository.startsWith("https://github.com/syncshell/"), name);
+});
+
+test("the settings file names the programs, and older files need not", () => {
+  const model = vm.createContext({});
+  vm.runInContext(read("models/SettingsModel.js").replace(".pragma library", ""), model);
+  const template = read("config/settings.toml"), older = template.replace(/\n\[apps\][^]*/, "\n");
+  const commands = raw => { const parsed = model.parse(raw); return parsed.error || { ...parsed.appCommands }; };
+  assert.deepEqual(commands(template), { tui: "default", gui: "default" });
+  assert.notEqual(older, template);
+  assert.deepEqual(commands(older), { tui: "default", gui: "default" });
+  assert.deepEqual(commands(older + '[apps]\ngui_command = "~/my apps/gui"\n'), { tui: "default", gui: "~/my apps/gui" });
+  for (const wrong of ["", "bin/tui", "/opt/", "two words"])
+    assert.equal(commands(`${older}[apps]\ntui_command = "${wrong}"\n`), "tui_command must be default, a command, or a full path", wrong);
+  assert.match(commands(older + '[apps]\nother = "x"\n'), /^Unknown setting apps\.other/);
 });

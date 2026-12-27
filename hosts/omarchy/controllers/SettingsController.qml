@@ -26,6 +26,7 @@ QtObject {
     property int probeIntervalSeconds: SettingsModel.DefaultProbeIntervalSeconds
     property string folderSort: SettingsModel.DefaultFolderSort
     property var folderFilters: SettingsModel.DefaultFolderFilters.slice()
+    property var appCommands: SettingsModel.defaults().appCommands
     // Latest requested value per kind; writes run one at a time from the
     // newest file text.
     property var _pendingWrites: ({})
@@ -116,6 +117,7 @@ QtObject {
         probeIntervalSeconds = parsed.probeIntervalSeconds;
         folderSort = parsed.folderSort;
         folderFilters = parsed.folderFilters;
+        appCommands = parsed.appCommands;
         _settingsValid = true;
         error = "";
         scheduleReconcile();
@@ -148,6 +150,7 @@ QtObject {
         probeIntervalSeconds = values.probeIntervalSeconds;
         folderSort = values.folderSort;
         folderFilters = values.folderFilters;
+        appCommands = values.appCommands;
         error = "";
         scheduleReconcile();
         flushWrites();

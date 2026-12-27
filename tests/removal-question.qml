@@ -25,6 +25,10 @@ ShellRoot {
 
         SettingsMenu {
             id: menu
+            rows: ["Open settings file", "Cleanly remove Syncthing plugin", "Back [q/Esc]"].map(title => ({
+                        title: title,
+                        description: "description"
+                    }))
             width: parent.width
             onActivated: function (index) {
                 root.asked = index === 1;

@@ -59,6 +59,10 @@ ShellRoot {
 
         SettingsMenu {
             id: menu
+            rows: ["Open settings file", "Cleanly remove Syncthing plugin", "Back [q/Esc]"].map(title => ({
+                        title: title,
+                        description: "description"
+                    }))
             visible: root.shown === 3
             width: parent.width
             selectedIndex: root.menuIndex

@@ -670,6 +670,13 @@ QtObject {
         }
     }
 
+    property AppController apps: AppController {
+        commands: root.settings.appCommands
+        onPathMissing: function (name) {
+            root.notify(help(name));
+        }
+    }
+
     property PackageController packageController: PackageController {
         helperPath: root.pluginRoot + "/hosts/omarchy/scripts/syncthing-install.sh"
         probeIntervalSeconds: root.probeIntervalSeconds

@@ -2,48 +2,124 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Syncshell's own programs beside the panel. Which command each one is and how
-// it starts stands only here, as they may still move into the plugin.
+// Syncshell's own programs beside the panel. Which command each one is, how it
+// starts and where it comes from stands only here.
 QtObject {
     id: root
 
+    readonly property string homePath: Quickshell.env("HOME")
     readonly property var programs: ({
             // Omarchy's launchers put both into a unit of their own, so they
             // outlive a restart of the shell.
             tui: {
+                title: "TUI (beta)",
                 command: "syncshell-tui",
-                launch: ["omarchy-launch-tui", "syncshell-tui"]
+                launch: ["omarchy-launch-tui"],
+                repository: "https://github.com/syncshell/syncshell-tui",
+                install: "mise use -g github:syncshell/syncshell-tui",
+                remove: "mise unuse -g github:syncshell/syncshell-tui"
             },
             gui: {
+                title: "GUI (beta)",
                 command: "syncshell-gui",
-                launch: ["uwsm-app", "--", "syncshell-gui"]
+                launch: ["uwsm-app", "--"],
+                repository: "https://github.com/syncshell/syncshell-gui",
+                install: "mise use -g github:syncshell/syncshell-gui",
+                remove: "mise unuse -g github:syncshell/syncshell-gui"
             }
         })
-    // Commands that the last look did not find; empty until it is done.
-    property var missingCommands: []
+    // From the settings file: "default", a command or a path.
+    property var commands: ({
+            tui: "default",
+            gui: "default"
+        })
+    // Programs that the last look did not find; empty until it is done.
+    property var missing: []
+    readonly property string lookupScript: 'for name do case $name in */*) [ -f "$name" ] && [ -x "$name" ];; *) command -v -- "$name" >/dev/null;; esac || printf "%s\\n" "$name"; done'
+    property string _checked: ""
+    property bool _again: false
+    property bool _announce: false
+    property var _afterLook: []
 
-    signal started
+    // A path from the settings file leads nowhere.
+    signal pathMissing(string name)
 
-    function installed(name) {
-        return missingCommands.indexOf(programs[name].command) < 0;
+    function isDefault(name) {
+        return commands[name] === "default";
+    }
+
+    function target(name) {
+        return isDefault(name) ? programs[name].command : String(commands[name]).replace(/^~(?=\/)/, homePath);
+    }
+
+    function found(name) {
+        return missing.indexOf(target(name)) < 0;
+    }
+
+    // Syncshell's own program, also while the settings name another one.
+    function defaultFound(name) {
+        return missing.indexOf(programs[name].command) < 0;
+    }
+
+    function help(name) {
+        if (found(name))
+            return "";
+        if (isDefault(name))
+            return programs[name].command + " is not installed. Install it in the settings (gear icon).";
+        return "Couldn't find " + commands[name] + ". Is there a typo in the settings file?";
     }
 
     function check() {
+        if (lookup.running) {
+            _again = true;
+            return;
+        }
+        var names = Object.keys(programs);
+        // Set here: a binding would still hold the commands before this change.
+        lookup.command = ["sh", "-c", lookupScript, "sh"].concat(names.map(name => programs[name].command), names.map(target));
         lookup.running = true;
     }
 
-    function start(name) {
-        if (!installed(name))
-            return false;
-        Quickshell.execDetached(programs[name].launch);
-        started();
-        return true;
+    // Looks again first: the program may have come or gone since.
+    function start(name, done) {
+        _afterLook = _afterLook.concat([function () {
+                var there = found(name);
+                if (there)
+                    Quickshell.execDetached(programs[name].launch.concat([target(name)]));
+                done(there);
+            }]);
+        check();
+    }
+
+    function looked(text) {
+        missing = text.split("\n").filter(line => line !== "");
+        if (_again) {
+            _again = false;
+            Qt.callLater(check);
+            return;
+        }
+        var waiting = _afterLook;
+        _afterLook = [];
+        waiting.forEach(next => next());
+        if (_announce)
+            Object.keys(programs).filter(name => !isDefault(name) && !found(name)).forEach(name => pathMissing(name));
+        _announce = false;
+    }
+
+    // Every save hands over the commands again; only new ones are news.
+    onCommandsChanged: {
+        var now = JSON.stringify(commands);
+        if (now === _checked)
+            return;
+        _announce = _checked !== "";
+        _checked = now;
+        check();
     }
 
     property Process lookup: Process {
-        command: ["sh", "-c", 'for name do command -v -- "$name" >/dev/null || echo "$name"; done', "sh"].concat(Object.keys(root.programs).map(name => root.programs[name].command))
         stdout: StdioCollector {
-            onStreamFinished: root.missingCommands = text.split("\n").filter(name => name !== "")
+            waitForEnd: true
+            onStreamFinished: root.looked(text)
         }
     }
 }

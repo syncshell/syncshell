@@ -88,13 +88,49 @@ QtObject {
     // the keyboard and the clicks beside it to the program, until it closes.
     property bool appStarted: false
     property string appWarning: ""
-    property AppController apps: AppController {
-        onStarted: root.appStarted = true
-    }
+    readonly property var apps: syncthing ? syncthing.apps : null
+    // The app whose command is on show, to install or to remove it.
+    property string appCommandName: ""
+    readonly property bool appCommandOpen: appCommandName !== ""
+    readonly property bool appCommandRemoves: appCommandOpen && apps.defaultFound(appCommandName)
+    readonly property string appCommand: !appCommandOpen ? "" : appCommandRemoves ? apps.programs[appCommandName].remove : apps.programs[appCommandName].install
     property bool moreOpen: false
     property bool settingsMenuOpen: false
     property bool removalConfirmOpen: false
     property int settingsSelectedIndex: 0
+    readonly property var settingsRows: {
+        var rows = [
+            {
+                id: "file",
+                title: "Open settings file",
+                description: "Edit icon and Web UI preferences"
+            },
+            {
+                id: "removal",
+                title: "Cleanly remove Syncthing plugin",
+                description: "Optionally delete plugin settings",
+                dangerous: true
+            }
+        ];
+        ["tui", "gui"].forEach(function (name, index) {
+            if (!apps)
+                return;
+            var installed = apps.defaultFound(name);
+            rows.push({
+                id: name,
+                title: (installed ? "Remove " : "Install ") + apps.programs[name].title,
+                description: "Show the command to copy",
+                separatorBefore: index === 0
+            });
+        });
+        rows.push({
+            id: "back",
+            title: "Back [q/Esc]",
+            description: "Return to Syncthing",
+            separatorBefore: true
+        });
+        return rows;
+    }
     property bool addOpen: false
     // The add form's draft; the popup keeps it equal to the form's fields.
     property string addPathText: ""
@@ -570,6 +606,7 @@ QtObject {
         moreOpen = false;
         settingsMenuOpen = false;
         removalConfirmOpen = false;
+        appCommandName = "";
         addOpen = false;
         addIdEdited = false;
         addLabelFromOffer = false;
@@ -771,14 +808,31 @@ QtObject {
     }
 
     function startApp(name) {
-        appWarning = apps.start(name) ? "" : appHelp(name);
-        // It may have been installed since the panel opened.
-        if (appWarning)
-            apps.check();
+        if (!apps)
+            return;
+        apps.start(name, function (found) {
+            appStarted = appStarted || found;
+            appWarning = appHelp(name);
+        });
+    }
+
+    function appFound(name) {
+        return !apps || apps.found(name);
     }
 
     function appHelp(name) {
-        return apps.installed(name) ? "" : apps.programs[name].command + " is not installed.";
+        return apps ? apps.help(name) : "";
+    }
+
+    function copyAppCommand() {
+        Quickshell.execDetached(["wl-copy", "--", appCommand]);
+        // The notice is part of the main view.
+        closeSettingsMenu();
+        showNotice("Command copied. Run it in a terminal.");
+    }
+
+    function closeAppCommand() {
+        appCommandName = "";
     }
 
     function openWebUi() {
@@ -813,6 +867,7 @@ QtObject {
 
     function closeSettingsMenu() {
         removalConfirmOpen = false;
+        appCommandName = "";
         settingsMenuOpen = false;
         focusPanelRequested();
     }
@@ -825,18 +880,21 @@ QtObject {
     }
 
     function moveSettingsSelection(offset) {
-        settingsSelectedIndex = (settingsSelectedIndex + (offset > 0 ? 1 : 2)) % 3;
+        settingsSelectedIndex = (settingsSelectedIndex + (offset > 0 ? 1 : settingsRows.length - 1)) % settingsRows.length;
     }
 
     function activateSettingsSelection() {
-        if (settingsSelectedIndex === 0) {
+        var row = settingsRows[settingsSelectedIndex].id;
+        if (row === "file") {
             settingsMenuOpen = false;
             if (syncthing)
                 syncthing.openSettings();
-        } else if (settingsSelectedIndex === 1) {
+        } else if (row === "removal") {
             removalConfirmOpen = true;
-        } else
+        } else if (row === "back") {
             closeSettingsMenu();
+        } else
+            appCommandName = row;
     }
 
     function requestSelfRemoval(deletePluginSettings) {
@@ -892,7 +950,8 @@ QtObject {
     onOpenedChanged: {
         if (opened) {
             appWarning = "";
-            apps.check();
+            if (apps)
+                apps.check();
             if (syncthing) {
                 syncthing.recheckSettings();
                 syncthing.refresh();

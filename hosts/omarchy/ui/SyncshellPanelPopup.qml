@@ -241,6 +241,8 @@ KeyboardPanel {
                 root.owner.close();
             } else if (root.controller.removalConfirmOpen) {
                 root.controller.removalConfirmOpen = false;
+            } else if (root.controller.appCommandOpen) {
+                root.controller.closeAppCommand();
             } else if (root.controller.settingsMenuOpen) {
                 root.controller.closeSettingsMenu();
             } else if (root.controller.folderConfirmOpen) {
@@ -259,6 +261,8 @@ KeyboardPanel {
                 serviceStateDialog.moveChoice(direction);
             } else if (root.controller.removalConfirmOpen) {
                 removalDialog.selectedChoice = (removalDialog.selectedChoice + (direction > 0 ? 1 : 2)) % 3;
+            } else if (root.controller.appCommandOpen) {
+                appCommandDialog.selectedIndex = appCommandDialog.selectedIndex === 0 ? 1 : 0;
             } else if (root.controller.settingsMenuOpen) {
                 root.controller.moveSettingsSelection(direction);
             } else if (root.controller.folderConfirmOpen) {
@@ -275,6 +279,8 @@ KeyboardPanel {
                 serviceStateDialog.selectedChoice = serviceStateDialog.selectedChoice === 0 ? 1 : 0;
             } else if (root.controller.removalConfirmOpen && dy !== 0) {
                 removalDialog.selectedChoice = (removalDialog.selectedChoice + (dy > 0 ? 1 : 2)) % 3;
+            } else if (root.controller.appCommandOpen && (dx !== 0 || dy !== 0)) {
+                appCommandDialog.selectedIndex = appCommandDialog.selectedIndex === 0 ? 1 : 0;
             } else if (root.controller.settingsMenuOpen && dy !== 0) {
                 root.controller.moveSettingsSelection(dy);
             } else if (root.controller.folderConfirmOpen && (dx !== 0 || dy !== 0)) {
@@ -292,6 +298,11 @@ KeyboardPanel {
                 serviceStateDialog.choose();
             } else if (root.controller.removalConfirmOpen) {
                 removalDialog.choose();
+            } else if (root.controller.appCommandOpen) {
+                if (appCommandDialog.confirming)
+                    root.controller.copyAppCommand();
+                else
+                    root.controller.closeAppCommand();
             } else if (root.controller.settingsMenuOpen) {
                 root.controller.activateSettingsSelection();
             } else if (root.controller.folderConfirmOpen) {
@@ -322,6 +333,11 @@ KeyboardPanel {
             if (root.controller.removalConfirmOpen) {
                 if (key === "q")
                     root.controller.removalConfirmOpen = false;
+                return;
+            }
+            if (root.controller.appCommandOpen) {
+                if (key === "q")
+                    root.controller.closeAppCommand();
                 return;
             }
             if (root.controller.settingsMenuOpen) {
@@ -518,6 +534,7 @@ KeyboardPanel {
             SettingsMenu {
                 visible: root.controller.settingsMenuOpen
                 width: parent.width
+                rows: root.controller.settingsRows
                 selectedIndex: root.controller.settingsSelectedIndex
                 fontFamily: root.controller.fontFamily
                 onHighlightRequested: function (index) {
@@ -645,6 +662,28 @@ KeyboardPanel {
         fontFamily: root.controller.fontFamily
         onCanceled: root.controller.cancelDeviceAction()
         onConfirmed: root.controller.confirmDeviceAction()
+    }
+
+    SharedDialogConfirm {
+        id: appCommandDialog
+        parent: keyCatcher
+        anchors.fill: parent
+        opened: root.controller.appCommandOpen
+        z: 11
+        message: {
+            if (!root.controller.appCommandOpen)
+                return "";
+            var app = root.controller.apps.programs[root.controller.appCommandName];
+            return (root.controller.appCommandRemoves ? "Remove " : "Install ") + app.title + "\n\nRun this in a terminal:\n\n" + root.controller.appCommand + "\n\nMore about it:\n" + app.repository;
+        }
+        cancelText: "Close"
+        confirmText: "Copy command"
+        background: Commons.Color.popups.background
+        foreground: Commons.Color.popups.text
+        selectedText: root.controller.foreground
+        fontFamily: root.controller.fontFamily
+        onCanceled: root.controller.closeAppCommand()
+        onConfirmed: root.controller.copyAppCommand()
     }
 
     SettingsSelfRemovalDialog {
