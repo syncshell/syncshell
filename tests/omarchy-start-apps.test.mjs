@@ -127,7 +127,7 @@ test("the settings file names the programs, and older files need not", () => {
 test("an installed app is removed the way it came", () => {
   const context = start([]);
   const removal = place => { context.files = { "syncshell-tui": place }; return context.removal("tui"); };
-  assert.equal(removal("/home/me/.local/share/mise/shims/syncshell-tui"), "mise unuse -g github:syncshell/syncshell-tui");
+  assert.equal(removal("/home/me/.local/share/mise/shims/syncshell-tui"), "mise unuse -y -g github:syncshell/syncshell-tui");
   assert.equal(removal("/usr/bin/syncshell-tui"), "omarchy pkg drop $(pacman -Qoq /usr/bin/syncshell-tui)");
   assert.equal(removal("/home/me/.local/bin/syncshell-tui"), "", "somebody's own file");
   const shown = (missing, files) => vm.runInNewContext(`(() => ${panel.match(/appCommand: ({[^]*?\n    })/)[1]})()`,

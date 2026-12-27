@@ -17,7 +17,7 @@ QtObject {
                 launch: ["omarchy-launch-tui"],
                 repository: "https://github.com/syncshell/syncshell-tui",
                 install: "mise use -g github:syncshell/syncshell-tui",
-                remove: "mise unuse -g github:syncshell/syncshell-tui"
+                remove: "mise unuse -y -g github:syncshell/syncshell-tui"
             },
             gui: {
                 title: "GUI (beta)",
@@ -26,7 +26,7 @@ QtObject {
                 repository: "https://github.com/syncshell/syncshell-gui",
                 // Omarchy does not bring the web view along.
                 install: "omarchy pkg add webkitgtk-6.0 && mise use -g github:syncshell/syncshell-gui",
-                remove: "mise unuse -g github:syncshell/syncshell-gui"
+                remove: "mise unuse -y -g github:syncshell/syncshell-gui"
             }
         })
     // From the settings file: "default", a command or a path.
@@ -39,7 +39,8 @@ QtObject {
     // The files of the found ones.
     property var files: ({})
     // One line per program: its name, then its file if it is there.
-    readonly property string lookupScript: 'for name do case $name in */*) file=$name; [ -f "$file" ] && [ -x "$file" ] || file=;; *) file=$(command -v -- "$name");; esac; printf "%s\\t%s\\n" "$name" "$file"; done'
+    // mise keeps the link of a program that was still running when removed.
+    readonly property string lookupScript: 'for name do case $name in */*) file=$name; [ -f "$file" ] && [ -x "$file" ] || file=;; *) file=$(command -v -- "$name");; esac; case $file in */mise/shims/*) "$(readlink -f -- "$file")" which "${file##*/}" >/dev/null 2>&1 || file=;; esac; printf "%s\\t%s\\n" "$name" "$file"; done'
     property string _checked: ""
     property bool _again: false
     property bool _announce: false

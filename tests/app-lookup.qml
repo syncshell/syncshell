@@ -38,10 +38,12 @@ ShellRoot {
     }
 
     Timer {
-        interval: 200
+        interval: 50
         running: true
         repeat: true
         onTriggered: {
+            if (apps.lookup.running)
+                return;
             switch (root.step++) {
             case 0:
                 root.use("default", "default");
@@ -70,6 +72,10 @@ ShellRoot {
                 break;
             case 5:
                 root.check(root.found(), [false, true, true], "two looks at once");
+                root.use("~/mise/shims/active", "~/mise/shims/removed");
+                break;
+            case 6:
+                root.check(root.found(), [true, false, true], "what mise removed is gone, though its link is there");
                 console.log("app lookup tests passed");
                 Qt.quit();
             }
