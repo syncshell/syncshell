@@ -168,6 +168,13 @@ Item {
         return true;
     }
 
+    // The list can open right under a resting pointer; only a moving one
+    // selects. Seen from the list, scrolling it by keyboard is no movement.
+    PointerMoveGate {
+        id: pointerGate
+        referenceItem: optionList
+    }
+
     implicitWidth: Style.spacing.dropdownWidth
     implicitHeight: showLabel && label !== "" ? rowHeight + Style.spacing.huge : rowHeight
 
@@ -358,6 +365,7 @@ Item {
                 }
 
                 onOpened: {
+                    pointerGate.reset();
                     searchField.text = "";
                     var selectedIndex = optionList.indexOfValue(root.value);
                     optionList.currentIndex = selectedIndex >= 0 ? selectedIndex : (optionList.count > 0 ? 0 : -1);
@@ -539,7 +547,10 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onPositionChanged: optionList.currentIndex = option.index
+                                onPositionChanged: function (mouse) {
+                                    if (pointerGate.moved(this, mouse))
+                                        optionList.currentIndex = option.index;
+                                }
                                 onClicked: {
                                     optionList.currentIndex = option.index;
                                     optionList.selectCurrent();
