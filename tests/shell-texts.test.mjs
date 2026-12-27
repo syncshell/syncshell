@@ -136,35 +136,23 @@ test("a service that was stopped on purpose is quiet everywhere", () => {
 });
 
 // Native Omarchy buttons ignore clicks without looking off; the shared one greys.
-const footer = { "Web UI": {
-    omarchy: /SharedWidgetTextButton {\s+id: webUiButton\s+keyText: "\[w\]"[^]*?canActivate: (.+)/,
-    "dux-shell": /text: "Web UI"[^]*?enabled: (.+)/,
-    caelestia: /caption: "Web UI"[^]*?disabled: (.+)/,
-    "illogical-impulse": /text: "Web UI"[^]*?enabled: (.+)/,
-  // Omarchy has none: its panel follows Syncthing live anyway.
-  }, "Refresh Sync.status": {
-    "dux-shell": /text: "Refresh Sync\.status"[^]*?enabled: (.+)/,
-    caelestia: /caption: "Refresh Sync\.status"[^]*?disabled: (.+)/,
-    "illogical-impulse": /text: "Refresh Sync\.status"[^]*?enabled: (.+)/,
-  } };
-
-for (const [button, usable] of Object.entries(footer)) test(`"${button}" is off in every shell until Syncthing is connected`, () => {
-  for (const [host, pattern] of Object.entries(usable)) {
+test('"[w]ebUI" is off in every shell until Syncthing is connected', () => {
+  for (const [host, pattern] of Object.entries({
+    omarchy: /keyText: "\[w\]"[^]*?canActivate: (.+)/,
+    "dux-shell": /keyText: "\[w\]"[^]*?enabled: (.+)/,
+    caelestia: /keyText: "\[w\]"[^]*?disabled: (.+)/,
+    "illogical-impulse": /keyText: "\[w\]"[^]*?enabled: (.+)/,
+  })) {
     const expression = one(read(`hosts/${host}/ui/FooterActions.qml`), pattern);
     const on = online => {
-      const service = { online, busy: false, canRefresh: true };
-      const value = !!run(expression, { root: { service, refreshFeedbackTimer: { running: false },
-        controller: { service, syncthing: service, busy: false, blocked: false } } });
+      const service = { online, busy: false };
+      const value = !!run(expression, { root: { service, controller: { service, syncthing: service, busy: false, blocked: false } } });
       return host === "caelestia" ? !value : value;
     };
     assert.deepEqual([on(false), on(true)], [false, true], host);
   }
-  if (button === "Web UI")
-    assert.match(read("hosts/noctalia/ui/FooterActions.luau"),
-      /"webui\.open", "Web UI"\)[^\n]*\n\s+\(controller\.snapshot\.connection or {}\)\.online == true,/);
-  else
-    assert.match(read("hosts/noctalia/controllers/PanelController.luau"),
-      /function Controller:canRefresh\(\)[^]*?return \(self\.snapshot\.connection or {}\)\.online == true/);
+  assert.match(read("hosts/noctalia/ui/FooterActions.luau"),
+    /"\[w\]", "ebUI", function\(\) controller:openWebUi\(\) end,\s+\(controller\.snapshot\.connection or {}\)\.online == true\)/);
 });
 
 test("w opens nothing in any shell until Syncthing is connected", () => {
@@ -436,7 +424,7 @@ test("the line for an empty folder tab is quiet in every shell", () => {
   for (const [file, pattern] of Object.entries(quiet)) assert.match(read(`hosts/${file}`), pattern, file);
 });
 
-test("r, w and p are dimmed only while Syncthing is not installed", () => {
+test("r and p are dimmed only while Syncthing is not installed", () => {
   const colors = {
     omarchy: { dim: "off", warning: "on" }, "dux-shell": { onSurfaceVariant: "off", warning: "on" },
     caelestia: { m3onSurfaceVariant: "off" }, "illogical-impulse": {},
@@ -457,14 +445,14 @@ test("r, w and p are dimmed only while Syncthing is not installed", () => {
     const Model = vm.createContext({});
     if (host !== "omarchy") vm.runInContext(read(`hosts/${host}/models/PanelModel.js`).replace(/^\.pragma library\n/, ""), Model);
     root.syncthingMissing = run(one(hint, /property bool syncthingMissing: (.+)/), { root, Model, service: root.service });
-    return Object.fromEntries(["r", "w", "p", "s"].map(key => {
+    return Object.fromEntries(["r", "p", "s"].map(key => {
       const color = run(one(hint, /(?:color|tone): (root\.syncthingMissing.+)/), { root, shortcut: { modelData: [key] }, Theme: palette,
         Colours: { palette }, Model: { WARNING: "on" } });
       return [key, { muted: "off", warning: "on" }[color] ?? color];
     }));
   };
   assert.deepEqual(Object.keys(keys).sort(), Object.keys(shells).sort());
-  const all = value => ({ r: value, w: value, p: value, s: "on" });
+  const all = value => ({ r: value, p: value, s: "on" });
   const online = { ...starting, connection: { phase: "online", online: true } };
   for (const [host, look] of Object.entries(keys)) {
     for (const state of [missing, leftoverService]) assert.deepEqual(look(state), all("off"), host);

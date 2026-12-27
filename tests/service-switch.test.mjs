@@ -57,6 +57,8 @@ async function mayControl(args, invocation) {
   }
 }
 
+const Paths = vm.createContext({});
+vm.runInContext(read("shared/Paths.js").replace(".pragma library", ""), Paths);
 // Dux, Caelestia and Illogical hand their policy to the shared service.
 function sharedArguments(lifecyclePolicy) {
   const source = read("shared/AdapterService.qml");
@@ -74,7 +76,7 @@ const shells = {
     const source = read("hosts/dux-shell/controllers/SettingsController.qml"), root = { owner: "omarchy-QOL/syncshell" };
     const defaults = run(one(source, /property var defaults: (\({[^]*?}\))/), { root });
     const values = { ...defaults, lifecycleAuthorized, lifecycleConfig };
-    const error = run(one(source, /^    function validate\(data\) {[^]*?^    }/m) + "validate(data)", { defaults, owner: root.owner, data: { syncshell: values } });
+    const error = run(one(source, /^    function validate\(data\) {[^]*?^    }/m) + "validate(data)", { defaults, owner: root.owner, Paths, data: { syncshell: values } });
     assert.equal(error, "");
     return sharedArguments(run(one(read("hosts/dux-shell/DuxShellService.qml"), /lifecyclePolicy: (\({[^]*?}\))/), { settingsController: { values } }));
   },
@@ -82,7 +84,7 @@ const shells = {
     const settings = Object.fromEntries([...read("integrations/caelestia/Settings.qml").matchAll(/property \w+ (\w+): (.+)/g)]
       .map(([, key, value]) => [key, JSON.parse(value)]));
     Object.assign(settings, { lifecycleAuthorized, lifecycleConfig });
-    const error = run(one(read("hosts/caelestia/controllers/SettingsController.qml"), /^    function validate\(s\) {[^]*?^    }/m) + "validate(s)", { s: settings });
+    const error = run(one(read("hosts/caelestia/controllers/SettingsController.qml"), /^    function validate\(s\) {[^]*?^    }/m) + "validate(s)", { s: settings, Paths });
     assert.equal(error, "");
     return sharedArguments(run(one(read("hosts/caelestia/CaelestiaService.qml"), /lifecyclePolicy: (.+\? {[^]*?} : \({}\))/),
       { root: { preferences: { valid: true }, settings } }));

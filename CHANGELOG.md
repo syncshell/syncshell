@@ -37,9 +37,12 @@ Notable changes to Syncshell and its shell adapters are documented here.
   second click closes "More" again, as in Omarchy
 - show only the hint in the share form of Illogical Impulse and Noctalia while
   there is no remote device, as in the other shells
-- turn off "Refresh Sync.status" in the Dux Shell, Caelestia and Illogical
-  Impulse panels while Syncthing is not connected, as in Omarchy and Noctalia;
-  the three now look for a missing Syncthing again by themselves
+- put the footer's buttons in one row in every shell, with their keys: "[w]ebUI",
+  "[T]UI", "[G]UI", "Rescan all folders" and the settings; "Refresh Sync.status"
+  is gone, as the panel follows Syncthing live and the rescan also covers
+  folders with errors
+- look for a missing Syncthing again by itself in Dux Shell, Caelestia and
+  Illogical Impulse
 - say at the top of the Dux Shell, Caelestia and Illogical Impulse panels that
   Syncthing is not installed, in the warning color, instead of a red connection
   error
@@ -117,13 +120,10 @@ Notable changes to Syncshell and its shell adapters are documented here.
   choose another folder or device: Omarchy selects only with a moving pointer,
   Dux and Noctalia, like the others, only with a click
 - Omarchy: the settings menu ends below "Back" without an empty strip
-- start the terminal and the desktop app from the Omarchy panel with "TUI
-  (beta)" and "GUI (beta)"; the panel stays open and leaves the keyboard to the
-  program, and says so when a program is not installed
-- choose other programs for the "TUI (beta)" and "GUI (beta)" buttons on Omarchy
-  with `tui_command` and `gui_command` in the settings file; a button without
-  its program is dim and says why, and the settings menu shows the command that
-  installs or removes it
+- start the TUI and the GUI from the panel of every shell, or other programs that
+  the settings name; a button without its program is dim, says why and shows the
+  command that installs it, and the settings show the one that removes it. The
+  panel stays open and leaves the keyboard to the program
 
 ## 0.2.5 - 2026-12-06
 

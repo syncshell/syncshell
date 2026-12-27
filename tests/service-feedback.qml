@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import "../shared"
 
-// What a click on Refresh shows, and an error that no longer holds.
+// What a click on Rescan all shows, and an error that no longer holds.
 ShellRoot {
     id: root
     property bool begun: false
@@ -33,24 +33,30 @@ ShellRoot {
         if (service.actionError !== "")
             return fail("the refusal stayed after the connection came back");
         clicked = Date.now();
-        if (!service.refreshByHand() || !service.refreshShown)
-            fail("the click on Refresh is not visible");
+        if (!service.rescanAllFolders() || !service.rescanAllShown)
+            fail("the click on Rescan all is not visible");
+    }
+
+    function ended() {
+        if (service.rescanAllShown)
+            return fail("the button still shows the finished rescan");
+        console.log("service feedback tests passed");
+        service.core.terminate();
+        Qt.exit(0);
     }
 
     AdapterService {
         id: service
         onOnlineChanged: if (online)
             Qt.callLater(root.begin)
-        onRefreshingChanged: if (!refreshing && root.clicked && !refreshShown)
+        onBusyChanged: if (!busy && root.clicked && !rescanAllShown)
             root.fail("the answer ended the feedback at once")
         onActionNoticeChanged: {
             if (actionNotice === "" || !root.clicked)
                 return;
-            if (actionNotice !== "Syncthing status refreshed" || Date.now() - root.clicked < feedbackMinimum - 100 || refreshShown)
-                return root.fail("wrong end of a refresh: " + actionNotice);
-            console.log("service feedback tests passed");
-            service.core.terminate();
-            Qt.exit(0);
+            if (actionNotice !== "Rescan complete for all folders" || Date.now() - root.clicked < feedbackMinimum - 100)
+                return root.fail("wrong end of a rescan: " + actionNotice);
+            Qt.callLater(root.ended);
         }
     }
 

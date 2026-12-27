@@ -45,7 +45,6 @@ QtObject {
     readonly property var nearbyDevices: state.nearbyDevices || []
     readonly property string localDeviceId: String(identity.deviceId || "")
     readonly property bool online: core.protocolReady && connection.online === true
-    readonly property bool refreshing: _refreshRequest !== ""
     readonly property bool busy: _actionRequest !== ""
     readonly property bool folderMutationBusy: busy
     readonly property bool folderPreparationBusy: _actionName === "folder.suggest-id"
@@ -69,7 +68,6 @@ QtObject {
     property string actionError: ""
     property string actionNotice: ""
     property string folderIdSuggestion: ""
-    property string _refreshRequest: ""
     property string _actionRequest: ""
     signal desiredStateChosen(string value)
     property bool _serviceToggleQueued: false
@@ -78,12 +76,10 @@ QtObject {
     // systemd reports the start before Syncthing answers: said once connected.
     property string _startedNotice: ""
 
-    // As on Omarchy, a click on Refresh or Rescan all stays visible for a
-    // moment, however fast the answer comes.
+    // As on Omarchy, a click on Rescan all stays visible for a moment, however
+    // fast the answer comes.
     readonly property int feedbackMinimum: 1500
-    readonly property bool refreshShown: _shownAction === "refresh" && (_shownTimer.running || refreshing || _actionName === "folder.recheck-errors")
-    readonly property bool rescanAllShown: _actionName === "folder.rescan-all" || _shownAction === "folder.rescan-all" && _shownTimer.running
-    property string _shownAction: ""
+    readonly property bool rescanAllShown: _actionName === "folder.rescan-all" || _shownTimer.running
     property string _heldNotice: ""
 
     signal actionFinished(string action, bool ok, var data, var error)
@@ -224,44 +220,12 @@ QtObject {
         return value ? String(value.label || value.id) : String(folderId || "");
     }
 
-    function refresh() {
-        if (refreshing || busy)
-            return false;
-        actionError = "";
-        if (!core.protocolReady)
-            return core.restart();
-        _refreshRequest = core.refresh(function (ok, data, error) {
-            root._refreshRequest = "";
-            if (!ok)
-                root.actionError = root.errorText(error, "Refresh failed");
-        });
-        return _refreshRequest !== "";
-    }
-
-    // The panel's Refresh button: rechecks folder errors when there are any.
-    function refreshByHand() {
-        actionNotice = "";
-        if (!(folderProblemCount > 0 ? runAction("folder.recheck-errors", {}, "", "") : refresh()))
-            return false;
-        _shownAction = "refresh";
-        _shownTimer.restart();
-        return true;
-    }
-
-    function finishShownRefresh() {
-        if (_shownAction !== "refresh" || _shownTimer.running || refreshing || _actionName === "folder.recheck-errors")
-            return;
-        _shownAction = "";
-        if (!actionError)
-            actionNotice = "Syncthing status refreshed";
-    }
-
     function runAction(name, args, notice, targetId) {
         var lifecycleAction = name.indexOf("lifecycle.") === 0;
         // The switch works without a connection: a service that is still
         // starting can be stopped again.
         var available = core.protocolReady && (online || lifecycleAction);
-        if (!available || busy || refreshing) {
+        if (!available || busy) {
             actionError = available ? "Another operation is already running" : "Syncthing must be online";
             return false;
         }
@@ -390,7 +354,6 @@ QtObject {
     function rescanAllFolders() {
         if (!runAction("folder.rescan-all", {}, "", ""))
             return false;
-        _shownAction = "folder.rescan-all";
         _shownTimer.restart();
         return true;
     }
@@ -503,10 +466,6 @@ QtObject {
         }, "Rejected folder request for " + (offer ? offer.label : String(folderId || "")) + ".", String(folderId || ""));
     }
 
-    function recheckErrors() {
-        return runAction("folder.recheck-errors", {}, "Folder errors checked", "");
-    }
-
     function setWebUiTheme(theme) {
         return runAction("webui.set-theme", { theme: String(theme || "") }, "Web UI theme updated", "");
     }
@@ -567,8 +526,6 @@ QtObject {
     onDesiredServiceStateChanged: configureCore()
     onFoldersChanged: rescanTracker.reconcile(scanningFolderIds())
     onStateChanged: rememberIdentity(state)
-    onRefreshingChanged: finishShownRefresh()
-    on_ActionNameChanged: finishShownRefresh()
     onPhaseChanged: if (phase === "error" || phase.indexOf("core-") === 0)
         _startedNotice = ""
     onOnlineChanged: {
@@ -592,7 +549,6 @@ QtObject {
             if (root._heldNotice)
                 root.actionNotice = root._heldNotice;
             root._heldNotice = "";
-            root.finishShownRefresh();
         }
     }
 
@@ -612,8 +568,8 @@ QtObject {
     }
 
     // The core gives up after a few quick tries, for example while Syncthing is
-    // installed but has no configuration yet. Refresh is off without a
-    // connection, so keep looking, once per probe interval.
+    // installed but has no configuration yet. Keep looking, once per probe
+    // interval.
     property Timer coreRetry: Timer {
         interval: root.probeIntervalSeconds * 1000
         repeat: true
@@ -628,10 +584,6 @@ QtObject {
         onProtocolReadyChanged: if (protocolReady)
             root.configureCore()
         onRunningChanged: if (!running) {
-            if (root._refreshRequest !== "") {
-                root._refreshRequest = "";
-                root.actionError = "Refresh stopped because the native core exited";
-            }
             if (root._actionRequest !== "") {
                 root.actionError = "Operation stopped because the native core exited";
                 root.finishAction(false, null, {

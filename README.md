@@ -167,8 +167,8 @@ deletions.
 
 ## Keybindings
 
-Also shown in the panel footer. `t` and `g` are Omarchy only so far; which
-programs they open is set under `[apps]` in the settings.
+Also shown in the panel footer. Which programs `t` and `g` open is set in the
+settings, on Omarchy under `[apps]`.
 
 | Key     | Action                    |
 | ------- | ------------------------- |

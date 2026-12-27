@@ -15,7 +15,7 @@ function service(overrides = {}) {
     configPath: "", endpoint: "", credentialFile: "", tlsCertificate: "",
     expectedDeviceId: "", canControlService: false, canStartService: false,
     _serviceToggleQueued: false,
-    online: true, busy: false, refreshing: false, baseUrl: "http://127.0.0.1:8384",
+    online: true, busy: false, baseUrl: "http://127.0.0.1:8384",
     homePath: "/home/test", actionError: "", actionNotice: "",
     folders: [], devices: [], pendingFolders: {}, localDeviceId: "",
     Paths: { resolveFolderPath: path => path },
@@ -99,8 +99,6 @@ test("confirmed directory creation and invitation target survive dispatch", () =
   assert.equal(sent.name, "folder.dismiss-pending");
   assert.equal(sent.args.folderId, "offer");
   assert.equal(sent.args.pendingDeviceId, "SENDER");
-  host.recheckErrors();
-  assert.equal(sent.name, "folder.recheck-errors");
 });
 
 test("authorized Web UI uses the core desktop bridge", () => {
@@ -109,17 +107,6 @@ test("authorized Web UI uses the core desktop bridge", () => {
   host.runAction = name => { action = name; return true; };
   assert.equal(host.openWebUi(), true);
   assert.equal(action, "webui.open");
-});
-
-test("manual refresh retries a stopped worker after installation or startup failure", () => {
-  let restarted = 0;
-  const host = service({ core: { protocolReady: false,
-    restart() { restarted++; return true; } } });
-  assert.equal(host.refresh(), true);
-  assert.equal(restarted, 1);
-  host.busy = true;
-  assert.equal(host.refresh(), false);
-  assert.equal(restarted, 1);
 });
 
 test("action success, failure and duplicate submissions settle once", () => {
@@ -131,17 +118,17 @@ test("action success, failure and duplicate submissions settle once", () => {
     actionFinished: (...args) => finished.push(args),
   });
   Object.defineProperty(host, "busy", { get: () => !!host._actionRequest });
-  assert.equal(host.recheckErrors(), true);
+  assert.equal(host.forgetFolder("a"), true);
   assert.equal(host.busy, true);
-  assert.equal(host.recheckErrors(), false);
+  assert.equal(host.forgetFolder("a"), false);
   reply(false, null, { code: "offline", message: "Lost connection" });
   assert.equal(host.busy, false);
   assert.equal(host.actionError, "Lost connection");
   assert.equal(finished.length, 1);
-  host.recheckErrors();
+  host.forgetFolder("a");
   reply(true, {}, null);
   assert.equal(host.busy, false);
-  assert.equal(host.actionNotice, "Folder errors checked");
+  assert.match(host.actionNotice, /^Removed from Syncthing configuration/);
   assert.equal(finished.length, 2);
 });
 
