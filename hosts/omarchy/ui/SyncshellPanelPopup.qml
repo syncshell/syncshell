@@ -30,6 +30,9 @@ KeyboardPanel {
         if (confirmationOpen)
             focusPanel();
     }
+    // Something lies over the panel's buttons.
+    readonly property bool covered: confirmationOpen || !!root.controller && (root.controller.settingsMenuOpen || root.controller.settingsMigrationOpen || root.controller.serviceStateDialogOpen)
+    onCoveredChanged: hoverChoice.rest()
     // What in the panel needs the keyboard, or a click beside it.
     readonly property bool keyboardNeeded: !!root.controller && (confirmationOpen || root.controller.addOpen || root.controller.folderShareOpen || root.controller.settingsMenuOpen || root.controller.removalConfirmOpen || root.controller.settingsMigrationOpen || root.controller.serviceStateDialogOpen) || folderOverview.popupOpen || folderOverview.childPopupOpen || remoteDevices.popupOpen || remoteDevices.addOpen || remoteDevices.acceptOpen || remoteDevices.foldersOpen
     readonly property bool stepAside: !!root.controller && root.controller.appStarted && !keyboardNeeded
@@ -341,6 +344,10 @@ KeyboardPanel {
             else if (key === "q")
                 root.owner.close();
         }
+
+        SharedWidgetHoverChoice {
+            id: hoverChoice
+        }
     }
 
     // Side cards end on the inner edge of the panel's frame, so the card's
@@ -422,10 +429,11 @@ KeyboardPanel {
                         root.selectSection(value);
                     }
                     onHovered: function (index, hovered) {
-                        if (hovered) {
-                            root.sectionCursorIndex = index;
-                            root.selectKeyboardAction(sectionTabs);
-                        }
+                        if (hovered)
+                            hoverChoice.offer(() => {
+                                root.sectionCursorIndex = index;
+                                root.selectKeyboardAction(sectionTabs);
+                            });
                     }
                 }
 
@@ -444,7 +452,7 @@ KeyboardPanel {
                     fontFamily: root.controller.fontFamily
                     keyboardCursor: root.cursorActive ? root.cursorAction : null
                     onActionHovered: function (action) {
-                        root.selectKeyboardAction(action);
+                        hoverChoice.offer(() => root.selectKeyboardAction(action));
                     }
                 }
 
@@ -463,7 +471,7 @@ KeyboardPanel {
                     fontFamily: root.controller.fontFamily
                     keyboardCursor: root.cursorActive ? root.cursorAction : null
                     onActionHovered: function (action) {
-                        root.selectKeyboardAction(action);
+                        hoverChoice.offer(() => root.selectKeyboardAction(action));
                     }
                 }
             }
@@ -481,7 +489,7 @@ KeyboardPanel {
                 fontFamily: root.controller.fontFamily
                 onHovered: function (hovered) {
                     if (hovered)
-                        root.selectKeyboardAction(moreButton);
+                        hoverChoice.offer(() => root.selectKeyboardAction(moreButton));
                 }
                 onClicked: {
                     root.controller.moreOpen = !root.controller.moreOpen;
@@ -503,7 +511,7 @@ KeyboardPanel {
                 fontFamily: root.controller.fontFamily
                 keyboardCursor: root.cursorActive ? root.cursorAction : null
                 onActionHovered: function (action) {
-                    root.selectKeyboardAction(action);
+                    hoverChoice.offer(() => root.selectKeyboardAction(action));
                 }
             }
 
@@ -535,7 +543,7 @@ KeyboardPanel {
         controller: root.controller
         keyboardCursor: root.cursorActive ? root.cursorAction : null
         onActionHovered: function (action) {
-            root.selectKeyboardAction(action);
+            hoverChoice.offer(() => root.selectKeyboardAction(action));
         }
     }
 

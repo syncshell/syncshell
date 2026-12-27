@@ -28,6 +28,7 @@ const partial = [
   ["SharedWidgetToolTip", ["omarchy", "dux-shell", "caelestia"], "the others take the host's tooltip"],
   ["SharedWidgetHoverHelp SharedWidgetDisabledHelp", ["illogical-impulse"], "bring that tooltip to parts without one"],
   ["SharedWidgetTooltipButton SharedWidgetTooltipActionButton", ["omarchy"], "the shell's own buttons with our tooltip"],
+  ["SharedWidgetHoverChoice", ["omarchy"], "only its keyboard cursor follows the pointer"],
   ["SharedWidgetChoice", ["dux-shell", "caelestia"], "the hosts have no small checkbox and radio button"],
   ["SharedWidgetCheckbox", ["noctalia"], "the host only has a switch"],
   ["SharedWidgetNativeField SharedWidgetNativeSymbol SharedWidgetNativeText", ["illogical-impulse"], "ii or Waffle, chosen at runtime"],

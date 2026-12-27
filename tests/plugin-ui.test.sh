@@ -11,7 +11,7 @@ node --test tests/folder-creation.test.mjs tests/bar-click.test.mjs tests/device
 
 # Run serially: popup focus tests share the desktop and are timing sensitive.
 for name in architecture plugin-acceptance-lint \
-  dropdown-search folder-overview folder-question removal-question resting-pointer question-backdrop busy-button \
+  dropdown-search folder-overview folder-question removal-question resting-pointer question-backdrop resting-hover busy-button \
   adapter-service service-feedback core-process core-retry install-recovery refresh-recovery \
   self-removal settings-migration theme-palette replacement-bar \
   dux-shell-adapter; do
