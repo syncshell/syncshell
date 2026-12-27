@@ -81,6 +81,13 @@ QtObject {
     readonly property string homePath: Quickshell.env("HOME")
     readonly property string folderPickerScript: Paths.localFilePath(Qt.resolvedUrl("../scripts/syncthing-folder-picker.sh"))
     readonly property bool folderPickerRunning: folderPickerProcess.running
+    // A program was started from this panel. It stays on show then and leaves
+    // the keyboard and the clicks beside it to the program, until it closes.
+    property bool appStarted: false
+    property string appWarning: ""
+    property AppController apps: AppController {
+        onStarted: root.appStarted = true
+    }
     property bool moreOpen: false
     property bool settingsMenuOpen: false
     property bool removalConfirmOpen: false
@@ -749,6 +756,17 @@ QtObject {
         folderCreationArgs = null;
     }
 
+    function startApp(name) {
+        appWarning = apps.start(name) ? "" : appHelp(name);
+        // It may have been installed since the panel opened.
+        if (appWarning)
+            apps.check();
+    }
+
+    function appHelp(name) {
+        return apps.installed(name) ? "" : apps.programs[name].command + " is not installed.";
+    }
+
     function openWebUi() {
         if (syncthing && syncthing.online)
             syncthing.openWebUi();
@@ -859,6 +877,8 @@ QtObject {
     }
     onOpenedChanged: {
         if (opened) {
+            appWarning = "";
+            apps.check();
             if (syncthing) {
                 syncthing.recheckSettings();
                 syncthing.refresh();
@@ -870,6 +890,7 @@ QtObject {
                 focusPanelRequested();
             });
         } else {
+            appStarted = false;
             persistFolderView();
         }
         if (!opened && !preserveStateForFolderPicker) {

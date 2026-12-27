@@ -78,6 +78,9 @@ Notable changes to Syncshell and its shell adapters are documented here.
   override, or a receive-only folder with local changes to revert
 - show a folder whose remaining items no connected device has as WAITING,
   with the plain icon and "1 folder waiting for a device"
+- start the terminal and the desktop app from the Omarchy panel with "TUI
+  (beta)" and "GUI (beta)"; the panel stays open and leaves the keyboard to the
+  program, and says so when a program is not installed
 
 ## 0.2.5 - 2026-12-06
 

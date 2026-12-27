@@ -47,6 +47,7 @@ The Omarchy source of each rule is named in the last column, relative to
 | More, installation  | existing / incomplete / missing        | success / error / warning | `ui/BodyMore.qml`                          |
 | Header notice       | completed action                       | success                   | `ui/Header.qml`                            |
 | Header line         | Syncthing is not installed             | warning                   | `PanelController.qml`, `ui/Header.qml`     |
+| Header line         | TUI or GUI is not installed            | warning                   | `PanelController.qml`, `ui/Header.qml`     |
 | Header line         | starting, stopped / failed connection  | muted / error             | `PanelController.qml`, `ui/Header.qml`     |
 | Hints               | unconfirmed shares, no nearby device   | warning                   | sharing and device forms                   |
 | Destructive actions | remove, forget, confirm Yes            | error                     | `ui/SharedDialogConfirm.qml`               |
