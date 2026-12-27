@@ -30,6 +30,12 @@ KeyboardPanel {
         if (confirmationOpen)
             focusPanel();
     }
+    // What in the panel needs the keyboard, or a click beside it.
+    readonly property bool keyboardNeeded: !!root.controller && (confirmationOpen || root.controller.addOpen || root.controller.folderShareOpen || root.controller.settingsMenuOpen || root.controller.removalConfirmOpen || root.controller.settingsMigrationOpen || root.controller.serviceStateDialogOpen) || folderOverview.popupOpen || folderOverview.childPopupOpen || remoteDevices.popupOpen || remoteDevices.addOpen || remoteDevices.acceptOpen || remoteDevices.foldersOpen
+    readonly property bool stepAside: !!root.controller && root.controller.appStarted && !keyboardNeeded
+    // Omarchy's own switch for this; an older panel may not have it.
+    onStepAsideChanged: if ("yielding" in root)
+        root["yielding"] = stepAside
     readonly property var controlRows: {
         var rows = [[sectionTabs]];
         rows = rows.concat(activeSection === "devices" ? remoteDevices.keyboardRows : folderOverview.keyboardRows);

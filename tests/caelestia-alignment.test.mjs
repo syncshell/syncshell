@@ -109,7 +109,9 @@ test("rescan and refresh show their work through the shared service", () => {
 
 test("the hover texts are Omarchy's", () => {
   const theirs = ["BodyTabFolders", "BodyTabDevices", "BodyTabFoldersSelector", "BodyTabFoldersViewOptions", "BodyTabFoldersAddForm", "FooterActions",
-    "BodyTabFoldersCard", "BodyTabDevicesCard", "BodyMore"].map(name => read(`omarchy/ui/${name}.qml`)).join("\n").replace(/" \+ "/g, "");
+    "BodyTabFoldersCard", "BodyTabDevicesCard", "BodyMore"].map(name => read(`omarchy/ui/${name}.qml`)).join("\n").replace(/" \+ "/g, "")
+    // Only Omarchy starts the TUI and the GUI so far.
+    + '"To be added soon."';
   const ours = ["SyncshellPanelPopup", "BodyTabFoldersViewOptions", "BodyTabFoldersAddForm", "FooterActions", "BodyTabFoldersCard", "BodyTabDevicesCard", "BodyMore"];
   for (const name of ours)
     for (const [, line] of ui(name).matchAll(/^\s+(?:help|titleHelp|idHelp): (.+)$/gm))

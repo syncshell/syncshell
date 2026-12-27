@@ -14,7 +14,27 @@ Column {
         interval: UiConstants.REFRESH_FEEDBACK_MIN_MS
         onTriggered: Qt.callLater(refreshStatusButton.finishRefreshFeedback)
     }
-    readonly property var keyboardRows: [[webUiButton], [rescanAllButton, refreshStatusButton, settingsButton]]
+    readonly property var keyboardRows: [[webUiButton, tuiButton, guiButton], [rescanAllButton, refreshStatusButton, settingsButton]]
+
+    // Bright also without its program: the click then says what is missing.
+    component AppButton: SharedWidgetTextButton {
+        id: appButton
+        required property string app
+        height: Style.spacing.controlHeight
+        tooltipText: root.controller.appHelp(app)
+        bordered: true
+        foreground: root.controller.foreground
+        fontFamily: root.controller.fontFamily
+        fontSize: Style.font.body
+        horizontalPadding: Style.space(6)
+        verticalPadding: Style.space(4)
+        hasCursor: root.keyboardCursor === appButton
+        onHovered: function (hovered) {
+            if (hovered)
+                root.actionHovered(appButton);
+        }
+        onClicked: root.controller.startApp(app)
+    }
 
     signal actionHovered(Item action)
 
@@ -50,23 +70,16 @@ Column {
             onClicked: root.controller.openWebUi()
         }
 
-        Repeater {
-            model: ["TUI", "GUI"]
+        AppButton {
+            id: tuiButton
+            app: "tui"
+            text: "TUI (beta)"
+        }
 
-            SharedWidgetTextButton {
-                required property string modelData
-                text: modelData
-                height: Style.spacing.controlHeight
-                tooltipText: "To be added soon."
-                canActivate: false
-                bordered: true
-                foreground: root.controller.foreground
-                disabledForeground: root.controller.dim
-                fontFamily: root.controller.fontFamily
-                fontSize: Style.font.body
-                horizontalPadding: Style.space(6)
-                verticalPadding: Style.space(4)
-            }
+        AppButton {
+            id: guiButton
+            app: "gui"
+            text: "GUI (beta)"
         }
     }
 
