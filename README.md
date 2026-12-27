@@ -57,7 +57,7 @@ and icons, and device management taking Omarchy as an example.
   <tr>
     <td width="50%" valign="top">
       <a
-        href="https://omarchy-qol.github.io/syncshell/assets/published/01_syncthing_file_activity.mp4"
+        href="https://syncshell.github.io/syncshell/assets/published/01_syncthing_file_activity.mp4"
       >
         <img
           src="assets/published/01_syncthing_file_activity.png"
@@ -72,7 +72,7 @@ and icons, and device management taking Omarchy as an example.
     </td>
     <td width="50%" valign="top">
       <a
-        href="https://omarchy-qol.github.io/syncshell/assets/published/02_syncthing_folder_lifecycle.mp4"
+        href="https://syncshell.github.io/syncshell/assets/published/02_syncthing_folder_lifecycle.mp4"
       >
         <img
           src="assets/published/02_syncthing_folder_lifecycle.png"
@@ -88,7 +88,7 @@ and icons, and device management taking Omarchy as an example.
   <tr>
     <td width="50%" valign="top">
       <a
-        href="https://omarchy-qol.github.io/syncshell/assets/published/03_syncthing_theme_aware_webUI.mp4"
+        href="https://syncshell.github.io/syncshell/assets/published/03_syncthing_theme_aware_webUI.mp4"
       >
         <img
           src="assets/published/03_syncthing_theme_aware_webUI.png"
@@ -103,7 +103,7 @@ and icons, and device management taking Omarchy as an example.
     </td>
     <td width="50%" valign="top">
       <a
-        href="https://omarchy-qol.github.io/syncshell/assets/published/04_syncthing_icon_change_and_other_settings.mp4"
+        href="https://syncshell.github.io/syncshell/assets/published/04_syncthing_icon_change_and_other_settings.mp4"
       >
         <img
           src="assets/published/04_syncthing_icon_change_and_other_settings.png"
