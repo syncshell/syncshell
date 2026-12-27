@@ -10,18 +10,20 @@ import vm from "node:vm";
 
 const base = fileURLToPath(new URL("../hosts/omarchy/", import.meta.url));
 const read = path => readFileSync(base + path, "utf8");
-const apps = read("controllers/AppController.qml"), panel = read("controllers/PanelController.qml");
+const apps = readFileSync(fileURLToPath(new URL("../shared/AppPrograms.qml", import.meta.url)), "utf8");
+const own = read("controllers/AppController.qml"), panel = read("controllers/PanelController.qml");
 const popup = read("ui/SyncshellPanelPopup.qml"), footer = read("ui/FooterActions.qml");
 const lift = (source, name) => source.match(new RegExp(`\n    function ${name}\\([^]*?\n    }\n`))[0];
-const programs = vm.runInNewContext(apps.match(/programs: (\({[^]*?\n        }\))/)[1].replace(/^\s*\/\/.*$/gm, ""));
+const set = name => vm.runInNewContext("(" + own.match(new RegExp(`\n    ${name}: (.+)`))[1] + ")");
+const programs = vm.runInNewContext(apps.match(/programs: (\({[^]*?\n        }\))/)[1], { installWebView: set("installWebView") });
 
 const script = name => vm.runInNewContext(apps.match(new RegExp(`${name}Script: ('.*')`))[1]);
 
 // The controller with its last look answered at once.
 function start(missing, commands = { tui: "default", gui: "default" }) {
-  const launched = [], context = vm.createContext({ programs, commands, homePath: "/home/me", missing: [], files: {}, appCommandName: "", launched, appStarted: false, appWarning: "old", terminalScript: script("terminal"), root: null, windowProgram: { createObject: (parent, values) => launched.push(["window", values.file]) },
+  const launched = [], context = vm.createContext({ programs, commands, homePath: "/home/me", missing: [], files: {}, appCommandName: "", launched, appStarted: false, appWarning: "old", terminalScript: script("terminal"), terminalCommand: set("terminalCommand"), dropPackages: set("dropPackages"), root: null, windowProgram: { createObject: (parent, values) => launched.push(["window", values.file]) },
     _again: false, _announce: false, _afterLook: [], flagged: [], Qt: {}, Quickshell: { execDetached: args => launched.push(Array.from(args)) } });
-  const names = ["isDefault", "target", "found", "defaultFound", "removal", "help", "launch", "failedToStart", "start", "looked"];
+  const names = ["isDefault", "target", "found", "defaultFound", "removal", "commandWindow", "help", "launch", "failedToStart", "start", "looked"];
   vm.runInContext(names.map(name => lift(apps, name)).join("")
     + `pathMissing = name => flagged.push(name); check = () => looked(Object.keys(programs).flatMap(name => [programs[name].command, target(name)])
       .map(name => name + "\\t" + (${JSON.stringify(missing)}.includes(name) ? "" : name.startsWith("/") ? name : "/found/" + name)).join("\\n"));`
@@ -68,8 +70,8 @@ test("the panel looks for the programs again whenever it opens", () => {
 });
 
 test("the commands stand in one place", () => {
-  for (const file of globSync("**/*.{qml,js}", { cwd: base }).filter(name => !name.endsWith("AppController.qml")))
-    assert.doesNotMatch(read(file), /syncshell-(tui|gui)/, file);
+  for (const file of globSync("**/*.{qml,js}", { cwd: `${base}..` }))
+    assert.doesNotMatch(read(`../${file}`), /syncshell-(tui|gui)|mise (un)?use/, file);
 });
 
 test("both buttons are reached by keys beside Web UI, dim but not dead without their program", () => {
@@ -139,8 +141,11 @@ test("an installed app is removed the way it came", () => {
   assert.equal(removal("/home/me/.local/share/mise/shims/syncshell-tui"), "mise unuse -y -g github:syncshell/syncshell-tui");
   assert.equal(removal("/usr/bin/syncshell-tui"), "omarchy pkg drop $(pacman -Qoq /usr/bin/syncshell-tui)");
   assert.equal(removal("/home/me/.local/bin/syncshell-tui"), "", "somebody's own file");
-  const shown = (missing, files) => vm.runInNewContext(`(() => ${panel.match(/appCommand: ({[^]*?\n    })/)[1]})()`,
-    { appCommandOpen: true, appCommandName: "tui", apps: { programs, files, defaultFound: () => !missing, removal: () => "" } });
+  const shown = (missing, files) => {
+    context.files = files;
+    context.missing = missing ? ["syncshell-tui"] : [];
+    return context.commandWindow("tui");
+  };
   assert.deepEqual([shown(true, {}).title, shown(true, {}).copy], ["Install TUI (beta)", programs.tui.install]);
   const own = shown(false, { "syncshell-tui": "/home/me/.local/bin/syncshell-tui" });
   assert.deepEqual([own.title, own.copy, own.button], ["Remove TUI (beta)", "/home/me/.local/bin/syncshell-tui", "Copy path"]);

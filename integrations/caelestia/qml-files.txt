@@ -43,6 +43,7 @@ hosts/caelestia/ui/SharedWidgetToolbar.qml
 hosts/caelestia/ui/SyncshellPanelPopup.qml
 hosts/caelestia/ui/SharedWidgetChoice.qml
 shared/AdapterService.qml
+shared/AppPrograms.qml
 shared/CoreProcess.qml
 shared/RescanTracker.qml
 shared/Paths.js

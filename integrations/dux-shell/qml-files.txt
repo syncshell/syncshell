@@ -1,4 +1,5 @@
 shared/AdapterService.qml
+shared/AppPrograms.qml
 shared/CoreProcess.qml
 shared/Paths.js
 shared/RescanTracker.qml

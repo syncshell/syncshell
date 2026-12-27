@@ -596,6 +596,17 @@ QtObject {
         }
     }
 
+    // The panel says it as well, while it is open.
+    property AppPrograms apps: AppPrograms {
+        onPathMissing: name => root.notifyDesktop(help(name))
+        onStopped: message => root.notifyDesktop(message)
+    }
+
+    function notifyDesktop(message) {
+        // Notification bodies support markup; our messages are plain text.
+        Quickshell.execDetached(["notify-send", "-a", "Syncshell", "Syncthing", String(message).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")]);
+    }
+
     property RescanTracker rescanTracker: RescanTracker {
         onCompleted: root.completeRescan()
     }

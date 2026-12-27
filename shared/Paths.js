@@ -31,3 +31,19 @@ function editorCommand(path, template) {
         + 'exec xdg-open "$1"';
     return ["sh", "-c", script, "sh", String(path), String(template || "")];
 }
+
+// A command in the shell's own terminal; `terminal` holds its words up to where
+// the command goes. Without one, or when it is not there, any that is found.
+function terminalCommand(terminal, args) {
+    var words = Array.from(terminal || []).map(String);
+    var script = 'own=$1; shift\n'
+        + 'if [ "$own" -gt 0 ] && command -v "$1" >/dev/null; then exec "$@"; fi\n'
+        + 'shift "$own"\n'
+        + 'exec "$(command -v xdg-terminal-exec || command -v "${TERMINAL:-}" || command -v foot || command -v kitty || command -v alacritty || command -v ghostty)" -e "$@"';
+    return ["sh", "-c", script, "sh", String(words.length)].concat(words, args);
+}
+
+// One command or a full path, as the settings name the TUI and the GUI.
+function isAppCommand(value) {
+    return /^(~?\/.*[^\/]|[^\/\s]+)$/.test(String(value));
+}

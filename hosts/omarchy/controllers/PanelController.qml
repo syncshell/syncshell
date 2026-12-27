@@ -102,21 +102,7 @@ QtObject {
     // The app whose command is on show, to install or to remove it.
     property string appCommandName: ""
     readonly property bool appCommandOpen: appCommandName !== ""
-    readonly property var appCommand: {
-        if (!appCommandOpen || !apps)
-            return null;
-        var app = apps.programs[appCommandName];
-        var removes = apps.defaultFound(appCommandName);
-        var command = removes ? apps.removal(appCommandName) : app.install;
-        return {
-            title: (removes ? "Remove " : "Install ") + app.title,
-            text: command ? "Run this in a terminal:" : "Syncshell does not know how it was installed. The program is here:",
-            copy: command || apps.files[app.command] || "",
-            button: command ? "Copy command" : "Copy path",
-            notice: command ? "Command copied. Run it in a terminal." : "Path copied.",
-            repository: app.repository
-        };
-    }
+    readonly property var appCommand: appCommandOpen && apps ? apps.commandWindow(appCommandName) : null
     property bool moreOpen: false
     property bool settingsMenuOpen: false
     property bool removalConfirmOpen: false
