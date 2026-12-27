@@ -99,6 +99,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   override, or a receive-only folder with local changes to revert
 - show a folder whose remaining items no connected device has as WAITING,
   with the plain icon and "1 folder waiting for a device"
+- Omarchy: Return in "Folder ID" with an empty directory no longer adds the
+  whole home directory; it now follows the same rule as the button
 
 ## 0.2.5 - 2026-12-06
 

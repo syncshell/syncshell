@@ -225,3 +225,28 @@ controller.opened = false;
 controller.onFolderDirectoryRequired(original);
 assert.equal(controller.folderCreationArgs, null);
 console.log("folder creation confirmation tests passed");
+
+// Return in "Folder ID" must obey the same rule as the disabled button: an
+// empty directory would become the home directory.
+const added = [];
+const form = vm.createContext({
+  syncthing: { online: true, folderMutationBusy: false,
+    addFolder(path) { added.push(path); return true; } },
+  addPathText: "", addLabelText: "", addIdText: "generated-id",
+  selectedDeviceIds: [], selectedPendingDeviceId() { return ""; },
+  pathLabel(path) { return path; },
+});
+vm.runInContext(method(panelController, "submitAddFolder"), form);
+for (const [path, id, online] of [["", "id", true], ["   ", "id", true],
+  ["/tmp/a", " ", true], ["/tmp/a", "id", false]]) {
+  form.addPathText = path;
+  form.addIdText = id;
+  form.syncthing.online = online;
+  form.submitAddFolder();
+}
+assert.deepEqual(added, []);
+form.addPathText = " /tmp/a ";
+form.addIdText = "id";
+form.syncthing.online = true;
+form.submitAddFolder();
+assert.deepEqual(added, ["/tmp/a"]);

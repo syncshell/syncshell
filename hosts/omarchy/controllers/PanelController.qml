@@ -684,7 +684,11 @@ QtObject {
     }
 
     function submitAddFolder() {
-        if (!syncthing || syncthing.folderMutationBusy)
+        if (!syncthing || !syncthing.online || syncthing.folderMutationBusy)
+            return;
+        // Return in a field skips the disabled button, and an empty path
+        // would resolve to the home directory.
+        if (!String(addPathText || "").trim() || !String(addIdText || "").trim())
             return;
         var label = String(addLabelText || "").trim();
         if (!label)
