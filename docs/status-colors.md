@@ -47,6 +47,7 @@ The Omarchy source of each rule is named in the last column, relative to
 | More, installation  | existing / incomplete / missing        | success / error / warning | `ui/BodyMore.qml`                          |
 | Header notice       | completed action                       | success                   | `ui/Header.qml`                            |
 | Header line         | Syncthing is not installed             | warning                   | `PanelController.qml`, `ui/Header.qml`     |
+| Header line         | TUI or GUI is not installed            | warning                   | `PanelController.qml`, `ui/Header.qml`     |
 | Header line         | starting, stopped / failed connection  | muted / error             | `PanelController.qml`, `ui/Header.qml`     |
 | Hints               | unconfirmed shares, no nearby device   | warning                   | sharing and device forms                   |
 | Destructive actions | unlink, remove, forget                 | error                     | `ui/BodyTabFolders.qml`, cards             |
@@ -131,7 +132,7 @@ still shows its nearest accent, so exact hues are not guaranteed.
 ### Waybar, TUI and Web UI
 
 - Waybar: states are CSS classes; the user's stylesheet colors them.
-- TUI: ANSI success, warning and danger roles and cyan/teal for information
-  (`syncshell-tui`).
+- TUI: the terminal's or theme's green, yellow, red and cyan, adjusted only
+  where they would be hard to read (`syncshell-tui`).
 - Web UI: the adapter's themed profile receives `success`, `warning`,
   `danger` and `info` from the host palette.

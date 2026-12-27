@@ -141,6 +141,17 @@ Column {
     }
 
     Text {
+        visible: root.controller.appWarning !== ""
+        width: parent.width
+        text: root.controller.appWarning
+        textFormat: Text.PlainText
+        color: root.warning
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+        wrapMode: Text.Wrap
+    }
+
+    Text {
         visible: root.controller.visibleError !== ""
         width: parent.width
         text: root.controller.visibleError
