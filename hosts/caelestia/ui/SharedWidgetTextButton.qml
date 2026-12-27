@@ -11,12 +11,28 @@ import "../models/PanelModel.js" as Model
 // action. An optional icon leads the caption, as in Omarchy.
 IconTextButton {
     id: root
-    label.textFormat: Text.PlainText
+    label.textFormat: marked ? Text.StyledText : Text.PlainText
     property bool primary: false
     type: primary ? TextButton.Filled : TextButton.Tonal
     iconLabel.visible: icon !== ""
     property bool busy: false
     property string caption: ""
+    // The key that does the same, in front of the caption: "[w]" and "ebUI".
+    property string keyText: ""
+    // An address, which must not hold markup of its own.
+    property bool underlined: false
+    readonly property bool marked: (keyText !== "" || underlined) && !busy && feedback === ""
+    readonly property string markedCaption: underlined ? "<u>" + caption + "</u>" : disabled || dimmed ? keyText + caption : '<font color="' + Model.WARNING + '">' + keyText + "</font>" + caption
+    // Looks disabled, but a click still says why.
+    property bool dimmed: false
+    Binding on inactiveColour {
+        when: root.dimmed
+        value: root.disabledColour
+    }
+    Binding on inactiveOnColour {
+        when: root.dimmed
+        value: root.disabledOnColour
+    }
     // Caps the caption width; longer captions end with an ellipsis.
     property real maxCaptionWidth: -1
     // Hugs the current caption instead of reserving room for the busy one.
@@ -28,7 +44,7 @@ IconTextButton {
     property string help: ""
     property string feedback: ""
     property string copyValue: ""
-    text: feedback || (busy ? busyCaption : maxCaptionWidth > 0 ? elideMetrics.elidedText : caption)
+    text: feedback || (busy ? busyCaption : marked ? markedCaption : maxCaptionWidth > 0 ? elideMetrics.elidedText : caption)
     // The width of what it shows now; cards size chip and action to the wider.
     readonly property real fittedWidth: (busy ? busyMetrics.advanceWidth : idleMetrics.advanceWidth) + (icon !== "" && !busy ? iconLabel.implicitWidth + spacing : 0) + horizontalPadding * 2
     implicitWidth: fitCaption ? fittedWidth : Math.max(maxCaptionWidth > 0 ? Math.min(idleMetrics.width, maxCaptionWidth) : idleMetrics.width, busyMetrics.width, feedbackMetrics.width) + (icon !== "" ? iconLabel.implicitWidth + spacing : 0) + horizontalPadding * 2
@@ -71,7 +87,7 @@ IconTextButton {
     TextMetrics {
         id: idleMetrics
         font: root.font
-        text: root.caption
+        text: root.keyText + root.caption
     }
     TextMetrics {
         id: busyMetrics

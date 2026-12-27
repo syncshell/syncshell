@@ -86,6 +86,43 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Tokens.spacing.medium
         SharedWidgetCaption {
+            Layout.fillWidth: true
+            text: "What the TUI and GUI buttons start: a command or a full path, or \"default\" for Syncshell's own apps"
+            wrapMode: Text.Wrap
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Tokens.spacing.small
+            Field {
+                key: "tuiCommand"
+                placeholderText: "TUI"
+            }
+            Field {
+                key: "guiCommand"
+                placeholderText: "GUI"
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Tokens.spacing.small
+            Repeater {
+                model: ["tui", "gui"]
+                SharedWidgetTextButton {
+                    required property string modelData
+                    readonly property var apps: root.owner.adapter.apps
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    caption: (apps.defaultFound(modelData) ? "Remove " : "Install ") + apps.programs[modelData].title
+                    help: "Show the command to copy"
+                    onClicked: root.controller.showAppCommand(modelData)
+                }
+            }
+        }
+    }
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.medium
+        SharedWidgetCaption {
             text: "Connection"
         }
         Field {

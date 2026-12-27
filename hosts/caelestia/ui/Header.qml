@@ -95,6 +95,14 @@ ColumnLayout {
         visible: text !== ""
         color: Model.statusColour(Colours.palette, Model.connectionRole(root.service))
     }
+    StyledText {
+        Layout.fillWidth: true
+        text: root.controller.appWarning
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        visible: text !== ""
+        color: Model.statusColour(Colours.palette, "warning")
+    }
     // Omarchy shows an action notice in green for 10 s, then fades it out.
     property string shownNotice: ""
     property bool noticeShown: false

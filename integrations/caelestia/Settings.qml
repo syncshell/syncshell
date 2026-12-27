@@ -15,4 +15,6 @@ SettingsObject {
     property string credentialFile: ""
     property string tlsCertificate: ""
     property string expectedDeviceId: ""
+    property string tuiCommand: "default"
+    property string guiCommand: "default"
 }

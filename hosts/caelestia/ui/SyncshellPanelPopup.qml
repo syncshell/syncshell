@@ -132,6 +132,11 @@ FocusScope {
             event.accepted = true;
             return;
         }
+        if (!event.isAutoRepeat && (event.key === Qt.Key_T || event.key === Qt.Key_G) && !controller.view.confirmation && !hasForm) {
+            controller.startApp(event.key === Qt.Key_T ? "tui" : "gui");
+            event.accepted = true;
+            return;
+        }
         if (event.isAutoRepeat || controller.busy || controller.view.confirmation || hasForm)
             return;
         if (event.key === Qt.Key_R)

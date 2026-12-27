@@ -148,7 +148,7 @@ function statusVariant(a) {
     if (!a.online) return ["discovering", "loading", "starting"].indexOf(a.phase) >= 0 ? "sync" : "notify";
     // A folder that waits for the user does not resolve by itself.
     if (a.folderProblemCount > 0 || a.outOfSyncFolderCount > 0) return "notify";
-    if (a.refreshing || syncInProgress(a)) return "sync";
+    if (syncInProgress(a)) return "sync";
     return "default";
 }
 function statusIconUrl(bundleRoot, variant, themed) {

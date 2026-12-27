@@ -23,7 +23,7 @@ QtObject {
     readonly property var folder: service.folder(view.folderId)
     readonly property var device: service.device(view.deviceId)
     readonly property bool fresh: service.online && service.connection.fresh === true
-    readonly property bool busy: !acceptingResults || service.busy || service.refreshing
+    readonly property bool busy: !acceptingResults || service.busy
     readonly property var folderOptions: Model.options(service.folders, "", view.filters, view.sort, fresh, folder => root.folderStatus(folder))
     readonly property var deviceOptions: Model.options(service.remoteDevices(), "", null, "name", fresh)
     property string recentlyLinkedFolderId: ""
@@ -47,6 +47,64 @@ QtObject {
 
     signal restoreFocus(string name)
 
+    // Once the TUI or the GUI runs, the panel stays but leaves it the keyboard.
+    property bool appStarted: false
+    property string appWarning: ""
+    readonly property bool keyboardNeeded: !!view.form || !!view.confirmation || !!drift
+    property Connections appResults: Connections {
+        target: root.service ? root.service.apps || null : null
+        function onStopped(message) {
+            root.appWarning = message;
+        }
+    }
+    function panelOpened() {
+        appStarted = false;
+        appWarning = "";
+        service.apps.check();
+    }
+    function startApp(name) {
+        service.apps.start(name, function (found) {
+            appStarted = appStarted || found;
+            // What is only missing can be installed right here.
+            var missing = !found && service.apps.isDefault(name);
+            appWarning = missing ? "" : service.apps.help(name);
+            if (missing)
+                showAppCommand(name);
+        });
+    }
+    function showAppCommand(name) {
+        if (view.confirmation)
+            return;
+        var shown = service.apps.commandWindow(name);
+        update({
+            confirmation: {
+                title: shown.title,
+                detail: shown.text + "\n\n" + shown.copy + "\n\nMore about it:",
+                link: shown.repository,
+                copy: shown.copy,
+                notice: shown.notice,
+                confirm: shown.button,
+                cancel: "Close"
+            }
+        });
+        restoreFocus("cancel");
+    }
+    function copyAppCommand() {
+        var shown = view.confirmation;
+        service.apps.copyText(shown.copy);
+        // The notice is part of the main page. A settings draft is kept.
+        update({
+            confirmation: null,
+            form: ""
+        });
+        showNotice(shown.notice);
+        restoreFocus("main");
+    }
+    function openAppPage() {
+        if (view.confirmation && view.confirmation.link)
+            Qt.openUrlExternally(view.confirmation.link);
+    }
+
     function retire() {
         if (submittedAction)
             update({
@@ -55,7 +113,7 @@ QtObject {
         acceptingResults = false;
     }
     function connectionChanged() {
-        if (submittedAction || view.form || view.confirmation) {
+        if (submittedAction || view.form || view.confirmation && !view.confirmation.copy) {
             submittedAction = "";
             submitted = null;
             update({
@@ -255,10 +313,10 @@ QtObject {
         restoreFocus("cancel");
     }
     function cancelConfirmation() {
-        if (!acceptingResults || submittedAction)
+        if (!acceptingResults || submittedAction && !(view.confirmation && view.confirmation.copy))
             return;
         // Declining to share leaves the refusal the Add form would give.
-        if (view.confirmation && view.confirmation.args.offerDeviceId)
+        if (view.confirmation && view.confirmation.args && view.confirmation.args.offerDeviceId)
             service.actionError = "Folder ID is already configured";
         update({
             confirmation: null
@@ -353,7 +411,9 @@ QtObject {
     }
     function acceptConfirmation() {
         var c = view.confirmation;
-        if (c)
+        if (c && c.copy)
+            copyAppCommand();
+        else if (c)
             send(c.action, c.args);
     }
     function submitForm() {

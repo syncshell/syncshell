@@ -97,9 +97,11 @@ Escape, `q`, the icon or an outside click closes it: moving the pointer away
 does not close it, and a hovered host popout hands it back when it closes.
 Search supports the Omarchy fuzzy matcher;
 folder filters can combine states. Tab and arrow keys navigate controls.
-Outside editors: `r` rescans, `w` opens Web UI, `p` starts or stops the
-authorized Syncthing service without changing autostart, `s` opens settings
-and `q` closes. Escape dismisses the innermost menu,
+Outside editors: `r` rescans, `w` opens Web UI, `t` and `g` the TUI and the
+GUI, `p` starts or stops the authorized Syncthing service without changing
+autostart, `s` opens settings and `q` closes. The TUI opens in the terminal
+from Caelestia's own settings; which programs start is a Syncshell setting. A
+program that is missing shows how to install it. Escape dismisses the innermost menu,
 confirmation, picker, form, then panel. Closing the panel retains drafts;
 Cancel discards the current form. Confirmations reopen with Cancel focused.
 
@@ -121,7 +123,7 @@ left-side bar: the form opens rightward and stacks on narrow screens.
 Service start/stop and autostart changes require the exact authorized user
 unit/configuration binding to match the selected instance. External instances
 show their state and a reason control is unavailable. Missing installations
-show package-manager guidance and support recovery through Refresh.
+show package-manager guidance, and the core keeps looking on its own.
 
 Web UI selection is explicit. Palette changes update only the currently
 selected `syncshell-caelestia-themed` profile; another adapter's selection is

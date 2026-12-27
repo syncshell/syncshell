@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import "../../../shared/Paths.js" as Paths
 
 QtObject {
     id: root
@@ -26,6 +27,10 @@ QtObject {
         // A packaged service names no path; the core then takes only its default one.
         if (s.lifecycleAuthorized && (!/^[A-Za-z0-9_.@:-]+\.service$/.test(s.lifecycleUnit) || s.lifecycleConfig && !s.lifecycleConfig.startsWith("/")))
             return "Service control requires an exact unit; a configuration path must be absolute";
+        // Left out or empty means Syncshell's own.
+        for (let key of ["tuiCommand", "guiCommand"])
+            if (s[key] && !Paths.isAppCommand(s[key]))
+                return "The TUI and the GUI must be default, a command, or a full path";
         return "";
     }
     function values() {

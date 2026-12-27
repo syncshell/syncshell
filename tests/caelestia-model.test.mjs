@@ -172,7 +172,7 @@ test("hover cannot open the overview: Bar.checkPopout opens popouts whose entry 
 });
 test("status icon and tooltip follow Omarchy precedence without inventing success", () => {
   const base = { phase: "ready", online: true, canControlService: false, lifecycle: {}, installation: { available: true },
-    folderProblemCount: 0, syncingFolderCount: 0, refreshing: false, busy: false, currentActivity: {}, summaryText: "Up to date" };
+    folderProblemCount: 0, syncingFolderCount: 0, busy: false, currentActivity: {}, summaryText: "Up to date" };
   const s = over => Object.assign({}, base, over);
   assert.equal(model.statusVariant(null), "notify");
   assert.equal(model.statusVariant(s({ phase: "core-unavailable", online: false })), "notify");
@@ -180,7 +180,6 @@ test("status icon and tooltip follow Omarchy precedence without inventing succes
   assert.equal(model.statusVariant(s({ online: false, phase: "discovering" })), "sync");
   assert.equal(model.statusVariant(s({ online: false, phase: "error" })), "notify");
   assert.equal(model.statusVariant(s({ folderProblemCount: 1, syncingFolderCount: 1 })), "notify");
-  assert.equal(model.statusVariant(s({ refreshing: true })), "sync");
   assert.equal(model.statusVariant(s({})), "default");
   assert.equal(model.barTooltip(null), "Syncthing unavailable");
   assert.equal(model.barTooltip(s({})), "Syncthing: Up to date");
@@ -189,8 +188,6 @@ test("status icon and tooltip follow Omarchy precedence without inventing succes
   assert.equal(model.statusVariant(s({ outOfSyncFolderCount: 1, syncingFolderCount: 1 })), "notify");
   assert.equal(model.barTooltip(s({ outOfSyncFolderCount: 1, syncingFolderCount: 1, summaryText: "1 folder out of sync" })),
     "Syncthing: 1 folder out of sync");
-  // refreshing alone shows the sync icon but is not a sync in progress
-  assert.equal(model.barTooltip(s({ refreshing: true })), "Syncthing: Up to date");
   assert.equal(model.barTooltip(s({ online: false, syncingFolderCount: 2, summaryText: "Syncthing unavailable" })), "Syncthing: Syncthing unavailable");
   assert.equal(model.barTooltip(s({ installation: { available: false } })), "Syncthing: Syncthing is not installed");
   assert.equal(model.barTooltip(s({ canControlService: true, lifecycle: { active: false } })), "Syncthing: Syncing stopped");
@@ -264,7 +261,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   let shared;
   let saved;
   const offer = { folderId: "libraries", deviceId: "OPTI", label: "libraries", existing: true };
-  const service = { actionError: "", busy: false, refreshing: false,
+  const service = { actionError: "", busy: false,
     pendingFolderOffers: () => [offer], folder: id => id === "libraries" ? { id, label: "Libraries" } : null,
     folderLabel: () => "Libraries", deviceName: () => "optiplex", device: () => null,
     setFolderSharing(...args) { saved = args; return true; },
