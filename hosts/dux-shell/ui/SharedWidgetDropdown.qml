@@ -25,7 +25,6 @@ Item {
     property Component details: null
     property bool detailsOpen: false
     property bool opened: false
-    property var pointer: null
     readonly property var tracker: parentPopout ? parentPopout.transientSurfaceTracker : null
     readonly property var filteredOptions: options.filter(function (option) {
         return Model.matchesOption(option, root.searchText);
@@ -102,16 +101,6 @@ Item {
         event.accepted = true;
     }
 
-    // The list can open right under a resting pointer; only a moving one
-    // selects. Seen from the list, scrolling it by keyboard is no movement.
-    function pointed(spot, index) {
-        var moved = pointer !== null && (Math.abs(spot.x - pointer.x) > 1 || Math.abs(spot.y - pointer.y) > 1);
-        if (moved || pointer === null)
-            pointer = spot;
-        if (moved)
-            list.currentIndex = index;
-    }
-
     function choose(index) {
         var row = filteredOptions[index];
         if (!row)
@@ -155,7 +144,6 @@ Item {
         menu.originY = point.y;
         menu.anchor.updateAnchor();
         setSearch("");
-        pointer = null;
         opened = true;
         Qt.callLater(function () {
             list.currentIndex = Math.max(0, filteredOptions.findIndex(option => option.value === value));
@@ -379,12 +367,10 @@ Item {
                                 implicitWidth: UiConstants.STATUS_DOT
                             }
                         }
-                        MouseArea {
+                        // Hovering selects nothing: a resting pointer would.
+                        StateLayer {
                             id: optionMouse
                             anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onPositionChanged: mouse => root.pointed(mapToItem(list, mouse.x, mouse.y), option.index)
                             onClicked: root.choose(option.index)
                         }
                         DTooltipHost {

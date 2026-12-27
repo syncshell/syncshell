@@ -113,8 +113,9 @@ Notable changes to Syncshell and its shell adapters are documented here.
   beside "Remove Syncthing plugin?" cancels instead of pressing what lies there
 - Omarchy: a resting pointer no longer takes the keyboard cursor when a question
   closes above it, where Return then opened something else
-- Omarchy and Dux: a list that opens under a resting pointer keeps its own row,
-  where Return could choose another folder or device
+- a list that opens under a resting pointer keeps its own row, where Return could
+  choose another folder or device: Omarchy selects only with a moving pointer,
+  Dux and Noctalia, like the others, only with a click
 - Omarchy: the settings menu ends below "Back" without an empty strip
 - start the terminal and the desktop app from the Omarchy panel with "TUI
   (beta)" and "GUI (beta)"; the panel stays open and leaves the keyboard to the
