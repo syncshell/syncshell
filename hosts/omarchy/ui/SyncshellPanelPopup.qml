@@ -353,6 +353,10 @@ KeyboardPanel {
                 fixedActions.activateRescanAll();
             } else if (key === "w")
                 root.controller.openWebUi();
+            else if (key === "t")
+                root.controller.startApp("tui");
+            else if (key === "g")
+                root.controller.startApp("gui");
             else if (key === "p")
                 root.controller.toggleSyncing();
             else if (key === "s")

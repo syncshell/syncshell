@@ -167,12 +167,15 @@ deletions.
 
 ## Keybindings
 
-Also shown in the panel footer.
+Also shown in the panel footer. `t` and `g` are Omarchy only so far; which
+programs they open is set under `[apps]` in the settings.
 
 | Key     | Action                    |
 | ------- | ------------------------- |
 | `r`     | rescan all folders        |
 | `w`     | open the Web UI           |
+| `t`     | open the TUI              |
+| `g`     | open the GUI              |
 | `p`     | start or stop the service |
 | `s`     | open plugin settings      |
 | `q/esc` | close the panel           |

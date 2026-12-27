@@ -7,6 +7,9 @@ import qs.Ui
 Item {
     id: root
 
+    // The key that does the same, in front of the text: "[w]" and "ebUI".
+    property string keyText: ""
+    property color keyColor: foreground
     property string text: ""
     property string busyText: text
     property string iconText: ""
@@ -45,7 +48,30 @@ Item {
         return true;
     }
 
-    implicitWidth: Math.max(interactiveButton.implicitWidth, inertContentWidth + horizontalPadding * 2 + inertButton.borderLeft + inertButton.borderRight)
+    // Omarchy's button has one color for its text.
+    component KeyLabel: Row {
+        property color keyColor
+        property color textColor
+
+        visible: root.keyText !== ""
+        anchors.centerIn: parent
+
+        Repeater {
+            model: [root.keyText, root.text]
+
+            Text {
+                required property int index
+                required property string modelData
+                textFormat: Text.PlainText
+                text: modelData
+                color: index === 0 ? parent.keyColor : parent.textColor
+                font.family: root.fontFamily
+                font.pixelSize: root.fontSize
+            }
+        }
+    }
+
+    implicitWidth: Math.max(interactiveButton.implicitWidth, keyLabel.implicitWidth + horizontalPadding * 2 + inertButton.borderLeft + inertButton.borderRight, inertContentWidth + horizontalPadding * 2 + inertButton.borderLeft + inertButton.borderRight)
     implicitHeight: interactiveButton.implicitHeight
 
     HoverHandler {
@@ -66,7 +92,7 @@ Item {
         id: interactiveButton
         anchors.fill: parent
         visible: root.interactive
-        text: root.text
+        text: root.keyText === "" ? root.text : ""
         iconText: root.iconText
         tooltipText: ""
         bordered: root.bordered
@@ -80,6 +106,12 @@ Item {
         horizontalPadding: root.horizontalPadding
         verticalPadding: root.verticalPadding
         onClicked: root.activate()
+
+        KeyLabel {
+            id: keyLabel
+            keyColor: root.keyColor
+            textColor: root.foreground
+        }
     }
 
     BorderSurface {
@@ -95,7 +127,13 @@ Item {
             cursorShape: Qt.ArrowCursor
         }
 
+        KeyLabel {
+            keyColor: root.inertForeground
+            textColor: root.inertForeground
+        }
+
         Row {
+            visible: root.keyText === ""
             anchors.centerIn: parent
             spacing: Style.spacing.controlGap
 

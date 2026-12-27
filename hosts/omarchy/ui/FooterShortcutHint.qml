@@ -1,12 +1,13 @@
 import QtQuick
 import qs.Commons
 
-// Keys use the theme yellow, like other Omarchy plugin footers.
+// Keys use the theme yellow, like other Omarchy plugin footers. The buttons
+// above carry their own: w, t and g.
 Row {
     id: root
 
     property var controller
-    readonly property var shortcuts: [["r", "escan"], ["w", "ebUI"], ["p", "ause/continue"], ["s", "ettings"]]
+    readonly property var shortcuts: [["r", "escan"], ["p", "ause/continue"], ["s", "ettings"]]
 
     // Only s works before Syncthing is installed.
     readonly property bool syncthingMissing: !!root.controller.syncthing && root.controller.syncthing.syncthingMissing

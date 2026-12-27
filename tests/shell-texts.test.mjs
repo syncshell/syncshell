@@ -137,7 +137,7 @@ test("a service that was stopped on purpose is quiet everywhere", () => {
 
 // Native Omarchy buttons ignore clicks without looking off; the shared one greys.
 const footer = { "Web UI": {
-    omarchy: /SharedWidgetTextButton {\s+id: webUiButton\s+text: "Web UI"[^]*?canActivate: (.+)/,
+    omarchy: /SharedWidgetTextButton {\s+id: webUiButton\s+keyText: "\[w\]"[^]*?canActivate: (.+)/,
     "dux-shell": /text: "Web UI"[^]*?enabled: (.+)/,
     caelestia: /caption: "Web UI"[^]*?disabled: (.+)/,
     "illogical-impulse": /text: "Web UI"[^]*?enabled: (.+)/,

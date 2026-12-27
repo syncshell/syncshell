@@ -74,12 +74,15 @@ test("the commands stand in one place", () => {
 
 test("both buttons are reached by keys beside Web UI, dim but not dead without their program", () => {
   assert.match(footer, /keyboardRows: \[\[webUiButton, tuiButton, guiButton, rescanAllButton, settingsButton\]\]/);
-  for (const [app, label] of [["tui", "TUI"], ["gui", "GUI"]])
-    assert.ok(footer.replace(/\s+/g, " ").includes(`AppButton { id: ${app}Button app: "${app}" text: "${label}" }`), label);
+  for (const [app, label] of [["tui", "T"], ["gui", "G"]])
+    assert.ok(footer.replace(/\s+/g, " ").includes(`AppButton { id: ${app}Button app: "${app}" keyText: "[${label}]" text: "UI" }`), label);
   const button = footer.match(/component AppButton: [^]*?\n    }\n/)[0];
   assert.match(button, /tooltipText: root\.controller\.appHelp\(app\)/);
   assert.match(button, /foreground: root\.controller\.appFound\(app\) \? root\.controller\.foreground : root\.controller\.dim/);
   assert.doesNotMatch(button, /canActivate|enabled:|closeRequested/);
+  assert.match(button, /onClicked: root\.controller\.startApp\(app\)/);
+  for (const [key, app] of [["t", "tui"], ["g", "gui"]])
+    assert.match(popup, new RegExp(`key === "${key}"\\)\\s+root\\.controller\\.startApp\\("${app}"\\)`), "the key does what the click does");
 });
 
 test("the panel steps aside until something in it needs the keyboard, and stops when it closes", () => {
