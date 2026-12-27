@@ -19,12 +19,12 @@ end
 -- back down. The dot stays outside: the host stops drawing what belongs to a
 -- point that has scrolled out of the list.
 local tooltipRise = 38
-local function statusDot(key, color, help, hover)
+local function statusDot(key, color, help)
     local dot, square = Ui.statusDot, Ui.statusSquare
     local margin = (square - dot) / 2
     return ui.row({ width = dot, height = dot, align = "start" }, {
         ui.box({ width = dot, height = dot, radius = dot / 2, fill = color }),
-        ui.row({ key = key, width = 1, height = 1, align = "start", tooltip = help, onHover = hover, translateX = -(dot + 1) / 2, translateY = -margin - tooltipRise }, {
+        ui.row({ key = key, width = 1, height = 1, align = "start", tooltip = help, translateX = -(dot + 1) / 2, translateY = -margin - tooltipRise }, {
             ui.row({ width = square, height = square, translateX = -(square - 1) / 2, translateY = tooltipRise }, {}),
         }),
     })
@@ -192,17 +192,14 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
         -- Omarchy's highlight is a band across the row, status dot included.
         local enabled = row.enabled ~= false and not controller:busy()
         local cells = { ui.label({ text = row.label, fontSize = Ui.body, maxLines = 1, flexGrow = 1, minWidth = 0 }) }
-        local hover = enabled and function(hovered)
-            if hovered == "true" and state.cursor ~= row.id then state.cursor, state.reveal = row.id, false; controller:save() end
-        end or nil
         if row.info then table.insert(cells, infoGlyph()) end
         if row.trailing then table.insert(cells, sender(row.trailing)) end
-        -- The square takes the row's hover, so it marks the row as well.
-        if row.role then table.insert(cells, statusDot("dot-" .. row.id, Palette.roles[row.role], row.description, hover)) end
+        if row.role then table.insert(cells, statusDot("dot-" .. row.id, Palette.roles[row.role], row.description)) end
         return ui.row({ key = "option-" .. key .. "-" .. row.id, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 5,
             fill = index == cursor and "on_surface/0.18" or "#00000000", opacity = enabled and 1 or 0.5,
             onClick = enabled and function() state.open = false; choose(row.id); controller:save() end or nil,
-            onHover = hover, tooltip = row.info }, cells)
+            -- Hovering selects nothing: a resting pointer would.
+            tooltip = row.info }, cells)
     end
     table.insert(children, #matches == 0 and ui.row({ paddingH = 6 }, { Caption.hint(options.empty or "No matches") })
         or Dropdown.results(controller, state, "results-" .. key, #matches, build, 8, Ui.control, cursor))

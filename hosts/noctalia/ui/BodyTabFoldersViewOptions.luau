@@ -76,9 +76,6 @@ function Options.render(controller)
         table.insert(actions, action); table.insert(nodes, node)
         local index = #nodes
         node.props.fill = index == cursor and "on_surface/0.18" or "#00000000"
-        node.props.onHover = function(hovered)
-            if hovered == "true" and v.optionsCursor ~= index then v.optionsCursor = index; controller:save() end
-        end
         return node
     end
     local children = { Caption.render("VIEW OPTIONS") }
