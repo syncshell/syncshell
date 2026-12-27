@@ -58,6 +58,16 @@ FocusScope {
         anchors.fill: parent
         color: Commons.Color.menu.scrim
 
+        // Keeps the mouse from everything behind the question.
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.AllButtons
+            onClicked: if (!root.settling && !root.busy)
+                root.canceled()
+            onWheel: {}
+        }
+
         BorderSurface {
             width: Math.min(parent.width - Style.spacing.panelPadding * 2, Style.space(480))
             height: confirmationColumn.implicitHeight + Style.spacing.panelPadding * 2
@@ -65,6 +75,11 @@ FocusScope {
             radius: Style.cornerRadius
             color: Commons.Color.menu.background
             borderSpec: root.cardBorderSpec
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {}
+            }
 
             Column {
                 id: confirmationColumn

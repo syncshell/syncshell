@@ -60,8 +60,12 @@ FocusScope {
         anchors.fill: parent
         color: Commons.Color.menu.scrim
 
+        // Keeps the mouse from everything behind the question.
         MouseArea {
             anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.AllButtons
+            onWheel: {}
         }
 
         BorderSurface {
