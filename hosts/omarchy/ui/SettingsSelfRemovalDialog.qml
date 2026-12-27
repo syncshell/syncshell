@@ -35,8 +35,17 @@ FocusScope {
     visible: opened
     onOpenedChanged: {
         settling = opened;
-        if (opened)
+        if (opened) {
             selectedChoice = 2;
+            pointerGate.reset();
+        }
+    }
+
+    // A question can open right under a resting pointer; only a moving one
+    // selects.
+    PointerMoveGate {
+        id: pointerGate
+        referenceItem: root
     }
 
     Timer {
@@ -126,9 +135,14 @@ FocusScope {
                             enabled: !root.busy
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: root.selectedChoice = choiceRow.index
-                            onClicked: if (!root.settling)
-                                root.choose()
+                            onPositionChanged: function (mouse) {
+                                if (pointerGate.moved(this, mouse))
+                                    root.selectedChoice = choiceRow.index;
+                            }
+                            onClicked: if (!root.settling) {
+                                root.selectedChoice = choiceRow.index;
+                                root.choose();
+                            }
                         }
                     }
                 }

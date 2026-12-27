@@ -38,6 +38,14 @@ Item {
     ]
 
     implicitHeight: menuColumn.implicitHeight
+    onVisibleChanged: pointerGate.reset()
+
+    // The menu can open right under a resting pointer; only a moving one
+    // selects.
+    PointerMoveGate {
+        id: pointerGate
+        referenceItem: root
+    }
 
     Column {
         id: menuColumn
@@ -109,7 +117,10 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: root.highlightRequested(menuRow.index)
+                    onPositionChanged: function (mouse) {
+                        if (pointerGate.moved(this, mouse))
+                            root.highlightRequested(menuRow.index);
+                    }
                     onClicked: root.activated(menuRow.index)
                 }
             }

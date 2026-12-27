@@ -30,8 +30,17 @@ Item {
 
     visible: opened
     implicitWidth: Style.space(390)
-    onOpenedChanged: if (opened)
-        selectedIndex = 0
+    onOpenedChanged: if (opened) {
+        selectedIndex = 0;
+        pointerGate.reset();
+    }
+
+    // A question can open right under a resting pointer; only a moving one
+    // selects.
+    PointerMoveGate {
+        id: pointerGate
+        referenceItem: root
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -125,7 +134,10 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onEntered: root.selectedIndex = actionButton.index
+                                onPositionChanged: function (mouse) {
+                                    if (pointerGate.moved(this, mouse))
+                                        root.selectedIndex = actionButton.index;
+                                }
                                 onClicked: {
                                     if (actionButton.modelData.confirm)
                                         root.confirmed();
