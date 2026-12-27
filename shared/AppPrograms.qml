@@ -14,7 +14,8 @@ QtObject {
     property var terminal: []
     // What the shell puts in front of a window program.
     property var windowPrefix: []
-    // Installs the web view the GUI needs; without it the user is told.
+    // Installs the web view the GUI needs, where mise is there as well;
+    // without it the user is told what to install.
     property string installWebView: ""
     // Removes packages by name; without it only the file is shown.
     property string dropPackages: ""
@@ -25,6 +26,7 @@ QtObject {
                 title: "TUI (beta)",
                 command: "syncshell-tui",
                 repository: "https://github.com/syncshell/syncshell-tui",
+                needs: installWebView ? "" : "mise",
                 install: "mise use -g github:syncshell/syncshell-tui",
                 remove: "mise unuse -y -g github:syncshell/syncshell-tui"
             },
@@ -32,7 +34,7 @@ QtObject {
                 title: "GUI (beta)",
                 command: "syncshell-gui",
                 repository: "https://github.com/syncshell/syncshell-gui",
-                needs: installWebView ? "" : "WebKitGTK 6.0",
+                needs: installWebView ? "" : "WebKitGTK 6.0 and mise",
                 install: installWebView + "mise use -g github:syncshell/syncshell-gui",
                 remove: "mise unuse -y -g github:syncshell/syncshell-gui"
             }
@@ -51,8 +53,9 @@ QtObject {
     // The files of the found ones.
     property var files: ({})
     // One line per program: its name, then its file if it is there.
-    // mise keeps the link of a program that was still running when removed.
-    readonly property string lookupScript: 'for name do case $name in */*) file=$name; [ -f "$file" ] && [ -x "$file" ] || file=;; *) file=$(command -v -- "$name");; esac; case $file in */mise/shims/*) "$(readlink -f -- "$file")" which "${file##*/}" >/dev/null 2>&1 || file=;; esac; printf "%s\\t%s\\n" "$name" "$file"; done'
+    // Many sessions do not search the folders where mise puts programs, and
+    // mise keeps the link of one that was still running when removed.
+    readonly property string lookupScript: 'PATH="$PATH:$HOME/.local/bin:${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims"; for name do case $name in */*) file=$name; [ -f "$file" ] && [ -x "$file" ] || file=;; *) file=$(command -v -- "$name");; esac; case $file in */mise/shims/*) "$(readlink -f -- "$file")" which "${file##*/}" >/dev/null 2>&1 || file=;; esac; printf "%s\\t%s\\n" "$name" "$file"; done'
     property string _checked: ""
     property bool _again: false
     property bool _announce: false

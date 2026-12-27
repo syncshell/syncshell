@@ -8,6 +8,7 @@ Apps.programs = {
         title = "TUI (beta)",
         command = "syncshell-tui",
         repository = "https://github.com/syncshell/syncshell-tui",
+        needs = "mise",
         install = "mise use -g github:syncshell/syncshell-tui",
         remove = "mise unuse -y -g github:syncshell/syncshell-tui",
     },
@@ -15,15 +16,16 @@ Apps.programs = {
         title = "GUI (beta)",
         command = "syncshell-gui",
         repository = "https://github.com/syncshell/syncshell-gui",
-        needs = "WebKitGTK 6.0",
+        needs = "WebKitGTK 6.0 and mise",
         install = "mise use -g github:syncshell/syncshell-gui",
         remove = "mise unuse -y -g github:syncshell/syncshell-gui",
     },
 }
 
 -- One line per program: its name, then its file if it is there.
--- mise keeps the link of a program that was still running when removed.
-Apps.lookupScript = [[for name do case $name in */*) file=$name; [ -f "$file" ] && [ -x "$file" ] || file=;; *) file=$(command -v -- "$name");; esac; case $file in */mise/shims/*) "$(readlink -f -- "$file")" which "${file##*/}" >/dev/null 2>&1 || file=;; esac; printf "%s\t%s\n" "$name" "$file"; done]]
+-- Many sessions do not search the folders where mise puts programs, and mise
+-- keeps the link of one that was still running when removed.
+Apps.lookupScript = [[PATH="$PATH:$HOME/.local/bin:${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims"; for name do case $name in */*) file=$name; [ -f "$file" ] && [ -x "$file" ] || file=;; *) file=$(command -v -- "$name");; esac; case $file in */mise/shims/*) "$(readlink -f -- "$file")" which "${file##*/}" >/dev/null 2>&1 || file=;; esac; printf "%s\t%s\n" "$name" "$file"; done]]
 -- An error would close the terminal together with its own explanation; being
 -- closed (129 to 143) is none.
 Apps.terminalScript = [["$1"; case $? in 0|129|130|137|143) ;; *) printf "\n%s stopped with an error. Press Return to close." "$(basename -- "$1")"; read -r _;; esac]]

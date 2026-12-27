@@ -2,7 +2,7 @@
 // rules, with each shell's own terminal and settings.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import test from "node:test";
 import vm from "node:vm";
@@ -40,8 +40,8 @@ test("the window names the package the GUI needs, and shows what nobody can remo
     vm.runInContext(shared.match(new RegExp(`\n    function ${name}\\([^]*?\n    }\n`))[0], context);
   const gui = context.commandWindow("gui"), tui = context.commandWindow("tui");
   assert.deepEqual([gui.title, gui.text, gui.copy, gui.button], ["Install GUI (beta)",
-    "Install WebKitGTK 6.0 with your package manager, then run this in a terminal:", "mise use -g github:syncshell/syncshell-gui", "Copy command"]);
-  assert.equal(tui.text, "Run this in a terminal:");
+    "Install WebKitGTK 6.0 and mise with your package manager, then run this in a terminal:", "mise use -g github:syncshell/syncshell-gui", "Copy command"]);
+  assert.equal(tui.text, "Install mise with your package manager, then run this in a terminal:");
   context.missing = [];
   context.files = { "syncshell-tui": "/usr/bin/syncshell-tui", "syncshell-gui": "/home/me/.local/share/mise/shims/syncshell-gui" };
   assert.deepEqual([context.commandWindow("tui").copy, context.commandWindow("tui").button], ["/usr/bin/syncshell-tui", "Copy path"]);
@@ -159,4 +159,26 @@ test("every shell's settings name the two programs, and leave them out by defaul
     assert.match(page, /"tuiCommand"[^]*"guiCommand"/, host);
   }
   assert.match(read("hosts/noctalia/ui/SettingsMenu.luau"), /app\("tui"\),\s+app\("gui"\),/);
+});
+
+test("programs are found where mise puts them, also when the session does not look there", () => {
+  const scripts = [vm.runInNewContext(shared.match(/lookupScript: ('.*')/)[1]), read("hosts/noctalia/controllers/AppController.luau").match(/lookupScript = \[\[(.*?)\]\]/s)[1]];
+  assert.equal(scripts[0], scripts[1]);
+  const home = mkdtempSync(`${tmpdir()}/syncshell-home-`), program = path => {
+    mkdirSync(path.replace(/[^/]+$/, ""), { recursive: true });
+    writeFileSync(path, "#!/bin/sh\n");
+    chmodSync(path, 0o755);
+    return path;
+  };
+  const look = env => spawnSync("/bin/sh", ["-c", scripts[0], "sh", "one", "two"], { encoding: "utf8", env: { HOME: home, PATH: "/usr/bin", ...env } }).stdout;
+  try {
+    const shim = program(`${home}/.local/share/mise/shims/one`), local = program(`${home}/.local/bin/two`);
+    assert.equal(look({}), `one\t${shim}\ntwo\t${local}\n`);
+    assert.equal(look({ MISE_DATA_DIR: `${home}/elsewhere` }), `one\t\ntwo\t${local}\n`);
+    // The session's own path comes first.
+    const own = program(`${home}/own/two`);
+    assert.equal(look({ PATH: `${home}/own:/usr/bin` }), `one\t${shim}\ntwo\t${own}\n`);
+  } finally {
+    rmSync(home, { recursive: true });
+  }
 });
