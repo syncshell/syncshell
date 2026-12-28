@@ -43,6 +43,7 @@ RowLayout {
         keyText: "[G]"
     }
     SharedWidgetTextButton {
+        id: rescanButton
         // The rest of the row, so it always ends with the panel.
         Layout.fillWidth: true
         Layout.preferredWidth: 1
@@ -58,6 +59,8 @@ RowLayout {
     }
     SharedWidgetIconButton {
         id: settingsButton
+        Layout.preferredWidth: rescanButton.height
+        Layout.preferredHeight: rescanButton.height
         icon: "settings"
         help: "Settings"
         disabled: root.controller.busy
