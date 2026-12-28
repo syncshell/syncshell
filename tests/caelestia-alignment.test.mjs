@@ -184,3 +184,8 @@ test("the open tab page lies above the other one, which still catches the pointe
   assert.match(panel, /id: folderPage\n\s+z: tabPages\.folders \? 1 : 0/);
   assert.match(panel, /id: devicePage\n\s+z: tabPages\.folders \? 0 : 1/);
 });
+
+test("the footer's short buttons keep no room for a busy text", () => {
+  const footer = ui("FooterActions");
+  assert.equal(footer.match(/caption: "(ebUI|UI)"\n(\s+\/\/.+\n)*\s+fitCaption: true/g).length, 2);
+});

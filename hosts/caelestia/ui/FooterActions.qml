@@ -18,6 +18,8 @@ RowLayout {
     component AppButton: SharedWidgetTextButton {
         required property string app
         caption: "UI"
+        // They never work, and the row needs the room.
+        fitCaption: true
         horizontalPadding: Tokens.padding.small
         help: root.service.apps.help(app)
         dimmed: !root.service.apps.found(app)
@@ -27,6 +29,7 @@ RowLayout {
     SharedWidgetTextButton {
         keyText: "[w]"
         caption: "ebUI"
+        fitCaption: true
         horizontalPadding: Tokens.padding.small
         disabled: !root.service.online || root.controller.busy
         onClicked: root.service.openWebUi()

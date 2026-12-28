@@ -60,6 +60,7 @@ StyledRect {
                 value: root.idValue
                 // As the name beside it.
                 font: nameButton.font
+                Layout.preferredHeight: nameButton.height
                 help: root.idHelp
                 onCopySucceeded: root.idCopied()
             }
