@@ -40,12 +40,17 @@ KeyboardPanel {
     onStepAsideChanged: if ("yielding" in root)
         root["yielding"] = stepAside
     readonly property var controlRows: {
-        var rows = [[sectionTabs]];
+        var rows = header.keyboardRows.concat([[sectionTabs]]);
         rows = rows.concat(activeSection === "devices" ? remoteDevices.keyboardRows : folderOverview.keyboardRows);
         rows.push([moreButton]);
         rows = rows.concat(moreDetails.keyboardRows);
         rows = rows.concat(fixedActions.keyboardRows);
         return rows;
+    }
+
+    // The cursor starts below the header, which is there for going up.
+    function firstKeyboardAction() {
+        return PanelNavigation.first(controlRows.slice(header.keyboardRows.length), keyCatcher);
     }
 
     function resetKeyboardCursor() {
@@ -58,7 +63,7 @@ KeyboardPanel {
         if (!cursorActive)
             return;
         if (!PanelNavigation.isAvailable(cursorAction, keyCatcher))
-            cursorAction = PanelNavigation.first(controlRows, keyCatcher);
+            cursorAction = firstKeyboardAction();
         if (!cursorAction)
             cursorActive = false;
     }
@@ -78,7 +83,7 @@ KeyboardPanel {
         }
         if (!cursorActive) {
             cursorActive = true;
-            cursorAction = PanelNavigation.first(controlRows, keyCatcher);
+            cursorAction = firstKeyboardAction();
         } else
             cursorAction = PanelNavigation.move(controlRows, cursorAction, dx, dy, keyCatcher);
         if (!cursorAction)
@@ -414,6 +419,7 @@ KeyboardPanel {
             spacing: Style.space(12)
 
             Header {
+                id: header
                 visible: !root.controller.settingsMenuOpen
                 controller: root.controller
                 syncthing: root.controller.syncthing
@@ -422,6 +428,10 @@ KeyboardPanel {
                 warning: root.controller.warning
                 success: root.controller.success
                 fontFamily: root.controller.fontFamily
+                keyboardCursor: root.cursorActive ? root.cursorAction : null
+                onActionHovered: function (action) {
+                    hoverChoice.offer(() => root.selectKeyboardAction(action));
+                }
             }
 
             PanelSeparator {

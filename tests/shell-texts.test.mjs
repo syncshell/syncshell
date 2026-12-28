@@ -648,3 +648,12 @@ test("omarchy's requests cannot be answered while syncthing is stopped", () => {
   for (const tab of ["Folders", "Devices"])
     assert.match(read(`hosts/omarchy/ui/BodyTab${tab}.qml`), /actionsEnabled: .*root\.syncthing\.online && /, tab);
 });
+
+test("the arrow keys reach the header's ID, but start below it", () => {
+  const popup = read("hosts/omarchy/ui/SyncshellPanelPopup.qml");
+  assert.match(read("hosts/omarchy/ui/Header.qml"), /keyboardRows: \[\[copyDeviceIdButton\]\]/);
+  assert.match(popup, /var rows = header\.keyboardRows\.concat\(\[\[sectionTabs\]\]\)/);
+  assert.equal(popup.match(/PanelNavigation\.first\(/g).length, 1, "one start, below the header");
+  assert.match(popup, /PanelNavigation\.first\(controlRows\.slice\(header\.keyboardRows\.length\)/);
+  assert.match(read("hosts/noctalia/models/PanelNavigation.luau"), /start = actions\[1\]\.node\.props\.key == "Copy ID" and actions\[2\]/);
+});

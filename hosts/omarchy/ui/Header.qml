@@ -18,6 +18,9 @@ Column {
     required property color warning
     required property color success
     property string fontFamily: Style.font.family
+    property var keyboardCursor: null
+    readonly property var keyboardRows: [[copyDeviceIdButton]]
+    signal actionHovered(Item action)
 
     width: parent ? parent.width : implicitWidth
     spacing: Style.space(12)
@@ -143,6 +146,11 @@ Column {
                 foreground: root.foreground
                 fontFamily: root.fontFamily
                 fontSize: Math.max(Style.space(8), Style.font.caption - 1)
+                hasCursor: root.keyboardCursor === copyDeviceIdButton
+                onHovered: function (hovered) {
+                    if (hovered)
+                        root.actionHovered(copyDeviceIdButton);
+                }
             }
         }
     }
