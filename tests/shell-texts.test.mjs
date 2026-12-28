@@ -643,3 +643,8 @@ test("every shell has the same title and one copy button of glyph and \"ID\"", (
     }
   }
 });
+
+test("omarchy's requests cannot be answered while syncthing is stopped", () => {
+  for (const tab of ["Folders", "Devices"])
+    assert.match(read(`hosts/omarchy/ui/BodyTab${tab}.qml`), /actionsEnabled: .*root\.syncthing\.online && /, tab);
+});
