@@ -130,7 +130,7 @@ func summarize(s session.Snapshot) ([]condition, string) {
 	activity := ""
 	for _, f := range s.Folders {
 		state := f.Status
-		if state.State == "error" || state.Error != "" || state.PullErrors > 0 || len(state.Errors) > 0 {
+		if state.Problem {
 			problems++
 		}
 		if f.Paused {

@@ -687,3 +687,11 @@ test("omarchy's lists, filters and forms stay on the screen above a bar at the b
     assert.match(source, /margins: Style\.space\(\d+\)\s+bottomMargin: Math\.max\(Style\.space\(\d+\), \w+\.QsWindow\.window\?\.barBelow \|\| 0\)/, file);
   }
 });
+
+test("only the core decides whether a folder has a problem, and syncing comes first", () => {
+  for (const file of ["omarchy/models/PanelModel.js", "dux-shell/models/PanelModel.js", "caelestia/models/PanelModel.js", "illogical-impulse/models/PanelModel.js", "noctalia/models/PanelModel.luau"]) {
+    const source = read(`hosts/${file}`);
+    assert.doesNotMatch(source, /pullErrors( or 0\))? > 0/, file);
+    assert.match(source, /[!~]==? "syncing"\)?( then)? return "ERROR"|!== "syncing"\)\s+return "ERROR"/, file);
+  }
+});

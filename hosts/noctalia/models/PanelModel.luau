@@ -26,9 +26,13 @@ function Model.bool(value)
 end
 
 function Model.folderProblem(folder)
-    local status = folder.status or {}
-    return status.state == "error" or (status.error ~= nil and status.error ~= "")
-        or (status.pullErrors or 0) > 0 or #(status.errors or {}) > 0
+    -- Decided by the core: files that only wait for a device are none.
+    return (folder.status or {}).problem == true
+end
+
+-- A failed file keeps its mark while others still sync.
+function Model.folderFailed(folder, state)
+    return state ~= "UNKNOWN" and state ~= "UNLINKED" and Model.folderProblem(folder)
 end
 
 function Model.folderSyncing(folder)
@@ -124,11 +128,13 @@ function Model.folderRows(snapshot, view, rescan)
     local query = view.search or ""
     for _, folder in snapshot.folders or {} do
         local state = Model.folderState(snapshot, folder, view, rescan)
-        local group = Model.folderStateGroup(state)
+        local failed = Model.folderFailed(folder, state)
+        local group = failed and "errors" or Model.folderStateGroup(state)
         local name = Model.folderLabel(folder)
         if counts[name] > 1 then name ..= " (" .. Model.pathParent(folder.path) .. ")" end
         if view.filters[group] ~= false and Model.matchesSearch(name, query) then
-            table.insert(rows, { id = folder.id, label = name, path = folder.path, group = group, state = state })
+            table.insert(rows, { id = folder.id, label = name, path = folder.path, group = group, state = state,
+                role = failed and "error" or Model.folderStateRole(state) })
         end
     end
     -- Lowercase each label once; the sort compares O(n log n) times within
@@ -322,7 +328,7 @@ function Model.problems(snapshot)
         local status = folder.status or {}
         local errors = status.errors or {}
         local count = math.max(status.pullErrors or 0, #errors)
-        if status.state == "error" or (status.error and status.error ~= "") or count > 0 then
+        if Model.folderProblem(folder) then
             table.insert(rows, { id = folder.id, path = folder.path, label = Model.folderLabel(folder),
                 count = count, shown = #errors, status = status })
         end
@@ -358,7 +364,8 @@ end
 function Model.folderState(snapshot, folder, view, rescan)
     if not (snapshot.connection or {}).online or not folder then return "UNKNOWN" end
     if folder.paused then return "UNLINKED" end
-    if Model.folderProblem(folder) then return "ERROR" end
+    -- One unreadable file must not hide a whole download.
+    if Model.folderProblem(folder) and folder.status.state ~= "syncing" then return "ERROR" end
     local activity = (snapshot.activity or {}).current
     local hasActivity = activity ~= nil and activity.folderId == folder.id
     local syncing = Model.folderSyncing(folder) or hasActivity

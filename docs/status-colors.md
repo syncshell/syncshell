@@ -53,6 +53,14 @@ The Omarchy source of each rule is named in the last column, relative to
 | Destructive actions | unlink, remove, forget                 | error                     | `ui/BodyTabFolders.qml`, cards             |
 | Questions           | the action, never red                  | accent                    | `ui/SharedDialogConfirm.qml`               |
 
+The core decides what a problem is (`problem` in the folder's status):
+
+- A file that only waits for a device is none, although Syncthing lists it among
+  its errors. The folder then shows WAITING, not ERROR.
+- While data moves, SYNCING comes before ERROR, so that one unreadable file does
+  not hide a whole download. The dot in the list and the reason on the card stay
+  red meanwhile.
+
 ## Adapter tokens
 
 Each adapter maps the roles to its shell's theme tokens. Record a token here

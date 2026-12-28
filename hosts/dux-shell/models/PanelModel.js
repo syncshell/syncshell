@@ -67,7 +67,7 @@ function folderGroup(folder, fresh) {
     if (folder.paused)
         return "paused";
     var status = folder.status || {};
-    if (status.error || status.pullErrors > 0 || (status.errors || []).length || status.state === "error")
+    if (status.problem)
         return "errors";
     if (status.outOfSync)
         return status.outOfSync === "waiting" ? "active" : "errors";
@@ -89,7 +89,9 @@ function folderOptions(folders, fresh, groups, sort, presentation) {
             description: String(folder.path || ""),
             group: folderGroup(folder, fresh),
             status: presentation ? presentation(folder) : folderStatus(folder, fresh),
-            statusRole: folderStateRole(presentation ? presentation(folder) : folderStatus(folder, fresh)),
+            // A failed file keeps its mark while others still sync.
+            statusRole: folderGroup(folder, fresh) === "errors" && hasErrors(folder) ? "error"
+                : folderStateRole(presentation ? presentation(folder) : folderStatus(folder, fresh)),
             help: stateHelp(presentation ? presentation(folder) : folderStatus(folder, fresh))
         };
     }).filter(function (row) {
@@ -216,7 +218,8 @@ function folderStatus(folder, fresh, recentlyLinkedId, activity, rescanning) {
     if (!folder || !fresh) return "UNKNOWN";
     if (folder.paused) return "UNLINKED";
     var s = folder.status || {};
-    if (s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error") return "ERROR";
+    // One unreadable file must not hide a whole download.
+    if (s.problem && s.state !== "syncing") return "ERROR";
     // Set by the core for an idle folder that still differs from the cluster:
     // it is not syncing, it waits for the user or for a device.
     var syncing = !s.outOfSync && s.needTotalItems > 0 || s.state === "syncing" || !!activity;
@@ -244,7 +247,7 @@ function folderMeta(folder, fresh, localDeviceId, rescanning) {
     var suffix = folder.label && folder.label !== folderName(folder) ? " · " + folder.label : "";
     // Syncthing reports 0 files for a paused folder, which would look like a loss.
     if (!fresh && !folder.paused) return "Last reported: " + fileCount(s.globalFiles) + " · " + bytes(s.globalBytes) + suffix;
-    if (s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error")
+    if (s.problem)
         return (s.error || (s.errors || [])[0]?.error || "Folder needs attention") + suffix;
     if (folder.paused) return "Syncing paused" + suffix;
     if (rescanning || String(s.state).indexOf("scan") === 0) return "Scanning local changes" + suffix;
@@ -273,8 +276,8 @@ function remoteShareDescription(state) {
 }
 
 function hasErrors(folder) {
-    var s = folder && folder.status || {};
-    return !!(s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error");
+    // Decided by the core: files that only wait for a device are none.
+    return !!(folder && folder.status && folder.status.problem);
 }
 function errorDetails(folder) {
     if (!hasErrors(folder)) return "";

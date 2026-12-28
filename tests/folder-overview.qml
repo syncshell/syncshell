@@ -138,6 +138,7 @@ ShellRoot {
             } : {
                 state: "error",
                 error: "boom",
+                problem: true,
                 errors: 1
             },
             paused: {

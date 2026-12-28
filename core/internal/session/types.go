@@ -76,6 +76,9 @@ type FolderStatus struct {
 	// OutOfSync says why an idle folder still differs from the cluster:
 	// "override" and "revert" wait for the user, "waiting" for a device.
 	OutOfSync string `json:"outOfSync,omitempty"`
+	// Problem is what the user has to look at. Files that only wait for a
+	// device are none, although Syncthing lists them among its errors.
+	Problem bool `json:"problem"`
 }
 
 // FolderError is one bounded current scan or pull error.

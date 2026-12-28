@@ -89,7 +89,7 @@ func TestRotationAndIndependentFileLine(t *testing.T) {
 		}
 	}
 	// A new high-priority condition is visible immediately, not three seconds later.
-	s.Folders[0].Status.PullErrors = 1
+	s.Folders[0].Status.Problem = true
 	out := p.Render(s, start.Add(7*time.Second))
 	if out.Alt != "error" || !strings.Contains(out.Text, "1 folder with errors") || !strings.Contains(out.Text, "report.pdf") {
 		t.Fatalf("error priority hid activity or was delayed: %#v", out)

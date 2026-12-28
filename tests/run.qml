@@ -65,6 +65,7 @@ QtObject {
                     status: {
                         state: "idle",
                         pullErrors: 19,
+                        problem: true,
                         errors: details
                     }
                 },
@@ -173,7 +174,11 @@ QtObject {
             serviceState: "disabled",
             probeIntervalSeconds: 27,
             folderSort: "name",
-            folderFilters: ["ready", "active", "errors", "paused", "unknown"]
+            folderFilters: ["ready", "active", "errors", "paused", "unknown"],
+            appCommands: {
+                tui: "default",
+                gui: "default"
+            }
         };
         compare(SettingsModel.parse(current), expected, "current settings");
         compare(SettingsModel.defaults(), {
@@ -182,7 +187,11 @@ QtObject {
             serviceState: "enabled",
             probeIntervalSeconds: 15,
             folderSort: "name",
-            folderFilters: ["ready", "active", "errors", "paused", "unknown"]
+            folderFilters: ["ready", "active", "errors", "paused", "unknown"],
+            appCommands: {
+                tui: "default",
+                gui: "default"
+            }
         }, "implicit defaults");
         var all = ["ready", "active", "errors", "paused", "unknown"];
         // "all" anywhere, or every group named, is all; one group works with or without a list.
@@ -249,7 +258,11 @@ QtObject {
             serviceState: "enabled",
             probeIntervalSeconds: 15,
             folderSort: "name",
-            folderFilters: ["ready", "active", "errors", "paused", "unknown"]
+            folderFilters: ["ready", "active", "errors", "paused", "unknown"],
+            appCommands: {
+                tui: "default",
+                gui: "default"
+            }
         }, "unversioned migration keeps old defaults");
         compare(migrated.additions.length, 2, "missing defaults are listed");
         compare(migrated.text.indexOf('# owner comment') >= 0, true, "legacy comment survives");

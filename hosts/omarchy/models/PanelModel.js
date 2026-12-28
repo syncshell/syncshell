@@ -51,7 +51,8 @@ function buildFolderRows(syncthing, homePath) {
             error: String(status.error || ""),
             errorDetails: status.errorDetails || [],
             errorCount: errorCount,
-            problem: state === "error" || !!status.error || errorCount > 0,
+            // Decided by the core: files that only wait for a device are none.
+            problem: status.problem === true,
             syncing: outOfSync === "" && (needItems > 0 || state === "syncing"),
             outOfSync: outOfSync,
             scanning: state.indexOf("scan") === 0,
@@ -159,7 +160,8 @@ function folderState(folder, recentlyLinkedFolderId, hasActivity, rescanning) {
         return "UNKNOWN";
     if (folder.paused)
         return "UNLINKED";
-    if (folder.problem)
+    // One unreadable file must not hide a whole download.
+    if (folder.problem && folder.state !== "syncing")
         return "ERROR";
     if (rescanning) {
         if (folder.syncing || hasActivity)

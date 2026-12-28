@@ -11,7 +11,6 @@ function Selector.render(controller)
     local open = ((v.selectors or {}).folder or {}).open
     local rows = open and Model.folderRows(snapshot, v, controller:rescanState()) or {}
     for _, row in rows do
-        row.role = Model.folderStateRole(row.state)
         row.description = Model.folderStateHelp(row.state)
     end
     local node = Dropdown.render(controller, v, "folder", "Folder", rows, v.folderId, function(id) v.folderId = id end, {

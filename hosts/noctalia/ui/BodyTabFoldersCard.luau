@@ -17,7 +17,7 @@ function Card.render(controller, folder)
     local state = Model.folderState(controller.snapshot, folder, controller.view, rescan)
     local scanning = Model.folderRescanning(controller.snapshot, folder, rescan)
     local enabled = online and not controller:busy()
-    local problem = state == "ERROR"
+    local problem = Model.folderFailed(folder, state)
     local canOpen = type(folder.path) == "string" and folder.path ~= ""
     local color = state == "UNKNOWN" and (Palette.roles.muted .. "/0.6") or Palette.roles[Model.folderStateRole(state)]
     local action

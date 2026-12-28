@@ -499,7 +499,9 @@ QtObject {
         for (let i = 0; i < labels.length; i++) {
             let folder = folderById(labels[i].value);
             let state = folderState(folder);
-            let group = PanelModel.folderStateGroup(state);
+            // A failed file keeps its mark while others still sync.
+            let failed = state !== "UNKNOWN" && folder.problem && !folder.paused;
+            let group = failed ? "errors" : PanelModel.folderStateGroup(state);
             if (!folderGroupVisible(group))
                 continue;
             options.push({
@@ -508,7 +510,7 @@ QtObject {
                 state: state,
                 group: group,
                 statusVisible: true,
-                statusColor: folderStateColor(folder),
+                statusColor: failed ? urgent : folderStateColor(folder),
                 statusHelpText: PanelModel.folderStateHelpText(state)
             });
         }

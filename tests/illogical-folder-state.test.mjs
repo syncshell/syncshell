@@ -20,6 +20,11 @@ test("an out-of-sync folder is not shown as syncing", () => {
   assert.equal(model.folderStatus(revert, true, false, false), "OUT OF SYNC");
   assert.equal(model.folderStatus(waiting, true, false, false), "WAITING");
   assert.equal(model.folderStatus(override, true, true, false), "SYNCING");
+  // One failed file marks the folder, but does not hide that the rest still syncs.
+  const mixed = folder({ state: "syncing", needTotalItems: 2, pullErrors: 1, problem: true });
+  assert.equal(model.folderStatus(mixed, true, false, false), "SYNCING");
+  assert.deepEqual(JSON.parse(JSON.stringify(model.folderOptions([mixed], true, null, "name", "", null).map(row => [row.group, row.status, row.role]))), [["errors", "SYNCING", "danger"]]);
+  assert.equal(model.folderStatus(folder({ state: "idle", needTotalItems: 1, outOfSync: "waiting", pullErrors: 1, problem: false }), true, false, false), "WAITING");
   assert.deepEqual(["OUT OF SYNC", "WAITING"].map(model.folderStateRole), ["warning", "warning"]);
   assert.deepEqual([override, waiting].map(f => model.folderGroup(f, true)), ["errors", "active"]);
   assert.equal(model.folderMeta(override, true, "local", false), "Remote changes · override in Web UI");

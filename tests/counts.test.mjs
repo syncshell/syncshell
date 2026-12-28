@@ -61,7 +61,7 @@ test("a paused folder never names a size, also while Syncthing is stopped", () =
     for (const fresh of [true, false]) {
       assert.equal(meta({ paused: true }, fresh), "Syncing paused", host);
       // As on Omarchy, an error comes first.
-      assert.equal(meta({ paused: true, status: { ...status, error: "marker missing" } }, fresh), "marker missing", host);
+      assert.equal(meta({ paused: true, status: { ...status, error: "marker missing", problem: true } }, fresh), "marker missing", host);
     }
     assert.match(meta({}, false), /^Last reported: /, host);
   }

@@ -17,8 +17,7 @@ function folderGroup(folder, fresh) {
     if (!fresh) return "unknown";
     if (folder.paused) return "paused";
     var status = folder.status || {};
-    if (status.error || status.pullErrors > 0 || (status.errors || []).length
-            || status.state === "error") return "errors";
+    if (status.problem) return "errors";
     if (status.outOfSync) return status.outOfSync === "waiting" ? "active" : "errors";
     if (String(status.state).indexOf("scan") === 0 || status.state === "syncing"
             || status.needTotalItems > 0) return "active";
@@ -44,7 +43,8 @@ function folderOptions(folders, fresh, groups, sort, query, stateOf) {
             description: [folder.label, folder.path, folder.id].filter(Boolean).join(" · "),
             group: folderGroup(folder, fresh),
             status: state,
-            role: folderStateRole(state),
+            // A failed file keeps its mark while others still sync.
+            role: folderGroup(folder, fresh) === "errors" && hasErrors(folder) ? "danger" : folderStateRole(state),
             help: folderStateHelp(state)
         };
     });
@@ -154,8 +154,7 @@ function deviceFolderOptions(folders, device, fresh, unconfirmed) {
 
 function folderDisplay(folder, fresh, rescanning) {
     var status = folder.status || {};
-    var errors = !!status.error || Number(status.pullErrors || 0) > 0
-        || (status.errors || []).length > 0 || status.state === "error";
+    var errors = hasErrors(folder);
     var scanning = rescanning || String(status.state || "").indexOf("scan") === 0;
     // Set by the core for an idle folder that still differs from the cluster:
     // it is not syncing, it waits for the user or for a device.
@@ -309,15 +308,16 @@ function folderName(folder) {
 }
 
 function hasErrors(folder) {
-    var s = folder && folder.status || {};
-    return !!(s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error");
+    // Decided by the core: files that only wait for a device are none.
+    return !!(folder && folder.status && folder.status.problem);
 }
 
 function folderStatus(folder, fresh, active, rescanning) {
     if (!folder || !fresh) return "UNKNOWN";
     if (folder.paused) return "UNLINKED";
     var s = folder.status || {};
-    if (hasErrors(folder)) return "ERROR";
+    // One unreadable file must not hide a whole download.
+    if (hasErrors(folder) && s.state !== "syncing") return "ERROR";
     // Set by the core for an idle folder that still differs from the cluster:
     // it is not syncing, it waits for the user or for a device.
     var syncing = !s.outOfSync && s.needTotalItems > 0 || s.state === "syncing" || !!active;

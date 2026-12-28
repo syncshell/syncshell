@@ -9,7 +9,7 @@ const folders = [
   { id: "z", label: "Documents", path: "/work/docs", status: { state: "idle" } },
   { id: "a", label: "Documents", path: "/home/docs", status: { state: "idle" } },
   { id: "busy", label: "Uploads", status: { state: "syncing" } },
-  { id: "error", label: "Broken", status: { state: "idle", pullErrors: 1 } },
+  { id: "error", label: "Broken", status: { state: "idle", pullErrors: 1, problem: true } },
   { id: "paused", label: "Archive", paused: true, status: { state: "idle" } },
   { id: "unknown", label: "Starting", status: {} },
 ];
@@ -67,14 +67,14 @@ test("More grows naturally and overflow clamps", () => {
 });
 
 test("count-only and state-only errors stay visible with fallback details", () => {
-  for (const status of [{ state: "error" }, { state: "idle", pullErrors: 4 },
-    { state: "idle", errors: [{ path: "file", error: "denied" }] }]) {
+  for (const status of [{ state: "error", problem: true }, { state: "idle", pullErrors: 4, problem: true },
+    { state: "idle", problem: true, errors: [{ path: "file", error: "denied" }] }]) {
     const folder = { id: "broken", status };
     assert.equal(model.hasErrors(folder), true);
     assert.ok(model.errorDetails(folder).length > 0);
   }
-  assert.match(model.errorDetails({ status: { pullErrors: 4 } }), /no error details.*Showing 0 of 4 current errors/s);
-  assert.match(model.errorDetails({ status: { errors: [{ path: "file", error: "denied" }] } }), /denied\nfile/);
+  assert.match(model.errorDetails({ status: { pullErrors: 4, problem: true } }), /no error details.*Showing 0 of 4 current errors/s);
+  assert.match(model.errorDetails({ status: { problem: true, errors: [{ path: "file", error: "denied" }] } }), /denied\nfile/);
   assert.equal(model.errorDetails({ status: { state: "idle" } }), "");
   assert.equal(model.hasErrors(null), false);
 });
@@ -83,8 +83,8 @@ test("folder presentation preserves state precedence, local-only and remaining b
   const folder = (status, extra = {}) => ({ id: "one", path: "/work/docs", label: "Archive", status, ...extra });
   const cases = [
     [folder({ state: "idle" }), false, "", false, false, "UNKNOWN"],
-    [folder({ state: "error" }, { paused: true }), true, "", false, false, "UNLINKED"],
-    [folder({ state: "idle", pullErrors: 1 }), true, "", false, false, "ERROR"],
+    [folder({ state: "error", problem: true }, { paused: true }), true, "", false, false, "UNLINKED"],
+    [folder({ state: "idle", pullErrors: 1, problem: true }), true, "", false, false, "ERROR"],
     [folder({ state: "scanning" }), true, "", false, false, "SCANNING"],
     [folder({ state: "scanning", needTotalItems: 2 }), true, "", false, false, "SCAN+SYNC"],
     [folder({ state: "idle" }), true, "", true, true, "SCAN+SYNC"],
@@ -95,6 +95,9 @@ test("folder presentation preserves state precedence, local-only and remaining b
     [folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true, "", false, false, "OUT OF SYNC"],
     [folder({ state: "idle", outOfSync: "revert" }), true, "", false, false, "OUT OF SYNC"],
     [folder({ state: "idle", needTotalItems: 2, outOfSync: "waiting" }), true, "", false, false, "WAITING"],
+    // Syncthing lists a file that no device can send among its errors.
+    [folder({ state: "idle", needTotalItems: 1, outOfSync: "waiting", pullErrors: 1, problem: false }), true, "", false, false, "WAITING"],
+    [folder({ state: "syncing", needTotalItems: 2, pullErrors: 1, problem: true }), true, "", false, false, "SYNCING"],
     [folder({ state: "idle", needTotalItems: 1, outOfSync: "override" }), true, "", true, false, "SYNCING"],
     [folder({}), true, "", false, false, "UNKNOWN"],
   ];
@@ -137,7 +140,7 @@ test("remote share confirmation requires fresh connected unpaused device state",
 });
 
 test("error details group paths by reason and disclose bounded counts", () => {
-  const folder = { status: { pullErrors: 7, errors: [
+  const folder = { status: { problem: true, pullErrors: 7, errors: [
     { path: "one", error: "denied" }, { path: "two", error: "denied" },
     { path: "three", error: "missing" } ] } };
   const detail = model.errorDetails(folder);
@@ -145,9 +148,9 @@ test("error details group paths by reason and disclose bounded counts", () => {
   assert.match(detail, /missing\nthree/);
   assert.equal(detail.match(/denied/g).length, 1);
   assert.match(detail, /Showing 3 of 7 current errors.*Open Web UI/s);
-  assert.equal(model.hasErrors({ status: { state: "error" } }), true);
-  assert.equal(model.hasErrors({ status: { errors: [{ error: "missing" }] } }), true);
-  assert.match(model.errorDetails({ status: { pullErrors: 4 } }), /no error details.*Showing 0 of 4/s);
+  assert.equal(model.hasErrors({ status: { state: "error", problem: true } }), true);
+  assert.equal(model.hasErrors({ status: { problem: true, errors: [{ error: "missing" }] } }), true);
+  assert.match(model.errorDetails({ status: { pullErrors: 4, problem: true } }), /no error details.*Showing 0 of 4/s);
   assert.equal(model.errorDetails({ status: { state: "idle" } }), "");
 });
 

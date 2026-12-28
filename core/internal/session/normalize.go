@@ -2,6 +2,7 @@ package session
 
 import (
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 
@@ -52,8 +53,7 @@ func normalizedCounts(devices []Device, folders []Folder, localDeviceID string) 
 		}
 	}
 	for _, folder := range folders {
-		if folder.Status.State == "error" || folder.Status.Error != "" ||
-			folder.Status.PullErrors > 0 || len(folder.Status.Errors) > 0 {
+		if folder.Status.Problem {
 			counts.FolderProblems++
 		}
 		switch {
@@ -72,6 +72,37 @@ func normalizedCounts(devices []Device, folders []Folder, localDeviceID string) 
 // ends without the user.
 func folderSyncing(state string) bool {
 	return state == "syncing" || state == "sync-preparing" || state == "sync-waiting"
+}
+
+// judge derives what the shells show from what Syncthing reports.
+func (f *Folder) judge() {
+	f.Status.OutOfSync = outOfSync(f.Type, f.Paused, f.Status)
+	f.Status.Problem = hasProblem(f.Status)
+}
+
+func hasProblem(status FolderStatus) bool {
+	if status.State == "error" || status.Error != "" {
+		return true
+	}
+	if len(status.Errors) > 0 {
+		return !waitsForDevice(status.Errors[0].Error)
+	}
+	// The texts come after the number. Until then only a folder that lacks
+	// nothing has failed for sure, at reading its own files.
+	return status.PullErrors > 0 && status.NeedTotalItems == 0
+}
+
+// waitsForDevice tells a file that no connected device can send from one that
+// failed. Syncthing lists both, and only the text says which it is.
+func waitsForDevice(text string) bool {
+	return slices.ContainsFunc([]string{
+		"no connected device has the required version of this file",
+		"peers who had this file went away",
+		"no connection to device",
+		// Until the next try, right after the device went away.
+		"connection closed",
+		"read timeout",
+	}, func(part string) bool { return strings.Contains(text, part) })
 }
 
 // outOfSync names why an idle folder still differs from the cluster. Needed
@@ -108,7 +139,7 @@ func normalizeFolder(
 		MarkerName: boundedIdentifier(folder.MarkerName), Devices: devices,
 		Status: normalizeFolderStatus(status, normalizeFolderErrors(errorsResponse.Errors)),
 	}
-	normalized.Status.OutOfSync = outOfSync(normalized.Type, normalized.Paused, normalized.Status)
+	normalized.judge()
 	return normalized, max(0, max(status.PullErrors, len(errorsResponse.Errors))-maxFolderErrors)
 }
 
@@ -122,7 +153,11 @@ func normalizeFolderStatus(status syncthing.FolderStatus, errors []FolderError) 
 
 func normalizeFolderErrors(wire []syncthing.FolderError) []FolderError {
 	current := append([]syncthing.FolderError(nil), wire...)
+	// Failed files first, so that the limit cannot hide them behind waiting ones.
 	sort.Slice(current, func(i, j int) bool {
+		if a, b := waitsForDevice(current[i].Error), waitsForDevice(current[j].Error); a != b {
+			return b
+		}
 		if current[i].Path == current[j].Path {
 			return current[i].Error < current[j].Error
 		}
