@@ -19,6 +19,12 @@ set -euo pipefail
 [[ $1 == launch && $2 == editor && $# == 3 ]]
 printf '%s\n' "$3" >>"$TEST_SANDBOX/editor-args"
 [[ $3 != *syncshell-settings-reference* ]] || ln -s "$3" "$TEST_REFERENCE"
+# The real call lasts until its window closes, and both must be open at once.
+for _ in {1..30}; do
+  [[ $(wc -l <"$TEST_SANDBOX/editor-args") -lt 2 ]] || exit 0
+  sleep 0.1
+done
+touch "$TEST_SANDBOX/one-by-one"
 MOCK
 cat >"$test_root/bin/syncshell-core" <<'MOCK'
 #!/bin/bash
@@ -44,6 +50,7 @@ QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 \
   timeout 12s quickshell --no-color -p "$test_root/shell.qml"
 [[ -L $target && $(stat -c %a "$test_root/owner.toml") == 640 ]]
 cmp "$test_root/original.toml" "$test_root"/owner.toml.before-port.*
+[[ ! -e $test_root/one-by-one ]]
 # The settings come last, so they have the keyboard.
 [[ -f $(head -n 1 "$test_root/editor-args") ]]
 [[ $(tail -n 1 "$test_root/editor-args") == "$target" ]]
