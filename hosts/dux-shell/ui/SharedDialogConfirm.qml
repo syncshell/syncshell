@@ -98,6 +98,7 @@ FocusScope {
                 flat: true
                 link: true
                 horizontalPadding: 0
+                leftAlign: true
                 KeyNavigation.tab: cancelButton
                 onActiveFocusChanged: if (activeFocus)
                     root.selectedButton = 2
