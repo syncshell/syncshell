@@ -47,7 +47,6 @@ ColumnLayout {
             value: root.controller.draft.deviceId || ""
         }
         SharedWidgetIdCopyButton {
-            caption: ""
             value: root.controller.draft.deviceId || ""
             helpText: "Copy device ID"
         }
