@@ -32,6 +32,7 @@ ColumnLayout {
         text: "Share with devices"
     }
     SharedWidgetMultiSelect {
+        initialFocus: true
         Layout.fillWidth: true
         visible: root.options.length > 0
         placeholder: "Local only"

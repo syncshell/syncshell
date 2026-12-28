@@ -275,7 +275,10 @@ Column {
         panel: root.cardAnchor
         trigger: deviceFoldersButton
         shown: root.foldersOpen && root.selectedDevice && root.visible && root.controller.opened
-        onOpened: foldersForm.reset()
+        onOpened: {
+            foldersForm.reset();
+            foldersForm.focusFirst();
+        }
         onClosed: {
             root.foldersOpen = false;
             foldersForm.reset();
@@ -302,7 +305,10 @@ Column {
         panel: root.cardAnchor
         trigger: addDeviceButton
         shown: root.addOpen && root.visible && root.controller.opened
-        onOpened: addForm.reset()
+        onOpened: {
+            addForm.reset();
+            addForm.focusFirst();
+        }
         onClosed: {
             root.addOpen = false;
             addForm.reset();
@@ -353,7 +359,10 @@ Column {
         panel: root.cardAnchor
         trigger: pendingRequests.acceptButton
         shown: root.acceptOpen && root.selectedPending && root.visible && root.controller.opened
-        onOpened: acceptForm.reset()
+        onOpened: {
+            acceptForm.reset();
+            acceptForm.focusFirst();
+        }
         onClosed: {
             root.acceptOpen = false;
             acceptForm.reset();

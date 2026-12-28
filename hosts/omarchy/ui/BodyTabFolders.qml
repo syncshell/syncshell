@@ -171,7 +171,10 @@ Column {
         panel: root.cardAnchor
         trigger: shareFolderButton
         shown: root.controller.folderShareOpen && root.visible && root.controller.opened
-        onOpened: folderSharingForm.resetDraft()
+        onOpened: {
+            folderSharingForm.resetDraft();
+            folderSharingForm.focusFirst();
+        }
         onClosed: {
             root.controller.folderShareOpen = false;
             folderSharingForm.resetDraft();

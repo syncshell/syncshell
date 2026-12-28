@@ -657,3 +657,19 @@ test("the arrow keys reach the header's ID, but start below it", () => {
   assert.match(popup, /PanelNavigation\.first\(controlRows\.slice\(header\.keyboardRows\.length\)/);
   assert.match(read("hosts/noctalia/models/PanelNavigation.luau"), /start = actions\[1\]\.node\.props\.key == "Copy ID" and actions\[2\]/);
 });
+
+test("device and share forms open on their first field in every shell", () => {
+  for (const [form, field] of [["BodyTabDevicesAddForm", /idField\.field|deviceIdField/], ["BodyTabDevicesAcceptForm", /nameField/],
+    ["BodyTabFoldersShareForm", /devicePicker/], ["BodyTabDevicesFoldersForm", /folderPicker/]]) {
+    for (const host of ["omarchy", "dux-shell"]) {
+      const [, body] = read(`hosts/${host}/ui/${form}.qml`).match(/function focusFirst\(\) \{([^}]*)\}/) ?? [];
+      assert.match(body ?? "", field, `${host} ${form}`);
+    }
+    assert.match(read(`hosts/caelestia/ui/${form}.qml`), /syncshellInitialFocus|initialFocus: true/, `caelestia ${form}`);
+  }
+  const omarchy = read("hosts/omarchy/ui/BodyTabDevices.qml") + read("hosts/omarchy/ui/BodyTabFolders.qml");
+  for (const form of ["foldersForm", "addForm", "acceptForm", "folderSharingForm"]) assert.match(omarchy, new RegExp(`onOpened: \\{[^}]*${form}\\.focusFirst\\(\\)`), form);
+  assert.match(read("hosts/noctalia/ui/BodyTabDevicesAddForm.luau"), /"Device ID", \{ focus = true/);
+  assert.match(read("hosts/noctalia/ui/BodyTabDevicesAcceptForm.luau"), /"Optional name", focus = true/);
+  assert.match(read("hosts/noctalia/controllers/PanelController.luau"), /actionCursor = "key:shares-sharing"/);
+});

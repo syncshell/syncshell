@@ -30,6 +30,10 @@ Item {
         draftDeviceIds = selected;
     }
 
+    function focusFirst() {
+        devicePicker.focusTrigger();
+    }
+
     function closePopups() {
         devicePicker.close();
     }

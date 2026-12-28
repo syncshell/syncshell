@@ -42,6 +42,7 @@ ColumnLayout {
         text: "Existing shares"
     }
     SharedWidgetMultiSelect {
+        initialFocus: true
         Layout.fillWidth: true
         visible: root.hasShares
         placeholder: options.length ? "No folders selected" : "No confirmed shares"
@@ -67,6 +68,7 @@ ColumnLayout {
         }
     }
     SharedWidgetMultiSelect {
+        initialFocus: true
         id: unconfirmed
         Layout.fillWidth: true
         visible: root.hasShares

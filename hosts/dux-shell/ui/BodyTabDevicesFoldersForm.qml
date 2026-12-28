@@ -17,6 +17,9 @@ ColumnLayout {
                     description: [f.path, f.id, Model.remoteShareDescription(Model.remoteShare(f, device || {}, controller.fresh))].filter(Boolean).join(" · ")
                 }));
     }
+    function focusFirst() {
+        (folderPicker.enabled ? folderPicker : unconfirmedPicker).focusTrigger();
+    }
     spacing: Theme.spacingS
     BodyFormHeader {
         Layout.fillWidth: true
@@ -37,6 +40,7 @@ ColumnLayout {
         color: Theme.onSurfaceVariant
     }
     SharedWidgetMultiSelect {
+        id: folderPicker
         visible: root.hasShares
         Layout.fillWidth: true
         placeholder: options.length ? "No folders selected" : "No confirmed shares"

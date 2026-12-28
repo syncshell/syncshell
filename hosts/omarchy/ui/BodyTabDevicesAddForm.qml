@@ -29,6 +29,10 @@ Item {
         deviceName = "";
     }
 
+    function focusFirst() {
+        idField.field.forceActiveFocus();
+    }
+
     function closePopups() {
         sourceSelector.close();
     }
@@ -84,6 +88,7 @@ Item {
         }
 
         SharedWidgetFormField {
+            id: idField
             label: "Device ID"
             text: root.deviceId
             fieldEnabled: root.sourceId === ""

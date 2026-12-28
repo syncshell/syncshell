@@ -5,7 +5,7 @@ import Quickshell
 import "../hosts/omarchy/ui"
 
 // Tab reaches every usable button of a form and Return presses it, so no form
-// needs the mouse for its last step.
+// needs the mouse for its last step. Each one opens on its first field.
 ShellRoot {
     id: root
 
@@ -14,10 +14,10 @@ ShellRoot {
     readonly property string deviceId: "ABCDEFG-ABCDEFG-ABCDEFG-ABCDEFG-ABCDEFG-ABCDEFG-ABCDEFG-ABCDEFG"
     readonly property var forms: [
         { item: addFolder, buttons: ["CANCEL", "BROWSE", "NEW ID", "ADD FOLDER"] },
-        { item: shareFolder, buttons: ["CANCEL", "SAVE SHARING"] },
-        { item: addDevice, buttons: ["CANCEL", "ADD REMOTE DEVICE"] },
-        { item: acceptDevice, buttons: ["CANCEL", "ID", "ACCEPT REMOTE DEVICE REQUEST"] },
-        { item: deviceFolders, buttons: ["CANCEL", "SAVE SHARING"] }
+        { item: shareFolder, first: () => name(window.activeFocusItem) === "" && window.activeFocusItem.cursorPosition === undefined, buttons: ["CANCEL", "SAVE SHARING"] },
+        { item: addDevice, first: () => addDevice.deviceId.indexOf("X") >= 0 && addDevice.deviceName === "", buttons: ["CANCEL", "ADD REMOTE DEVICE"] },
+        { item: acceptDevice, first: () => acceptDevice.nameText.indexOf("x") >= 0, buttons: ["CANCEL", "ID", "ACCEPT REMOTE DEVICE REQUEST"] },
+        { item: deviceFolders, first: () => name(window.activeFocusItem) === "" && window.activeFocusItem.cursorPosition === undefined, buttons: ["CANCEL", "SAVE SHARING"] }
     ]
 
     QtObject {
@@ -128,6 +128,12 @@ ShellRoot {
         deviceFolders.draftFolderIds = [];
     }
 
+    function isIn(item, parent) {
+        while (item && item !== parent)
+            item = item.parent;
+        return !!item;
+    }
+
     function name(item) {
         return item && item.hasOwnProperty("iconText") ? item.text : "";
     }
@@ -144,7 +150,9 @@ ShellRoot {
             if (name(item))
                 seen.push(name(item));
         }
-        return seen;
+        // Read from the top of the form, wherever the round began.
+        var top = seen.indexOf("CANCEL");
+        return seen.slice(top).concat(seen.slice(0, top));
     }
 
     Timer {
@@ -163,6 +171,15 @@ ShellRoot {
                 root.forms.forEach(other => other.item.visible = other === form);
                 Qt.callLater(root.fill);
                 return;
+            }
+            if (form.first) {
+                // The place of an earlier visit must not decide.
+                input.keyClick(Qt.Key_Tab);
+                form.item.focusFirst();
+                input.keyClick(Qt.Key_X);
+                root.check(root.isIn(window.activeFocusItem, form.item), true, "focus in " + form.item);
+                root.check(form.first(), true, "first field of " + form.item);
+                root.fill();
             }
             root.check(root.walk(), form.buttons, "buttons reached in " + form.item);
             for (let press = 0; press < 20 && root.name(window.activeFocusItem) !== form.buttons[form.buttons.length - 1]; press++)

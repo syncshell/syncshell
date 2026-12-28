@@ -15,7 +15,7 @@ function Form.render(controller, form)
     local children = {
         BodyFormHeader.render(controller, "ACCEPT REMOTE DEVICE REQUEST"),
         inline("Name", ui.input({ key = "form-" .. tostring(form.token) .. "-name-" .. tostring(form.sourceRevision or 0), value = form.name or "",
-            placeholder = "Optional name", height = Ui.field, fontSize = Ui.body, flexGrow = 1, enabled = not controller:busy(),
+            placeholder = "Optional name", focus = true, height = Ui.field, fontSize = Ui.body, flexGrow = 1, enabled = not controller:busy(),
             onChange = function(value) form.name = value; controller:save() end })),
     }
     if form.address and form.address ~= "" then

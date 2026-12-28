@@ -38,6 +38,9 @@ Item {
     function open() {
         popup.open();
     }
+    function focusTrigger() {
+        trigger.forceActiveFocus();
+    }
     function close() {
         popup.close();
     }

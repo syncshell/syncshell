@@ -25,6 +25,10 @@ Item {
         nameText = String(device && device.name || "");
     }
 
+    function focusFirst() {
+        nameField.forceActiveFocus();
+    }
+
     onDeviceChanged: reset()
     onVisibleChanged: if (visible)
         reset()
@@ -60,6 +64,7 @@ Item {
             }
 
             TextField {
+                id: nameField
                 Layout.fillWidth: true
                 text: root.nameText
                 placeholderText: "Optional name"

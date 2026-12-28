@@ -48,6 +48,10 @@ Item {
         draftFolderIds = originalFolderIds.slice();
     }
 
+    function focusFirst() {
+        (folderPicker.enabled ? folderPicker : unconfirmedPicker).focusTrigger();
+    }
+
     function reconcileDevice() {
         if (!device || device.id !== draftDeviceId) {
             reset();

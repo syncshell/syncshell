@@ -31,7 +31,7 @@ end
 
 function Form.render(controller, form)
     local children = { BodyFormHeader.render(controller, "ADD REMOTE DEVICE"), sourceSelector(controller, form) }
-    table.insert(children, FormField.render(controller, form, "deviceId", "Device ID", {
+    table.insert(children, FormField.render(controller, form, "deviceId", "Device ID", { focus = true,
         enabled = not form.sourceId or form.sourceId == "",
         revision = form.sourceRevision, placeholder = "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-..." }))
     if form.nearbyEmpty then

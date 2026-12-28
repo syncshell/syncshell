@@ -48,6 +48,8 @@ Item {
     // An open list does not outlive its field.
     onVisibleChanged: if (!visible)
         menu.close()
+    // The form's own first stop, instead of "Cancel" above it.
+    property bool initialFocus: false
     function focusTrigger() {
         trigger.forceActiveFocus();
     }
@@ -57,6 +59,7 @@ Item {
     // A field-like trigger: caption left, chevron right, as in Omarchy.
     StyledRect {
         id: trigger
+        objectName: root.initialFocus && !root.disabled ? "syncshellInitialFocus" : ""
         anchors.fill: parent
         implicitWidth: triggerLabel.implicitWidth + chevron.implicitWidth + Tokens.padding.medium * 3
         // Even, like the shell's icon buttons, so the row has one height.

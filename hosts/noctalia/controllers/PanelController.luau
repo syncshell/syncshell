@@ -396,6 +396,7 @@ function Controller:openForm(kind, target)
         folderId = "", deviceId = "", path = "", label = "", name = "", address = "" }
     if kind == "sharing" then
         form.folderId = target.id
+        self.view.actionCursor = "key:shares-sharing"
         for _, device in target.devices or {} do
             if device.id ~= (self.snapshot.identity or {}).deviceId then form.selected[device.id] = true end
         end
@@ -404,6 +405,7 @@ function Controller:openForm(kind, target)
             self:notice("This device is no longer configured", "error"); self:save(); return
         end
         form.deviceId = target.id
+        self.view.actionCursor = #Model.deviceShares(self.snapshot, target.id).confirmed > 0 and "key:shares-confirmed" or "key:shares-unconfirmed"
         for _, folder in self.snapshot.folders or {} do
             if Model.shares(folder, target.id) then form.selected[folder.id] = true end
         end

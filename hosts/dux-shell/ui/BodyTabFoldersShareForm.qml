@@ -8,6 +8,9 @@ ColumnLayout {
     id: root
     required property var controller
     property var parentPopout: null
+    function focusFirst() {
+        devicePicker.focusTrigger();
+    }
     spacing: Theme.spacingS
     BodyFormHeader {
         Layout.fillWidth: true
@@ -28,6 +31,7 @@ ColumnLayout {
         color: Theme.onSurfaceVariant
     }
     SharedWidgetMultiSelect {
+        id: devicePicker
         visible: root.controller.shareableDeviceOptions.length > 0
         Layout.fillWidth: true
         placeholder: "Local only"
