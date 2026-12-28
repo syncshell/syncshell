@@ -6,4 +6,6 @@ return {
     -- may be 353 px wide in the panel's content column, minus 12 padding and the
     -- 1 px border on each side. Wider, a fitted dialog runs into its padding.
     dialogText = 326, smallControl = 18, heroIcon = 34, statusDot = 7, statusSquare = 15,
+    -- Between a symbol and its word, on a name and its copy button.
+    iconGap = 2,
 }

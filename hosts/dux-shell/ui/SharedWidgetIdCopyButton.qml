@@ -14,6 +14,7 @@ SharedWidgetTextButton {
     signal copySucceeded
     controlHeight: UiConstants.SMALL_CONTROL_HEIGHT
     horizontalPadding: Theme.spacingS
+    iconGap: 2
     iconName: copied ? "check" : "content_copy"
     text: "ID"
     help: error || (copied ? "Copied" : helpText)

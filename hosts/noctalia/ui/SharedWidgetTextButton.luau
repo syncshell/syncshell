@@ -31,7 +31,7 @@ function TextButton.keyed(key, keyText, text, callback, enabled, dimmed, help)
 end
 
 function TextButton.chip(key, glyph, text, callback, enabled, help)
-    return ui.row({ key = key, gap = 6, align = "center", height = Ui.cardControl, paddingH = 6, radius = 0, border = "outline_variant", borderWidth = 1,
+    return ui.row({ key = key, gap = Ui.iconGap, align = "center", height = Ui.cardControl, paddingH = 6, radius = 0, border = "outline_variant", borderWidth = 1,
         minWidth = 0, tooltip = help, onClick = enabled ~= false and callback or nil }, {
         ui.glyph({ name = glyph, size = Ui.body, color = "on_surface" }),
         -- Leaves room for the copy button and the widest state badge,

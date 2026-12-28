@@ -32,6 +32,7 @@ SharedWidgetTooltipButton {
     bordered: true
     fontSize: Style.font.body
     iconSize: fontSize
+    iconGap: 2
     horizontalPadding: Math.round(fontSize / 2)
     verticalPadding: 0
     onClicked: copy()

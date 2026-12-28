@@ -18,6 +18,7 @@ IconTextButton {
     type: TextButton.Tonal
     horizontalPadding: Tokens.padding.small
     verticalPadding: 0
+    spacing: 2
     icon: copied ? "check" : "content_copy"
     text: "ID"
     font: Tokens.font.body.medium

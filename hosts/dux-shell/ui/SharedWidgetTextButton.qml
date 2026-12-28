@@ -31,6 +31,7 @@ FocusScope {
     property color textColor: Theme.onSurface
     // None for a link within a line, as on Omarchy.
     property real horizontalPadding: Theme.spacingM
+    property real iconGap: Theme.spacingXS
     readonly property real minPadding: Math.min(Theme.spacingS, horizontalPadding)
     // Omarchy's placeholders look disabled but keep their tooltip.
     property bool canActivate: true
@@ -50,7 +51,7 @@ FocusScope {
             clicked();
     }
     activeFocusOnTab: enabled && canActivate
-    readonly property real iconRoom: shownIcon !== "" || busyText ? fontSize + 4 + (text !== "" ? Theme.spacingXS : 0) : 0
+    readonly property real iconRoom: shownIcon !== "" || busyText ? fontSize + 4 + (text !== "" ? iconGap : 0) : 0
     implicitWidth: iconRoom + (text !== "" ? Math.max(textMetrics.advanceWidth, busyMetrics.advanceWidth) + 1 : 0) + horizontalPadding * 2
     implicitHeight: controlHeight
     Keys.onPressed: event => activateKey(event)
@@ -79,7 +80,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             x: root.leftAlign ? root.horizontalPadding : (parent.width - width) / 2
             layoutDirection: root.iconAfter ? Qt.RightToLeft : Qt.LeftToRight
-            spacing: root.shownIcon !== "" && root.text !== "" ? Theme.spacingXS : 0
+            spacing: root.shownIcon !== "" && root.text !== "" ? root.iconGap : 0
             DIcon {
                 id: icon
                 anchors.verticalCenter: parent.verticalCenter

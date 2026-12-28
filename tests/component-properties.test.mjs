@@ -17,7 +17,7 @@ const foreign = {
   IconButton: "icon disabled checked isToggle",
   "QQC.ToolTip": "text",
   StyledTextField: "text readOnly topPadding bottomPadding",
-  IconTextButton: "icon font checked isToggle focusPolicy inactiveOnColour horizontalPadding verticalPadding",
+  IconTextButton: "icon font spacing checked isToggle focusPolicy inactiveOnColour horizontalPadding verticalPadding",
   "Ui.Button": "text iconText iconSize fontFamily fontSize foreground bordered focusable hasCursor leftAlign horizontalPadding verticalPadding",
 };
 const strip = source => source.replace(/\/\*[^]*?\*\//g, "").replace(/(^|[^:"'])\/\/.*$/gm, "$1");

@@ -66,6 +66,7 @@ BorderSurface {
             fontFamily: root.fontFamily
             fontSize: Style.font.body
             iconSize: Style.font.body
+            iconGap: copyIdControl.iconGap
             horizontalPadding: Style.space(6)
             verticalPadding: Style.space(2)
             enabled: root.titleEnabled

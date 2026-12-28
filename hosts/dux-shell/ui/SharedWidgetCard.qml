@@ -62,6 +62,7 @@ StyledRect {
                 Layout.maximumWidth: content.width - copyButton.width - root.sideWidth - Theme.spacingXS * 2 - Theme.spacingM
                 leftAlign: true
                 iconName: root.iconName
+                iconGap: copyButton.iconGap
                 fontSize: Theme.fontSizeMedium
                 text: root.title
                 help: root.titleHelp

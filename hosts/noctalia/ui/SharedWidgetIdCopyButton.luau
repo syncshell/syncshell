@@ -6,7 +6,7 @@ local IdCopyButton = {}
 -- that one drops its glyph below the text.
 function IdCopyButton.render(controller, value, key, help, notice, fontSize)
     local size, known = fontSize or Ui.body, value ~= nil and value ~= ""
-    return ui.row({ key = key, gap = 4, align = "center", height = size + 8, paddingH = size // 2, radius = 4,
+    return ui.row({ key = key, gap = Ui.iconGap, align = "center", height = size + 8, paddingH = size // 2, radius = 4,
         border = "outline_variant", borderWidth = 1, opacity = known and 1 or 0.5, tooltip = help,
         onClick = known and function() controller:copy(value, notice or "ID copied") end or nil }, {
         ui.glyph({ name = "copy", size = size, color = "on_surface" }),

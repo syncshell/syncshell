@@ -49,6 +49,7 @@ StyledRect {
                 id: nameButton
                 maxCaptionWidth: content.width - copyButton.width - root.sideWidth - iconLabel.implicitWidth - spacing - horizontalPadding * 2 - Tokens.spacing.medium * 2
                 icon: root.icon
+                spacing: copyButton.spacing
                 caption: root.title
                 help: root.titleHelp
                 disabled: !root.titleEnabled

@@ -13,7 +13,7 @@ SharedWidgetTextButton {
     objectName: "copy-id-" + value
     leadingSymbol: copied ? "check" : "copy"
     symbolSize: 16
-    symbolGap: 4
+    symbolGap: 2
     text: "ID"
     accessibleLabel: copied ? "Copied" : "Copy ID"
     compact: true

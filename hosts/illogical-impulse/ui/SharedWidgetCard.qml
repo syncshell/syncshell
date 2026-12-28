@@ -51,6 +51,7 @@ Rectangle {
                 Layout.maximumWidth: content.width - copy.width - root.sideWidth - 16
                 style: root.style
                 leadingSymbol: root.icon
+                symbolGap: copy.symbolGap
                 text: root.title
                 help: root.titleHelp
                 enabled: root.titleEnabled
