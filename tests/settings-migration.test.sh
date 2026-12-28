@@ -15,9 +15,10 @@ export PATH=$test_root/bin:$PATH
 cat >"$test_root/bin/omarchy" <<'MOCK'
 #!/bin/bash
 set -euo pipefail
-[[ $1 == launch && $2 == editor && $# == 4 ]]
-printf '%s\n' "$3" "$4" >"$TEST_SANDBOX/editor-args"
-ln -s "$4" "$TEST_REFERENCE"
+# Omarchy's own editor refuses a second file.
+[[ $1 == launch && $2 == editor && $# == 3 ]]
+printf '%s\n' "$3" >>"$TEST_SANDBOX/editor-args"
+[[ $3 != *syncshell-settings-reference* ]] || ln -s "$3" "$TEST_REFERENCE"
 MOCK
 cat >"$test_root/bin/syncshell-core" <<'MOCK'
 #!/bin/bash
@@ -43,8 +44,9 @@ QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 \
   timeout 12s quickshell --no-color -p "$test_root/shell.qml"
 [[ -L $target && $(stat -c %a "$test_root/owner.toml") == 640 ]]
 cmp "$test_root/original.toml" "$test_root"/owner.toml.before-port.*
-[[ $(head -n 1 "$test_root/editor-args") == "$target" ]]
-[[ -f $(tail -n 1 "$test_root/editor-args") ]]
+# The settings come last, so they have the keyboard.
+[[ -f $(head -n 1 "$test_root/editor-args") ]]
+[[ $(tail -n 1 "$test_root/editor-args") == "$target" ]]
 # Cold startup and migration may configure intent, but never mutate the daemon.
 jq -es 'all(.type == "configure" or .type == "shutdown")' \
   "$test_root/requests" >/dev/null
