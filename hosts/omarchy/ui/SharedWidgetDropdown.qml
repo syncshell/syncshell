@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -322,6 +323,8 @@ Item {
                 x: 0
                 y: trigger.height + Style.spacing.xxs
                 width: trigger.width
+                margins: Style.space(12)
+                bottomMargin: Math.max(Style.space(12), root.QsWindow.window?.barBelow || 0)
                 implicitHeight: searchHeader.height + Math.min(Math.max(1, root.matchingOptions.length) * root.popupRowHeight + Math.max(0, root.matchingOptions.length - 1) * Style.spacing.labelGap + Style.spacing.xxs, root.popupRowHeight * 8 + 7 * Style.spacing.labelGap + Style.spacing.xxs)
                 padding: Style.spacing.hairline
                 leftPadding: Border.left(root.popupBorderSpec) + Style.spacing.hairline

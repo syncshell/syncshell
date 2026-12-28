@@ -673,3 +673,11 @@ test("device and share forms open on their first field in every shell", () => {
   assert.match(read("hosts/noctalia/ui/BodyTabDevicesAcceptForm.luau"), /"Optional name", focus = true/);
   assert.match(read("hosts/noctalia/controllers/PanelController.luau"), /actionCursor = "key:shares-sharing"/);
 });
+
+test("omarchy's lists, filters and forms stay on the screen above a bar at the bottom", () => {
+  for (const file of ["BodyFormSideCard", "BodyTabFoldersViewOptions", "SharedWidgetDropdown", "SharedWidgetMultiSelect"]) {
+    const source = read(`hosts/omarchy/ui/${file}.qml`);
+    assert.match(source, /^import Quickshell$/m, file);
+    assert.match(source, /margins: Style\.space\(\d+\)\s+bottomMargin: Math\.max\(Style\.space\(\d+\), \w+\.QsWindow\.window\?\.barBelow \|\| 0\)/, file);
+  }
+});

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -262,6 +263,8 @@ Item {
         x: root.width - width
         y: root.height + Style.spacing.xxs
         width: Style.spacing.dropdownWidth
+        margins: Style.space(12)
+        bottomMargin: Math.max(Style.space(12), root.QsWindow.window?.barBelow || 0)
         implicitHeight: content.implicitHeight + topPadding + bottomPadding
         padding: Style.space(8)
         focus: true
