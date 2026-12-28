@@ -4,6 +4,7 @@ import Quickshell
 import qs.Common
 import qs.Services
 import "../models/PanelModel.js" as Model
+import "../../../shared/Paths.js" as Paths
 
 SharedWidgetCard {
     id: root
@@ -18,7 +19,13 @@ SharedWidgetCard {
     titleEnabled: !!folder && !!folder.path
     // `dms open` always asks which program; this takes the file manager, as Dux
     // itself does. Older versions lack it.
-    onTitleClicked: typeof SessionService.openPath === "function" ? SessionService.openPath(folder.path) : Quickshell.execDetached(["xdg-open", folder.path])
+    onTitleClicked: {
+        var path = Paths.resolveFolderPath(folder.path, controller.service.homePath);
+        if (typeof SessionService.openPath === "function")
+            SessionService.openPath(path);
+        else
+            Quickshell.execDetached(["xdg-open", path]);
+    }
     idValue: folder ? folder.id : ""
     idHelp: "Copy folder ID"
     onIdCopied: controller.showNotice("Folder ID copied", 5000)

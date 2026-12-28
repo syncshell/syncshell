@@ -476,9 +476,15 @@ test("without folders More follows the one line, without the card's empty space"
 
 test("a folder opens in the file manager, not in a list of programs", () => {
   const card = read("hosts/dux-shell/ui/BodyTabFoldersCard.qml");
-  assert.match(card, /SessionService\.openPath\(folder\.path\)/);
+  assert.match(card, /SessionService\.openPath\(path\)/);
   assert.match(card, /import qs\.Services/);
   assert.doesNotMatch(card, /"dms", "open"/);
+});
+
+test("a folder that syncthing keeps as ~/name opens in every shell", () => {
+  for (const file of ["illogical-impulse/ui/BodyTabFoldersCard.qml", "dux-shell/ui/BodyTabFoldersCard.qml", "caelestia/ui/BodyTabFoldersCard.qml", "omarchy/controllers/PanelController.qml"])
+    assert.match(read(`hosts/${file}`), /Paths\.resolveFolderPath\(folder( \? folder)?\.path/, file);
+  assert.match(read("hosts/noctalia/controllers/PanelController.luau"), /function Controller:openPath\(path\)[^]*?expandPath/);
 });
 
 test("accepting a device is a request in the title, on the button and on the check mark", () => {

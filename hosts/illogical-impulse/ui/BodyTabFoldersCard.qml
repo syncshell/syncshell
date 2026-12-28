@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../models/PanelModel.js" as Model
+import "../../../shared/Paths.js" as Paths
 
 // Omarchy's folder card: name, copy, state chip; activity, detail and path
 // rows beside Rescan, or Forget once the folder is unlinked.
@@ -18,7 +19,7 @@ SharedWidgetCard {
     title: Model.folderName(folder)
     titleHelp: folder.path ? "Open " + folder.path : "Folder unavailable"
     titleEnabled: !!folder.path
-    onTitleClicked: Quickshell.execDetached(["xdg-open", folder.path])
+    onTitleClicked: Quickshell.execDetached(["xdg-open", Paths.resolveFolderPath(folder.path, service.homePath)])
     idValue: folder.id
     idNotice: "Folder ID copied"
     idHelp: "Copy folder ID"
