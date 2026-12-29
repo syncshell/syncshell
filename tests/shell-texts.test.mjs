@@ -688,6 +688,11 @@ test("omarchy's lists, filters and forms stay on the screen above a bar at the b
   }
 });
 
+test("a filter window without room below its button stands beside it", () => {
+  assert.match(read("hosts/caelestia/ui/SharedWidgetDropdown.qml"), /x: parent\.width - width - \(y < below \? filterButton\.width \+ searchRow\.spacing : 0\)/);
+  assert.match(read("hosts/illogical-impulse/ui/SharedWidgetDropdown.qml"), /rightMargin = filters\.y < below \? accessory\.width \+ searchRow\.spacing : 0/);
+});
+
 test("only the core decides whether a folder has a problem, and syncing comes first", () => {
   for (const file of ["omarchy/models/PanelModel.js", "dux-shell/models/PanelModel.js", "caelestia/models/PanelModel.js", "illogical-impulse/models/PanelModel.js", "noctalia/models/PanelModel.luau"]) {
     const source = read(`hosts/${file}`);

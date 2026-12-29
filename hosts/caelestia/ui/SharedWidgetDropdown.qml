@@ -428,9 +428,11 @@ Item {
                     readonly property int inset: root.Tokens.padding.small
                     width: Math.min(parent.width, viewOptions.implicitWidth + inset * 2)
                     height: viewOptions.implicitHeight + inset * 2
-                    x: parent.width - width
+                    readonly property real below: searchRow.height + contentColumn.spacing
+                    // Without room below its button it stands beside it: a
+                    // second click there closes it, so it must not lie on top.
+                    x: parent.width - width - (y < below ? filterButton.width + searchRow.spacing : 0)
                     y: {
-                        const below = searchRow.height + contentColumn.spacing;
                         if (!root.boundary || !filtersLayer.visible)
                             return below;
                         const top = filtersLayer.mapToItem(root.boundary, 0, 0).y;
