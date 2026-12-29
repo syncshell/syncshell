@@ -127,7 +127,11 @@ Item {
         var y = Math.max(8, Math.min(point.y + trigger.height + 4, room.height - height - 8));
         if (point.y + trigger.height + height > room.height - 8
                 && point.y - height - 4 >= 8) y = point.y - height - 4;
-        filters.y = Math.min(searchRow.height + content.spacing, room.height - 8 - y - gap - filters.height);
+        var below = searchRow.height + content.spacing;
+        filters.y = Math.min(below, room.height - 8 - y - gap - filters.height);
+        // Without room below its button it stands beside it: a second click
+        // there closes it, so it must not lie on top.
+        filters.anchors.rightMargin = filters.y < below ? accessory.width + searchRow.spacing : 0;
         // While the filters are open a press anywhere else closes only them.
         // Presses reach only the popup's own area, so it covers the whole panel
         // then, unseen: the insets keep the list where it is.
@@ -227,7 +231,7 @@ Item {
                         visible: root.filtered.length < root.totalCount
                         text: "(" + root.filtered.length + " of " + root.totalCount + ")"
                     }
-                    Loader { sourceComponent: root.headerAccessory }
+                    Loader { id: accessory; sourceComponent: root.headerAccessory }
                 }
                 Loader {
                     id: list

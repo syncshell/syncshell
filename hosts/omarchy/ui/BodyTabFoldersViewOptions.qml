@@ -260,7 +260,10 @@ Item {
 
     Popup {
         id: popup
-        x: root.width - width
+        // Without room below its button it stands beside it: a second click
+        // there closes it, so it must not lie on top.
+        property bool beside: false
+        x: beside ? -width - Style.spacing.xxs : root.width - width
         y: root.height + Style.spacing.xxs
         width: Style.spacing.dropdownWidth
         margins: Style.space(12)
@@ -276,6 +279,7 @@ Item {
             radius: Style.cornerRadius
         }
 
+        onAboutToShow: beside = root.mapToItem(null, 0, root.height).y + Style.spacing.xxs + implicitHeight > (root.QsWindow.window?.height ?? Infinity) - bottomMargin
         onOpened: {
             root.keyboardIndex = 0;
             content.forceActiveFocus();
