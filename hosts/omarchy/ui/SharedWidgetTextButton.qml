@@ -64,7 +64,7 @@ Item {
                 required property string modelData
                 textFormat: Text.PlainText
                 text: modelData
-                color: index === 0 ? parent.keyColor : parent.textColor
+                color: index === 0 ? keyLabel.keyColor : keyLabel.textColor
                 font.family: root.fontFamily
                 font.pixelSize: root.fontSize
             }
