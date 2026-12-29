@@ -42,7 +42,7 @@ const context = vm.createContext({
     stop() { errorTimerRunning = false; },
   },
   localDeviceId: "local",
-  devices: [{ deviceID: "optiplex-id", name: "optiplex" }],
+  devices: [{ deviceID: "workstation-id", name: "workstation" }],
   configuredFolder(id) { return id === "libraries" ? {
     devices: [{ deviceID: "local" }, { deviceID: "server-id" }],
   } : null; },
@@ -82,12 +82,12 @@ assert.equal(failure.code, "path_missing");
 // asked to share the folder instead. Without an offer the refusal stands.
 failure = undefined;
 context.folderMutationBusy = false;
-context.addFolder("/tmp/libraries", "Libraries", "libraries", ["optiplex-id"],
-  "optiplex-id");
+context.addFolder("/tmp/libraries", "Libraries", "libraries", ["workstation-id"],
+  "workstation-id");
 callback(false, null, { code: "folder_exists" });
 assert.equal(context.folderMutationBusy, false);
 assert.equal(existingOffer.folderId, "libraries");
-assert.equal(existingOffer.pendingDeviceId, "optiplex-id");
+assert.equal(existingOffer.pendingDeviceId, "workstation-id");
 assert.equal(failure, undefined);
 
 existingOffer = undefined;
@@ -98,13 +98,13 @@ assert.equal(failure.code, "folder_exists");
 
 // Sharing with the offering device keeps the devices already sharing.
 context.folderMutationBusy = false;
-assert.equal(context.shareFolderWithOffer("libraries", "optiplex-id"), true);
+assert.equal(context.shareFolderWithOffer("libraries", "workstation-id"), true);
 assert.equal(request.action, "folder.set-sharing");
 assert.equal(request.args.folderId, "libraries");
 assert.deepEqual(Array.from(request.args.deviceIds),
-  ["optiplex-id", "server-id"]);
+  ["workstation-id", "server-id"]);
 context.folderMutationBusy = false;
-assert.equal(context.shareFolderWithOffer("gone", "optiplex-id"), false);
+assert.equal(context.shareFolderWithOffer("gone", "workstation-id"), false);
 assert.equal(context.folderMutationError,
   "The selected folder is no longer configured");
 
@@ -132,10 +132,10 @@ const controller = vm.createContext({
   closeTransientPopupsRequested() {},
   focusPanelRequested() {},
   focusAddPathRequested() {},
-  PanelModel: { deviceName(devices, id) { return id === "optiplex-id" ? "optiplex" : "?"; } },
+  PanelModel: { deviceName(devices, id) { return id === "workstation-id" ? "workstation" : "?"; } },
   pendingOfferRows: [
-    { value: JSON.stringify(["new", "optiplex-id"]), existing: false },
-    { value: JSON.stringify(["libraries", "optiplex-id"]), existing: true },
+    { value: JSON.stringify(["new", "workstation-id"]), existing: false },
+    { value: JSON.stringify(["libraries", "workstation-id"]), existing: true },
   ],
   folderById(id) { return id === "libraries" ? { id } : null; },
   openAddFolder() { controller.addFormOpened = true; },
@@ -163,17 +163,17 @@ vm.runInContext(method(panelController, "onFolderDirectoryRequired") + "\n"
 // Accepting an offer for a new folder opens the Add form; for a folder that
 // is already here it asks to share that folder, and Share shares it.
 controller.addOpen = false;
-controller.acceptPendingFolderOffer(JSON.stringify(["new", "optiplex-id"]));
+controller.acceptPendingFolderOffer(JSON.stringify(["new", "workstation-id"]));
 assert.equal(controller.addFormOpened, true);
 assert.equal(controller.folderConfirmAction, "");
 controller.addFormOpened = false;
 controller.acceptPendingFolderOffer(
-  JSON.stringify(["libraries", "optiplex-id"]));
+  JSON.stringify(["libraries", "workstation-id"]));
 assert.equal(controller.addFormOpened, false);
 assert.equal(controller.folderConfirmAction, "share-offer");
-assert.equal(controller.folderConfirmLabel, "optiplex");
+assert.equal(controller.folderConfirmLabel, "workstation");
 controller.confirmFolderAction();
-assert.deepEqual(Array.from(shared), ["libraries", "optiplex-id"]);
+assert.deepEqual(Array.from(shared), ["libraries", "workstation-id"]);
 assert.equal(controller.currentFolderId, "libraries");
 assert.equal(controller.folderConfirmAction, "");
 
@@ -181,11 +181,11 @@ assert.equal(controller.folderConfirmAction, "");
 // stays silent.
 shared = undefined;
 controller.acceptPendingFolderOffer(
-  JSON.stringify(["libraries", "optiplex-id"]));
+  JSON.stringify(["libraries", "workstation-id"]));
 controller.cancelFolderAction();
 assert.equal(shownError, "");
 controller.acceptPendingFolderOffer(
-  JSON.stringify(["libraries", "optiplex-id"]));
+  JSON.stringify(["libraries", "workstation-id"]));
 controller.declineFolderAction();
 assert.equal(shownError, "Folder ID is already configured");
 assert.equal(shared, undefined);
@@ -195,13 +195,13 @@ assert.equal(controller.folderConfirmAction, "");
 controller.addOpen = true;
 controller.addSubmissionPending = true;
 controller.onFolderOfferExists({
-  folderId: "libraries", pendingDeviceId: "optiplex-id",
+  folderId: "libraries", pendingDeviceId: "workstation-id",
 });
 assert.equal(controller.addSubmissionPending, false);
 assert.equal(controller.folderConfirmAction, "share-offer");
 controller.confirmFolderAction();
 assert.equal(controller.addOpen, false);
-assert.deepEqual(Array.from(shared), ["libraries", "optiplex-id"]);
+assert.deepEqual(Array.from(shared), ["libraries", "workstation-id"]);
 controller.addOpen = true;
 const original = {
   path: "/tmp/original", label: "Original", folderId: "offer",

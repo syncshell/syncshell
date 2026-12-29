@@ -39,7 +39,7 @@ function remote(states, { fresh = true, connected = true, paused = false } = {})
   return panel.remoteDeviceRows({
     localDeviceId: "XPS", statusFresh: fresh,
     folders: facade.folders(folders),
-    devices: facade.devices([{ id: "OPTIPLEX", name: "optiplex", connected, paused }]),
+    devices: facade.devices([{ id: "OPTIPLEX", name: "workstation", connected, paused }]),
   })[0];
 }
 

@@ -16,7 +16,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   const offer = { folderId: "libraries", deviceId: "OPTI", label: "libraries", existing: true };
   const service = { actionError: "", busy: false, pendingDevices: [],
     folders: [{ id: "libraries", path: "/home/me/books" }], folder() { return this.folders[0]; },
-    folderLabel: () => "Libraries", deviceName: () => "optiplex",
+    folderLabel: () => "Libraries", deviceName: () => "workstation",
     setFolderSharing(...args) { saved = args; return true; },
     shareFolderWithOffer(...args) { shared = args; return true; } };
   const panel = vm.createContext({ Model: model, service, pending: false, blocked: false,
@@ -31,12 +31,12 @@ test("an offer for a folder that is already here asks to share it", () => {
     vm.runInContext(method(name), panel);
   // The row says the folder is here, and the checkmark asks instead of
   // opening the Add form.
-  const rows = model.offerOptions([offer, { folderId: "new", deviceId: "OPTI" }], () => "optiplex");
-  assert.deepEqual(Array.from(rows, row => row.trailing), ["(by optiplex)", "(by optiplex)"]);
-  assert.deepEqual(Array.from(rows, row => row.info), ["This folder already exists here.\nAccepting shares it with optiplex.", ""]);
+  const rows = model.offerOptions([offer, { folderId: "new", deviceId: "OPTI" }], () => "workstation");
+  assert.deepEqual(Array.from(rows, row => row.trailing), ["(by workstation)", "(by workstation)"]);
+  assert.deepEqual(Array.from(rows, row => row.info), ["This folder already exists here.\nAccepting shares it with workstation.", ""]);
   panel.addFolder(offer);
   assert.equal(opened, false);
-  assert.equal(panel.confirmation.title, "Share the folder <b>books</b> with optiplex?");
+  assert.equal(panel.confirmation.title, "Share the folder <b>books</b> with workstation?");
   assert.equal(panel.confirmation.detail, "Folder ID libraries already exists here under folder label Libraries.");
   assert.deepEqual([panel.confirmation.confirm, panel.confirmation.cancel], ["Share", "Cancel"]);
   // Cancel leaves the usual refusal in the header and changes nothing.

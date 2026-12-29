@@ -269,7 +269,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   const offer = { folderId: "libraries", deviceId: "OPTI", label: "libraries", existing: true };
   const service = { actionError: "", busy: false,
     pendingFolderOffers: () => [offer], folder: id => id === "libraries" ? { id, label: "Libraries" } : null,
-    folderLabel: () => "Libraries", deviceName: () => "optiplex", device: () => null,
+    folderLabel: () => "Libraries", deviceName: () => "workstation", device: () => null,
     setFolderSharing(...args) { saved = args; return true; },
     shareFolderWithOffer(...args) { shared = args; return true; } };
   const panel = vm.createContext({ Model: { clone: value => JSON.parse(JSON.stringify(value)), question: model.question, label: model.label }, service,
@@ -284,7 +284,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   panel.openForm("add-folder", offer);
   assert.equal(panel.view.form, "");
   const asked = panel.view.confirmation;
-  assert.equal(asked.title, "Share the folder <b>Libraries</b> with optiplex?");
+  assert.equal(asked.title, "Share the folder <b>Libraries</b> with workstation?");
   assert.equal(asked.detail, "Folder ID libraries already exists here under folder label Libraries.");
   assert.deepEqual([asked.confirm, asked.cancel], ["Share", "Cancel"]);
   // Cancel leaves the usual refusal in the header and changes nothing.

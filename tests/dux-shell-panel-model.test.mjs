@@ -211,7 +211,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   const service = { actionError: "", requestFolderIdSuggestion() {},
     pendingFolderOffers: () => [offer, { folderId: "new", deviceId: "OPTI" }],
     folder: id => id === "libraries" ? { id, path: "/home/me/books" } : null,
-    folderLabel: id => "Libraries", deviceName: id => "optiplex",
+    folderLabel: id => "Libraries", deviceName: id => "workstation",
     addFolder() { added = true; return true; },
     shareFolderWithOffer(...args) { shared = args; return true; } };
   const panel = controller(service);
@@ -232,7 +232,7 @@ test("an offer for a folder that is already here asks to share it", () => {
   panel.acceptFolderOffer(offer);
   assert.equal(panel.form, "");
   const text = model.confirmText("folder.share-offer", panel.confirmation.target);
-  assert.equal(text.title, "Share the folder <b>books</b> with optiplex?");
+  assert.equal(text.title, "Share the folder <b>books</b> with workstation?");
   assert.equal(text.message, "Folder ID libraries already exists here under folder label Libraries.");
   assert.deepEqual([text.confirm, text.cancel, text.styled], ["Share", "Cancel", true]);
   assert.equal(panel.acceptConfirmation(), true);
@@ -379,8 +379,8 @@ test("counts and confirmations match the Omarchy panel", () => {
   for (const n of [0, 999, 1500, 10000, 153000, 1250000])
     assert.equal(model.formatCount(n), omarchy.formatCount(n));
   const popup = readFileSync(new URL("../hosts/omarchy/ui/SyncshellPanelPopup.qml", import.meta.url), "utf8");
-  const remove = model.confirmText("device.remove", { name: "optiplex" });
-  assert.equal(remove.title, "Remove <b>optiplex</b> from this device?");
+  const remove = model.confirmText("device.remove", { name: "workstation" });
+  assert.equal(remove.title, "Remove <b>workstation</b> from this device?");
   for (const phrase of ["Folder sharing with it will be ", "removed locally. Local folders and files remain.", "The other device is unchanged."])
     assert.ok(popup.includes(phrase) && (remove.title + " " + remove.message).replace(/\s+/g, " ").includes(phrase.trim()));
   const forget = model.confirmText("folder.forget", { id: "abc", label: "Docs", markerName: ".stfolder" });
