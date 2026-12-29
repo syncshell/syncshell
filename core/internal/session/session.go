@@ -21,6 +21,7 @@ type Config struct {
 	Lifecycle           systemduser.Binding
 	SystemdCommand      string
 	ProbeInterval       time.Duration
+	EventPollSeconds    int
 	DesiredServiceState string
 	WebProfile          webprofile.Policy
 }
@@ -69,6 +70,7 @@ type Session struct {
 
 	configMu            sync.RWMutex
 	probeInterval       time.Duration
+	eventPollSeconds    int
 	refreshInterval     time.Duration
 	desiredServiceState string
 	configChanged       chan struct{}
@@ -125,6 +127,7 @@ func New(ctx context.Context, config Config) (*Session, error) {
 		lifecycle:           systemduser.Controller{Command: config.SystemdCommand},
 		webProfile:          config.WebProfile,
 		probeInterval:       interval,
+		eventPollSeconds:    max(1, config.EventPollSeconds),
 		refreshInterval:     60 * time.Second,
 		hydrationInterval:   5 * time.Second,
 		startWindow:         30 * time.Second,

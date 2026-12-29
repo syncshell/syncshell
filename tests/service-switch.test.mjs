@@ -62,7 +62,7 @@ vm.runInContext(read("shared/Paths.js").replace(".pragma library", ""), Paths);
 // Dux, Caelestia and Illogical hand their policy to the shared service.
 function sharedArguments(lifecyclePolicy) {
   const source = read("shared/AdapterService.qml");
-  const values = { lifecyclePolicy, probeIntervalSeconds: 15, refreshIntervalSeconds: 60, desiredServiceState: "enabled", desktopAuthorized: true,
+  const values = { lifecyclePolicy, probeIntervalSeconds: 15, eventPollSeconds: 1, refreshIntervalSeconds: 60, desiredServiceState: "enabled", desktopAuthorized: true,
     profilePolicy: {}, configPath: "", endpoint: "", credentialFile: "", tlsCertificate: "", expectedDeviceId: "" };
   values.lifecycleAuthorized = run(one(source, /property bool lifecycleAuthorized: ([^]+?)\n    \/\//), values);
   return run(one(source, /^    function startupArguments\(\) {[^]*?^    }/m) + "startupArguments()", values);
@@ -71,7 +71,7 @@ function sharedArguments(lifecyclePolicy) {
 // What each shell starts its core with. `lifecycleConfig` is the user's own path.
 const shells = {
   omarchy: () => run(one(read("hosts/omarchy/OmarchyService.qml"), /startupArguments: (\[.+\])/),
-    { root: { probeIntervalSeconds: 15, configuredServiceState: "enabled" } }),
+    { root: { probeIntervalSeconds: 15, eventPollSeconds: 1, configuredServiceState: "enabled" } }),
   "dux-shell"(lifecycleAuthorized, lifecycleConfig) {
     const source = read("hosts/dux-shell/controllers/SettingsController.qml"), root = { owner: "omarchy-QOL/syncshell" };
     const defaults = run(one(source, /property var defaults: (\({[^]*?}\))/), { root });

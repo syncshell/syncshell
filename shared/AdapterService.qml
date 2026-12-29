@@ -8,6 +8,8 @@ QtObject {
 
     property int probeIntervalSeconds: 15
     property int refreshIntervalSeconds: 60
+    // Longest wait of one event request to Syncthing.
+    property int eventPollSeconds: 1
     property bool startCore: true
     property string bundleRoot: Paths.localFilePath(Qt.resolvedUrl(".."))
     property var lifecyclePolicy: ({})
@@ -494,6 +496,8 @@ QtObject {
     function startupArguments() {
         var args = ["--probe-interval-seconds", String(probeIntervalSeconds),
             "--desired-service-state", desiredServiceState];
+        if (eventPollSeconds > 1)
+            args.push("--event-poll-seconds", String(eventPollSeconds));
         if (lifecycleAuthorized) {
             args.push("--lifecycle-kind", lifecyclePolicy.kind,
                 "--lifecycle-authorized", "--lifecycle-unit", lifecyclePolicy.unit);
@@ -564,9 +568,11 @@ QtObject {
         onStopped: message => root.notifyDesktop(message)
     }
 
+    property var sendNotification: text => Quickshell.execDetached(["notify-send", "-a", "Syncshell", "Syncthing", text])
+
     function notifyDesktop(message) {
         // Notification bodies support markup; our messages are plain text.
-        Quickshell.execDetached(["notify-send", "-a", "Syncshell", "Syncthing", String(message).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")]);
+        sendNotification(String(message).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"));
     }
 
     property RescanTracker rescanTracker: RescanTracker {

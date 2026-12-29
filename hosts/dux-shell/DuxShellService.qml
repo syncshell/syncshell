@@ -71,6 +71,8 @@ PluginComponent {
             // As DMS starts programs from its launcher.
             apps.terminal: SessionData.resolveTerminal() ? [SessionData.resolveTerminal(), "-e"] : []
             apps.windowPrefix: root.launchPrefix ? ["sh", "-c", root.launchPrefix + ' "$@"', "sh"] : []
+            sendNotification: text => Quickshell.execDetached(["dms", "notify", "--app", "Syncshell", "Syncthing", text])
+            eventPollSeconds: 60
             probeIntervalSeconds: settingsController.values.probeIntervalSeconds
             refreshIntervalSeconds: settingsController.values.refreshIntervalSeconds
             desiredServiceState: settingsController.values.desiredServiceState

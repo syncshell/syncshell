@@ -73,7 +73,7 @@ PluginComponent {
             size: root.iconSize
             variant: root.iconVariant
             themed: root.themedIcon
-            tint: Theme.onSurface
+            tint: Theme.widgetIconColor
             HoverHandler {
                 onHoveredChanged: root.showTooltip(pillIcon, hovered)
             }
@@ -85,7 +85,7 @@ PluginComponent {
             size: root.iconSize
             variant: root.iconVariant
             themed: root.themedIcon
-            tint: Theme.onSurface
+            tint: Theme.widgetIconColor
             HoverHandler {
                 onHoveredChanged: root.showTooltip(pillIcon, hovered)
             }
