@@ -17,7 +17,7 @@ import (
 	"github.com/omarchy-QOL/syncshell/core/internal/systemduser"
 )
 
-var buildVersion = "0.2.6"
+var buildVersion = "0.2.7"
 
 type options struct {
 	session.Config
@@ -143,6 +143,7 @@ func parseOptions(flags *flag.FlagSet, args []string) (options, bool, error) {
 	flags.StringVar(&config.Lifecycle.Unit, "lifecycle-unit", "", "exact systemd user unit")
 	flags.StringVar(&config.Lifecycle.ConfigPath, "lifecycle-config", "", "config path bound to the unit")
 	flags.IntVar(&probeSeconds, "probe-interval-seconds", 15, "lifecycle probe interval")
+	flags.IntVar(&config.EventPollSeconds, "event-poll-seconds", 1, "longest wait of one event request")
 	flags.StringVar(&config.DesiredServiceState, "desired-service-state", "enabled", "persistent lifecycle intent")
 	flags.BoolVar(&outputJSON, "json", false, "write JSON output")
 	if err := flags.Parse(args); err != nil {
@@ -170,6 +171,9 @@ func parseOptions(flags *flag.FlagSet, args []string) (options, bool, error) {
 	}
 	if probeSeconds < 1 || probeSeconds > 3600 {
 		return options{}, false, errors.New("probe interval must be between 1 and 3600 seconds")
+	}
+	if config.EventPollSeconds < 1 || config.EventPollSeconds > 60 {
+		return options{}, false, errors.New("event poll must be between 1 and 60 seconds")
 	}
 	if config.DesiredServiceState != "enabled" && config.DesiredServiceState != "disabled" {
 		return options{}, false, errors.New("desired service state must be enabled or disabled")

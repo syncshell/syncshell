@@ -294,6 +294,7 @@ See [CHANGELOG.md](CHANGELOG.md) for details.
 | Release | Date       | What changed                                            |
 | ------- | ---------- | ------------------------------------------------------- |
 | Future  | TBD        | stable II, Caelestia and Waybar adapters                |
+| 0.2.7   | 2026-12-29 | fewer requests and native notifications on Dux Shell    |
 | 0.2.6   | 2026-12-29 | move Dux Shell and Noctalia to stable                   |
 |         |            | bundle Web UI 0.1.9 with a file tree and 17 languages   |
 |         |            | start the TUI and the GUI from the panel                |

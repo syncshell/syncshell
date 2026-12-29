@@ -2,7 +2,7 @@
   "id": "syncshell",
   "name": "Syncshell",
   "description": "Monitor synchronization and manage folders, devices, sharing, and invitations from DMS (Dux Shell)",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "author": "ilyaZar",
   "type": "composite",
   "capabilities": ["daemon", "dankbar-widget", "monitoring"],
@@ -13,6 +13,6 @@
   },
   "settings": "./hosts/dux-shell/ui/SettingsPage.qml",
   "requires_dms": ">=2.1.2",
-  "dependencies": ["syncthing"],
+  "dependencies": ["syncthing", "xdg-utils"],
   "permissions": ["process", "network", "settings_read", "settings_write"]
 }

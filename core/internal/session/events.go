@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	eventPollSeconds        = 1
+	loopTick                = time.Second
 	deviceTelemetryInterval = 10 * time.Second
 	startPoll               = time.Second
 	goneRetries             = 4
@@ -24,6 +24,24 @@ var eventTypes = []string{
 	"PendingDevicesChanged", "PendingFoldersChanged", "DeviceDiscovered",
 	"RemoteDownloadProgress", "StateChanged",
 	"StartupComplete",
+}
+
+type eventAnswer struct {
+	events []syncthing.Event
+	err    error
+}
+
+// pollEvents waits for Syncthing in the background: the loop keeps its own
+// deadlines, however long one request may take.
+func (s *Session) pollEvents(
+	ctx context.Context, since int64, limit, seconds int,
+) <-chan eventAnswer {
+	answer := make(chan eventAnswer, 1)
+	go func() {
+		events, err := s.client.Events(ctx, since, limit, seconds, eventTypes)
+		answer <- eventAnswer{events, err}
+	}()
+	return answer
 }
 
 // Updates starts the one Event API cursor and returns complete changed state.
@@ -67,12 +85,24 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 	nextTelemetry := time.Now().Add(deviceTelemetryInterval)
 	nextActivity := time.Now().Add(activityCycle)
 	gate := hydrationGate{interval: s.hydrationInterval}
+	var pending <-chan eventAnswer
 	for {
-		since, limit := cursor, 256
-		if retry > 0 {
-			since, limit = 0, 1
+		if pending == nil {
+			since, limit, seconds := cursor, 256, s.eventPollSeconds
+			if retry > 0 {
+				since, limit, seconds = 0, 1, 1
+			}
+			pending = s.pollEvents(ctx, since, limit, seconds)
 		}
-		events, err := s.client.Events(ctx, since, limit, eventPollSeconds, eventTypes)
+		var events []syncthing.Event
+		var err error
+		answered := true
+		select {
+		case answer := <-pending:
+			events, err, pending = answer.events, answer.err, nil
+		case <-time.After(loopTick):
+			answered = false
+		}
 		if err != nil {
 			if ctx.Err() != nil {
 				return
@@ -103,7 +133,7 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 				&nextRefresh, &nextLifecycle, &nextTelemetry, &nextActivity)
 			continue
 		}
-		if retry > 0 { // preserve unread activity when the old sequence survives
+		if answered && retry > 0 { // preserve unread activity when the old sequence survives
 			if len(events) == 0 || events[len(events)-1].ID < cursor {
 				cursor = 0
 			}
@@ -138,7 +168,7 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 		if s.sharingChanged.Swap(false) {
 			emitLatest(updates, s.Current())
 		}
-		// The 1s event long-poll lets a trailing hydration run promptly.
+		// The tick lets a trailing hydration run promptly.
 		if gate.due(time.Now()) {
 			published, _ := s.Refresh(ctx)
 			emitLatest(updates, published)

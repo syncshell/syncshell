@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -361,6 +362,45 @@ func TestUpdatesHydratesAfterSeedingCursor(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("Updates did not hydrate")
+	}
+}
+
+func TestLongEventPollKeepsTheOtherDeadlines(t *testing.T) {
+	base := &eventAPI{}
+	var polls, statusCalls atomic.Int32
+	coreSession := newEventSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/rest/events" && r.URL.Query().Get("timeout") != "0":
+			if wait := r.URL.Query().Get("timeout"); wait != "60" {
+				t.Errorf("event request waits %s seconds", wait)
+			}
+			polls.Add(1)
+			<-r.Context().Done()
+			return
+		case r.URL.Path == "/rest/events":
+			writeSessionJSON(w, `[]`)
+			return
+		case r.URL.Path == "/rest/system/status":
+			statusCalls.Add(1)
+		}
+		base.ServeHTTP(w, r)
+	}))
+	coreSession.eventPollSeconds = 60
+	coreSession.refreshInterval = time.Second
+	ctx, cancel := context.WithCancel(context.Background())
+	updates := coreSession.Updates(ctx)
+	defer cancelEventUpdates(t, cancel, updates)
+	deadline := time.After(8 * time.Second)
+	for statusCalls.Load() < 3 {
+		select {
+		case <-updates:
+		case <-time.After(50 * time.Millisecond):
+		case <-deadline:
+			t.Fatal("a quiet event request holds up the refresh")
+		}
+	}
+	if polls.Load() != 1 {
+		t.Fatalf("%d event requests at once", polls.Load())
 	}
 }
 

@@ -8,7 +8,7 @@ const source = readFileSync(new URL("../shared/AdapterService.qml",
 
 function service(overrides = {}) {
   const context = vm.createContext({
-    probeIntervalSeconds: 15, refreshIntervalSeconds: 60,
+    probeIntervalSeconds: 15, eventPollSeconds: 1, refreshIntervalSeconds: 60,
     desiredServiceState: "disabled", lifecyclePolicy: {},
     lifecycleAuthorized: false, desktopAuthorized: false,
     profilePolicy: {},
@@ -35,6 +35,8 @@ test("omitted host policy grants no lifecycle or desktop authority", () => {
   const args = Array.from(host.startupArguments());
   assert.deepEqual(args, ["--probe-interval-seconds", "15",
     "--desired-service-state", "disabled"]);
+  assert.deepEqual(Array.from(service({ eventPollSeconds: 60 }).startupArguments()),
+    [...args, "--event-poll-seconds", "60"]);
   assert.match(source, /property var lifecyclePolicy: \(\{\}\)/);
   assert.match(source, /property bool desktopAuthorized: false/);
   assert.equal(host.setServiceEnabled(true), false);

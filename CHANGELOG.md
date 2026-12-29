@@ -4,6 +4,14 @@ Notable changes to Syncshell and its shell adapters are documented here.
 
 ## Unreleased
 
+## 0.2.7 - 2026-12-29
+
+- Dux Shell: wait up to a minute for the next event instead of asking Syncthing
+  every second; changes still show at once
+- Dux Shell: the bar icon follows the "Widget colors" setting, and notifications
+  go through the shell's own `dms notify`
+- Dux Shell: name `xdg-utils` as a dependency, it opens the Web UI
+
 ## 0.2.6 - 2026-12-29
 
 - move the Dux Shell (DMS) and Noctalia adapters from beta to stable, tested on

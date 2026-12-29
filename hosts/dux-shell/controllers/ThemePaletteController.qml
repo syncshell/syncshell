@@ -113,10 +113,6 @@ QtObject {
             if (root.dirty)
                 root.debounce.restart();
         }
-        function onRefreshingChanged() {
-            if (root.dirty)
-                root.debounce.restart();
-        }
         function onActionFinished(action, ok, data, failure) {
             if (!root.busy || ["webui.apply-profile", "webui.set-theme", "webui.remove-profile"].indexOf(action) < 0)
                 return;

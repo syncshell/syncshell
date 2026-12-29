@@ -107,6 +107,7 @@ func TestParseOptionsAcceptsBoundedOperationalValues(t *testing.T) {
 	flags.SetOutput(io.Discard)
 	config, outputJSON, err := parseOptions(flags, []string{
 		"--probe-interval-seconds", "2",
+		"--event-poll-seconds", "60",
 		"--desired-service-state", "disabled",
 		"--lifecycle-kind", "systemd-user",
 		"--lifecycle-authorized",
@@ -116,7 +117,7 @@ func TestParseOptionsAcceptsBoundedOperationalValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if config.ProbeInterval.Seconds() != 2 ||
+	if config.ProbeInterval.Seconds() != 2 || config.EventPollSeconds != 60 ||
 		config.DesiredServiceState != "disabled" || !config.Lifecycle.Authorized ||
 		!outputJSON {
 		t.Fatalf("unexpected config: %#v", config)
@@ -130,6 +131,8 @@ func TestParseOptionsRejectsInvalidValues(t *testing.T) {
 		{"--lifecycle-kind", "other"},
 		{"--lifecycle-authorized", "--lifecycle-kind", "systemd-user"},
 		{"--probe-interval-seconds", "0"},
+		{"--event-poll-seconds", "0"},
+		{"--event-poll-seconds", "61"},
 		{"--desired-service-state", "other"},
 		{"--lifecycle-kind", "systemd-user", "--lifecycle-authorized",
 			"--lifecycle-unit", "bad\nunit"},
