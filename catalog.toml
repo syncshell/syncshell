@@ -1,0 +1,11 @@
+[[plugin]]
+id = "syncshell/syncshell"
+name = "Syncshell"
+version = "0.2.6"
+author = "syncshell"
+license = "MIT"
+icon = "refresh"
+description = "Native Syncthing controls for Noctalia"
+plugin_api = 56
+tags = ["syncthing", "files", "sync"]
+dependencies = ["xdg-utils"]
