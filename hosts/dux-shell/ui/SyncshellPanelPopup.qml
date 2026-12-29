@@ -222,8 +222,8 @@ FocusScope {
             Qt.callLater(root.claimKeyboard);
             Qt.callLater(root.restoreFocus);
         }
-        Component.onDestruction: if (root.parentPopout)
-            root.parentPopout.transientSurfaceTracker.unregister(picker)
+        // The popout may lose its tracker before this goes.
+        Component.onDestruction: root.parentPopout?.transientSurfaceTracker?.unregister(picker)
     }
     Connections {
         target: root.parentPopout ? root.parentPopout.transientSurfaceTracker : null
@@ -507,8 +507,8 @@ FocusScope {
             if (visible)
                 Qt.callLater(root.restoreFocus);
         }
-        Component.onDestruction: if (root.parentPopout)
-            root.parentPopout.transientSurfaceTracker.unregister(sideWindow)
+        // The popout may lose its tracker before this goes.
+        Component.onDestruction: root.parentPopout?.transientSurfaceTracker?.unregister(sideWindow)
         FocusScope {
             anchors.fill: parent
             focus: true
