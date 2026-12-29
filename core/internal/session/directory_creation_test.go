@@ -94,6 +94,9 @@ func TestCanonicalDirectoryClassifiesMissingPaths(t *testing.T) {
 		{"broken symlink", broken, "", "path_unavailable"},
 		{"broken ancestor", filepath.Join(broken, "child"), "", "path_unavailable"},
 		{"file", file, "", "path_invalid"},
+		{"space before", " " + parent, parent, ""},
+		{"space at the end", parent + " ", "", "path_space"},
+		{"space before the last slash", parent + " /", "", "path_space"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			resolved, result := canonicalDirectory(tc.path)

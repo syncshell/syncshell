@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/omarchy-QOL/syncshell/core/internal/desktop"
@@ -23,6 +24,9 @@ type Config struct {
 	DesiredServiceState string
 	WebProfile          webprofile.Policy
 }
+
+// phaseStarting: our service was just started and does not answer yet.
+const phaseStarting = "starting"
 
 type deviceTransferSample struct {
 	at       time.Time
@@ -83,9 +87,15 @@ type Session struct {
 	deviceConfigAddress map[string]string
 
 	hydrationInterval time.Duration
+	startWindow       time.Duration
+	settleInterval    time.Duration
 	// Remote sharing from FolderCompletion, guarded by refreshMu.
-	sharing       map[sharingKey]string
-	sharingLoaded bool
+	sharing         map[sharingKey]sharingEntry
+	sharingSeq      uint64
+	sharingQueue    []sharingJob
+	sharingUnderWay int
+	sharingWake     chan struct{}
+	sharingChanged  atomic.Bool // an answer was applied outside the event loop
 }
 
 // New discovers exactly one target and constructs its sole session.
@@ -117,8 +127,11 @@ func New(ctx context.Context, config Config) (*Session, error) {
 		probeInterval:       interval,
 		refreshInterval:     60 * time.Second,
 		hydrationInterval:   5 * time.Second,
+		startWindow:         30 * time.Second,
+		settleInterval:      2 * time.Second,
 		desiredServiceState: desired,
 		configChanged:       make(chan struct{}, 1),
+		sharingWake:         make(chan struct{}, 1),
 		activityRecords:     make(map[string]activityRecord),
 		deviceSamples:       make(map[string]deviceTransferSample),
 		deviceConfigAddress: make(map[string]string),
@@ -179,6 +192,7 @@ func (s *Session) hydrate(ctx context.Context) (Snapshot, error) {
 		snapshot.Connection.Phase = "error"
 		snapshot.Connection.Error = publicError(err)
 		snapshot.Lifecycle = s.failureLifecycle(ctx)
+		s.markStarting(&snapshot.Connection, snapshot.Lifecycle)
 		return snapshot, err
 	}
 	snapshot.Connection.Healthy = true
@@ -188,6 +202,9 @@ func (s *Session) hydrate(ctx context.Context) (Snapshot, error) {
 		snapshot.Connection.Phase = "error"
 		snapshot.Connection.Error = publicError(err)
 		snapshot.Lifecycle = s.failureLifecycle(ctx)
+		if s.markStarting(&snapshot.Connection, snapshot.Lifecycle) {
+			return snapshot, err
+		}
 		snapshot.Lifecycle.Classification = "external"
 		snapshot.Lifecycle.TargetMatch = false
 		snapshot.Lifecycle.CanControl = false
@@ -281,7 +298,7 @@ func (s *Session) loadAuthenticated(
 	truncation.NearbyDevices = max(0,
 		len(nearbyDeviceIDs(discovery, devices, status.MyID))-maxNearbyDevices)
 	truncation.FolderErrors = omittedFolderErrors
-	s.loadRemoteSharing(ctx, normalizedFolders, devices, connections, status.MyID)
+	s.loadRemoteSharing(normalizedFolders, devices, connections, status.MyID)
 	return hydratedState{
 		identity: Identity{DeviceID: boundedIdentifier(status.MyID),
 			Version: boundedLabel(version.Version)},
@@ -404,7 +421,25 @@ func (s *Session) failedHydration(ctx context.Context, snapshot Snapshot, err er
 	snapshot.Connection.Phase = "error"
 	snapshot.Connection.Error = publicError(err)
 	snapshot.Lifecycle = s.failureLifecycle(ctx)
+	s.markStarting(&snapshot.Connection, snapshot.Lifecycle)
 	return snapshot, err
+}
+
+// markStarting turns "no answer" into "starting" while our own service has only
+// just been started. Every other failure, and a crash, stays an error.
+func (s *Session) markStarting(connection *Connection, lifecycle systemduser.State) bool {
+	if connection.Error == nil || !lifecycle.TargetMatch || s.externalLatched ||
+		!lifecycle.Starting(s.startWindow) {
+		return false
+	}
+	switch syncthing.ErrorCode(connection.Error.Code) {
+	case syncthing.ErrorConnection, syncthing.ErrorTimeout:
+	default:
+		return false
+	}
+	connection.Phase = phaseStarting
+	connection.Error = nil
+	return true
 }
 
 func (s *Session) failureLifecycle(ctx context.Context) systemduser.State {
@@ -438,8 +473,11 @@ func (s *Session) refreshLifecycle(ctx context.Context) PublishedSnapshot {
 		return current
 	}
 	state := s.probeLifecycle(ctx, true)
+	found := current.State.Installation
 	if !current.State.Connection.Online {
 		state = s.failureLifecycle(ctx)
+		// Installed meanwhile: do not wait for the next full refresh.
+		found = installation(syncthing.FindExecutable(s.syncthingBinary))
 	}
 
 	s.stateMu.Lock()
@@ -447,7 +485,11 @@ func (s *Session) refreshLifecycle(ctx context.Context) PublishedSnapshot {
 	if desired := s.current.State.Lifecycle.DesiredState; desired != "" {
 		state.DesiredState = desired
 	}
-	if !reflect.DeepEqual(s.current.State.Lifecycle, state) {
+	installed := found != s.current.State.Installation
+	s.current.State.Installation = found
+	// Started outside the panel, after the last refresh had failed.
+	started := s.markStarting(&s.current.State.Connection, state)
+	if installed || started || !reflect.DeepEqual(s.current.State.Lifecycle, state) {
 		s.current.State.Lifecycle = state
 		s.current.Revision++
 	}

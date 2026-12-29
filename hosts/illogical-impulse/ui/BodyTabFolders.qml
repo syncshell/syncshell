@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../models/PanelModel.js" as Model
 
 ColumnLayout {
     id: root
@@ -12,6 +13,7 @@ ColumnLayout {
             style: root.style
             Layout.fillWidth: true
             visible: root.controller.service.folders.length === 0
+            muted: true
             text: root.controller.service.online ? "No folders configured." : "Folder status is unavailable."
         }
         SharedWidgetIconButton {
@@ -19,7 +21,7 @@ ColumnLayout {
             style: root.style
             text: "Add folder"
             actionIcon: "add"
-            help: "Add an existing directory or accept a folder invitation"
+            help: "Add folder (locally)"
             enabled: root.controller.service.online && !root.controller.blocked
             onClicked: source => { root.controller.rememberTrigger(source); root.controller.addFolder(null); }
         }
@@ -46,15 +48,16 @@ ColumnLayout {
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 var folder = root.controller.folder;
-                root.controller.ask(folder.paused ? "folder.resume" : "folder.pause", {folderId: folder.id},
-                    (folder.paused ? "Link" : "Unlink") + " folder: " + (folder.label || folder.id) + " (folder ID: " + folder.id + ")?",
-                    folder.paused ? "Syncthing will resume synchronization for this folder." : "Syncthing will pause synchronization. Its configuration and local files remain.");
+                root.controller.requestConfirmation(folder.paused ? "folder.resume" : "folder.pause", {folderId: folder.id},
+                    {name: Model.listName(folder, root.controller.service.folders), id: folder.id});
             }
         }
     }
     Loader {
         Layout.fillWidth: true
         active: root.controller.folder !== null
+        // An emptied Loader keeps its last size.
+        visible: active
         sourceComponent: BodyTabFoldersCard { style: root.style; controller: root.controller; folder: root.controller.folder }
     }
     // Omarchy's pending requests under the card.

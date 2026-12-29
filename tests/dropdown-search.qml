@@ -31,14 +31,23 @@ ShellRoot {
                 dropdown.value = value;
             }
             searchHeaderAccessory: Component {
+                // Closes on a press beside it, as the real filters do.
                 Item {
-                    property bool popupOpen: false
+                    readonly property bool popupOpen: filters.opened
                     implicitWidth: 1
                     function open() {
-                        popupOpen = true;
+                        filters.open();
                     }
                     function close() {
-                        popupOpen = false;
+                        filters.close();
+                    }
+                    QQC.Popup {
+                        id: filters
+                        x: 20
+                        y: 200
+                        width: 60
+                        height: 40
+                        closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutsideParent
                     }
                 }
             }
@@ -140,7 +149,7 @@ ShellRoot {
                 dropdown.open();
                 break;
             case 15:
-                dropdown.headerAccessoryItem.popupOpen = true;
+                dropdown.headerAccessoryItem.open();
                 input.keyClick(Qt.Key_Escape);
                 break;
             case 16:
@@ -164,6 +173,36 @@ ShellRoot {
                 break;
             case 21:
                 root.check(!dropdown.popupOpen, "q closes the dropdown after the accessory");
+                dropdown.open();
+                break;
+            case 22:
+                dropdown.headerAccessoryItem.open();
+                break;
+            case 23:
+                root.check(dropdown.headerAccessoryOpen, "header accessory opens over the results");
+                input.mouseClick(dropdown.optionItemAt(0));
+                break;
+            case 24:
+                root.check(!dropdown.headerAccessoryOpen, "a click on a result closes the accessory");
+                root.check(dropdown.popupOpen && dropdown.value === "work-notes", "and neither selects it nor closes the list");
+                dropdown.headerAccessoryItem.open();
+                break;
+            case 25:
+                input.mouseClick(root.searchInput);
+                break;
+            case 26:
+                root.check(!dropdown.headerAccessoryOpen && dropdown.popupOpen && focused === root.searchInput, "a click into search closes the accessory and starts typing");
+                dropdown.headerAccessoryItem.open();
+                break;
+            case 27:
+                input.mouseClick(window.contentItem, 400, 400);
+                break;
+            case 28:
+                root.check(!dropdown.headerAccessoryOpen && dropdown.popupOpen, "a click elsewhere closes only the accessory");
+                input.mouseClick(dropdown.optionItemAt(0));
+                break;
+            case 29:
+                root.check(!dropdown.popupOpen && dropdown.value === "workflow", "the next click selects again");
                 dropdown.searchable = false;
                 dropdown.open();
                 input.keyClick(Qt.Key_Slash);
@@ -183,7 +222,7 @@ ShellRoot {
                 8: "j and k typed into search",
                 12: "mouse search with two matching rows",
                 18: "header accessory open",
-                21: "ordinary dropdown without search"
+                29: "ordinary dropdown without search"
             })[root.step - 1], function () { scenarioTimer.start(); });
         }
     }

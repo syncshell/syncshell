@@ -1,8 +1,9 @@
 import QtQuick
 import Quickshell
 
-// Omarchy's copy glyph beside a name: the ID itself is the tooltip.
-SharedWidgetIconButton {
+// Copies an ID: the same glyph and "ID" everywhere, only size and symbolSize
+// differ.
+SharedWidgetTextButton {
     id: root
     required property var controller
     property string value: ""
@@ -10,10 +11,14 @@ SharedWidgetIconButton {
     property string notice: "ID copied"
     readonly property bool copied: value !== "" && controller.copiedId === value
     objectName: "copy-id-" + value
-    actionIcon: copied ? "check" : "copy"
-    text: copied ? "Copied" : "Copy ID"
+    leadingSymbol: copied ? "check" : "copy"
+    symbolSize: 16
+    symbolGap: 2
+    text: "ID"
+    accessibleLabel: copied ? "Copied" : "Copy ID"
+    compact: true
     enabled: value !== ""
-    help: value
+    help: "Copy ID"
     onClicked: {
         Quickshell.clipboardText = value;
         controller.recordCopy(value);

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../models/PanelModel.js" as Model
+import "../../../shared/Paths.js" as Paths
 
 // Omarchy's folder card: name, copy, state chip; activity, detail and path
 // rows beside Rescan, or Forget once the folder is unlinked.
@@ -14,20 +15,21 @@ SharedWidgetCard {
     readonly property bool paused: folder.paused === true
     readonly property bool errors: Model.hasErrors(folder)
 
+    icon: "folder"
     title: Model.folderName(folder)
     titleHelp: folder.path ? "Open " + folder.path : "Folder unavailable"
     titleEnabled: !!folder.path
-    onTitleClicked: Quickshell.execDetached(["xdg-open", folder.path])
+    onTitleClicked: Quickshell.execDetached(["xdg-open", Paths.resolveFolderPath(folder.path, service.homePath)])
     idValue: folder.id
     idNotice: "Folder ID copied"
-    stateText: Model.folderStatus(folder, fresh, service.currentActivity && service.currentActivity.folderId === folder.id, rescanning)
+    idHelp: "Copy folder ID"
+    stateText: controller.folderState(folder)
     stateRole: Model.folderStateRole(stateText)
     actionName: paused ? "forget" : "rescan"
     actionText: paused ? "Forget" : "Rescan"
     actionBusyText: paused ? "Forgetting" : "Rescanning"
     actionTone: paused ? "danger" : "foreground"
-    actionHelp: !fresh ? "Refresh current status before changing this folder"
-        : paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
+    actionHelp: paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
     actionBusy: rescanning || service.busy && service._actionName === "folder.forget" && service._actionTargetId === folder.id
     actionEnabled: fresh && !controller.blocked
     onActionClicked: source => {
@@ -36,11 +38,8 @@ SharedWidgetCard {
             return;
         }
         controller.rememberTrigger(source);
-        controller.ask("folder.forget", {folderId: folder.id},
-            "Forget folder: " + (folder.label || folder.id) + " (folder ID: " + folder.id + ")?",
-            "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
-            + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "")
-            + "Rejoining the same remote folder requires this exact Folder ID.");
+        controller.requestConfirmation("folder.forget", {folderId: folder.id},
+            {name: Model.listName(folder, controller.service.folders), id: folder.id, marker: folder.markerName});
     }
 
     BodyTabFoldersCardActivity {
@@ -53,6 +52,7 @@ SharedWidgetCard {
         Layout.fillWidth: true
         spacing: 4
         SharedWidgetDetailLine {
+            id: meta
             style: root.style
             text: Model.folderMeta(root.folder, root.fresh, root.service.localDeviceId, root.rescanning)
             tone: root.errors ? "danger" : "foreground"
@@ -64,9 +64,20 @@ SharedWidgetCard {
             objectName: "folder-errors"
             visible: root.errors
             style: root.style
+            // As low as the line it stands in.
+            Layout.preferredHeight: meta.implicitHeight
+            compact: true
+            compactPadding: 0
+            size: "caption"
+            tone: "danger"
             text: '(see "More" below)'
             help: "Show folder errors"
-            onClicked: root.controller.showDiagnostics(root.folder.id)
+            onClicked: {
+                if (root.controller.more)
+                    root.controller.more = false;
+                else
+                    root.controller.showDiagnostics(root.folder.id);
+            }
         }
     }
     SharedWidgetDetailLine {

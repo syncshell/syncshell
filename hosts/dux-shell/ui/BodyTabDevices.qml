@@ -11,6 +11,7 @@ ColumnLayout {
     readonly property var pendingRows: controller.service ? controller.service.pendingDevices : []
     function focusSelector() {
         selector.focusTrigger();
+        return true;
     }
     SharedWidgetToolbar {
         selector: SharedWidgetDropdown {
@@ -31,7 +32,7 @@ ColumnLayout {
             onClicked: root.controller.begin("add-device", {}, this)
         }
         SharedWidgetIconButton {
-            iconName: "folder_shared"
+            iconName: "folder_copy"
             help: "View folder shared\nwith selected device"
             enabled: !!root.controller.device && root.controller.fresh && !root.controller.busy
             onClicked: root.controller.begin("device-folders", root.controller.device, this)
@@ -46,8 +47,14 @@ ColumnLayout {
     }
     BodyTabDevicesCard {
         Layout.fillWidth: true
-        Layout.fillHeight: true
         controller: root.controller
+    }
+    SharedWidgetCaption {
+        visible: !!root.controller.device && root.controller.form !== "device-folders"
+            && root.controller.service.folderIdsForDevice(root.controller.device.id).length === 0
+        Layout.fillWidth: true
+        text: "No folders are shared. Share one in the Folders tab."
+        color: Theme.warning
     }
     // Omarchy's pending requests: one selector with accept and dismiss.
     BodyPendingRequests {
@@ -56,10 +63,11 @@ ColumnLayout {
         options: root.pendingRows.map(device => ({
                     value: device.id,
                     label: device.name || device.id,
+                    trailing: String(device.id || "").split("-")[0],
                     description: [device.address, device.id].filter(Boolean).join(" · ")
                 }))
         enabled: root.controller.fresh && !root.controller.busy
-        acceptHelp: "Accept remote device connection"
+        acceptHelp: "Accept remote device request"
         rejectHelp: "Dismiss incoming device request"
         parentPopout: root.parentPopout
         onAccepted: (device, source) => root.controller.begin("accept-device", device, source)

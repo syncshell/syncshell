@@ -60,8 +60,9 @@ publication work outside this implementation.
 
 The overview provides aggregate file/byte totals, service and connection
 status, folder/device cards, activity, transfer rates, sharing, invitations,
-scans and Web UI controls. Refresh rechecks problem folders when connected
-and retries discovery when disconnected. Forget requires unlinking first;
+scans and Web UI controls. The TUI and the GUI start from the footer; one that
+is missing shows how to install it, and `tuiCommand` and `guiCommand` in the
+settings name other programs. Forget requires unlinking first;
 it removes folder configuration while leaving local files intact.
 
 Folder and device selectors have adjacent contextual actions. The folder
@@ -112,10 +113,12 @@ Unsubmitted drafts are never written to disk.
 
 | View         | Owned keys                                               |
 | ------------ | -------------------------------------------------------- |
-| Overview     | r rescan, w Web UI, p service, s settings, q close, / find |
+| Overview     | r rescan, w Web UI, t TUI, g GUI, p service, s settings  |
+| Overview     | q closes                                                 |
 | Action rows  | Up/Down, j/k or h/l selects; Space activates             |
-| Selection    | Alt+Up/Down selects; Enter in search chooses or toggles  |
-| Selection    | Alt+Enter activates; Alt+Left returns                    |
+| Selection    | Up/Down or j/k selects; Enter or Space chooses; / search |
+| Selection    | q or Alt+Left clears the search, then closes the list    |
+| Folder list  | l opens the view options                                 |
 | Directory    | Enter in location goes there; Alt+Enter opens selection  |
 | Confirmation | Up/Down or j/k chooses; Space activates; default No      |
 | Nested view  | q or Alt+Left returns or cancels                         |
@@ -225,31 +228,15 @@ notice expiry, recent-link feedback or fresh activity.
 
 ## Offline verification
 
-Checks use the pinned Luau VM, native constructors, JSON conversion and prop
-schema. Host state, process and panel callbacks are test doubles; this is not
-a compositor or native renderer. Noctalia and `luau-analyze` are unavailable
-here, so native `plugins lint` and static Luau type analysis remain unrun.
-The pinned source omits the Luau Analysis library.
-
 ```sh
-python3 tests/noctalia/build-runner.py "$noctalia_source" \
-  /tmp/syncshell-noctalia-luau "$json_include"
-/tmp/syncshell-noctalia-luau/native-luau --check \
-  $(rg --files hosts/noctalia -g '*.luau')
-/tmp/syncshell-noctalia-luau/native-luau tests/noctalia/run.luau \
-  tests/noctalia/parity.luau tests/noctalia/transport.luau \
-  tests/noctalia/service.luau
 (cd core && go test -race ./... -timeout 180s && go vet ./...)
-python3 tests/noctalia/package.py dist/noctalia
-python3 tests/noctalia/copied-package.py dist/noctalia
+bash integrations/noctalia/assemble.sh
 ```
 
-Coverage includes actual panel callbacks, 25 ms callback limits, three
-successive full 8 MiB service/reader transfers, oversize rejection, UTF-8,
-generation changes,
-real-child lifetimes, copied-package use and idempotent post-deletion cleanup.
-An unrelated Omarchy device-sharing hint-wording assertion also fails in
-unchanged `dev`; it is not altered by this port.
+`assemble.sh` verifies the bundled ELF binary, `plugin.toml` entrypoints,
+`translations/en.json` keys, and every Luau `require(...)` target. Offline
+pinned-host Luau VM harnesses are kept outside the public repository and run
+locally when validating a new upstream Noctalia pin.
 
 ## Native acceptance
 

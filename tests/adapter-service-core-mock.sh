@@ -11,7 +11,7 @@ while IFS= read -r line; do
   type=$(jq -er .type <<<"$line")
   action=$(jq -r '.action // ""' <<<"$line")
   case $type:$action in
-    configure:|refresh:)
+    configure:)
       printf '{"v":2,"type":"result","id":"%s","ok":true}\n' "$id"
       ;;
     action:folder.rescan)
@@ -20,6 +20,9 @@ while IFS= read -r line; do
       printf '{"v":2,"type":"result","id":"%s","ok":true,"data":{"state":"running","targetFolderIds":["docs"],"runningFolderIds":["docs"]}}\n' "$id"
       printf '%s\n' \
         '{"v":2,"type":"snapshot","revision":3,"state":{"connection":{"phase":"online","healthy":true,"authorized":true,"online":true,"fresh":true},"identity":{"deviceId":"LOCAL"},"folders":[{"id":"docs","label":"Documents","path":"/tmp/long/path/docs","paused":false,"devices":[{"id":"LOCAL"},{"id":"REMOTE"}],"status":{"state":"idle","errors":[]}}],"devices":[{"id":"LOCAL","name":"Local"},{"id":"REMOTE","name":"Remote","connected":true}],"pendingFolders":{"offer":{"offeredBy":{"REMOTE":{"label":"Offered"}}}},"pendingDevices":[{"id":"PENDING","name":"Laptop"}],"nearbyDevices":[{"id":"NEARBY","addresses":["tcp://192.0.2.1:22000"]}],"activity":{},"webUi":{"url":"http://127.0.0.1:8384"},"counts":{"folders":1}}}'
+      ;;
+    action:folder.rescan-all)
+      printf '{"v":2,"type":"result","id":"%s","ok":true,"data":{"state":"completed","targetFolderIds":["docs"],"runningFolderIds":[]}}\n' "$id"
       ;;
     action:folder.suggest-id)
       printf '{"v":2,"type":"result","id":"%s","ok":true,"data":{"folderId":"abcde-fghij"}}\n' "$id"
@@ -36,6 +39,9 @@ while IFS= read -r line; do
       ;;
     action:device.dismiss-pending)
       jq -e '.args == {"deviceId":"PENDING"}' <<<"$line" >/dev/null
+      printf '{"v":2,"type":"result","id":"%s","ok":true}\n' "$id"
+      ;;
+    action:lifecycle.start)
       printf '{"v":2,"type":"result","id":"%s","ok":true}\n' "$id"
       ;;
     action:device.remove)

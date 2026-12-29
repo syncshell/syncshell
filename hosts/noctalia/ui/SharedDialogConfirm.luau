@@ -13,34 +13,31 @@ end
 
 function Confirm.render(controller)
     local confirm = controller.view.confirm
-    local create = confirm.action == "folder.add-existing"
-    -- As Dux: creating, relinking and service changes are not destructive.
-    local destructive = not (create or confirm.action == "folder.resume"
-        or string.sub(confirm.action or "", 1, 10) == "lifecycle.")
-    -- As Omarchy: the frame and a chosen plain answer use the accent; only a
-    -- destructive confirmation is red.
-    local function answer(key, text, chosen, callback, destructive)
-        local enabled = not controller:busy()
-        local border, fill, color
-        if destructive then
-            border, fill, color = chosen and "error" or "error/0.56", chosen and "error/0.22" or "#00000000", chosen and "error" or "on_surface"
-        else
-            border, fill, color = chosen and "primary" or "on_surface/0.38", chosen and "on_surface/0.08" or "#00000000", chosen and "primary" or "on_surface"
-        end
-        -- Compact answers sized to their words, as in Omarchy's modal.
-        return ui.row({ key = key, height = Ui.control, paddingH = 18, align = "center", justify = "center", radius = 3, borderWidth = 1,
-            border = border, fill = fill, opacity = enabled and 1 or 0.5, onClick = enabled and callback or nil },
-            { ui.label({ text = text, color = color, fontSize = Ui.caption, maxLines = 1 }) })
+    local words = confirm.answers or Actions.answers[confirm.action]
+    -- As Noctalia's own dialogs: cancel left and outlined, the action right and
+    -- filled with the accent. The chosen answer has the bright frame.
+    local function answer(key, text, chosen, callback, action)
+        -- The command window sends nothing, so nothing has to finish first.
+        local enabled = confirm.copy ~= nil or not controller:busy()
+        return ui.row({ key = key, height = Ui.control, flexGrow = 1, minWidth = 0, align = "center", justify = "center", radius = 3, borderWidth = 1,
+            border = chosen and "on_surface" or action and "primary" or "outline_variant",
+            fill = action and "primary" or chosen and "on_surface/0.08" or "#00000000",
+            opacity = enabled and 1 or 0.5, onClick = enabled and callback or nil },
+            { ui.label({ text = text, color = action and "on_primary" or "on_surface", fontSize = Ui.caption, maxLines = 1 }) })
     end
-    -- Fitted to its widest part, the text or the answers, so the space after
-    -- the content matches the padding before it; long text wraps at dialogText.
-    return ui.row({ key = "confirmation-fit" }, { ui.column({ key = "confirmation", gap = 12, padding = 12, radius = 4, border = "primary", borderWidth = 1 }, {
-        ui.label({ text = confirm.message, fontSize = Ui.body, maxLines = 0, maxWidth = Ui.dialogText }),
+    local message = ui.label({ text = confirm.message, fontSize = Ui.body, maxLines = 0, maxWidth = Ui.dialogText })
+    if confirm.link then
+        message = ui.column({ gap = 2 }, { message, ui.row({ key = "confirmation-link", onClick = function() controller:openAppPage() end,
+            fill = confirm.choice == "link" and "primary/0.22" or "#00000000" },
+            { ui.label({ text = confirm.link, color = "primary", fontSize = Ui.body, maxLines = 1 }) }) })
+    end
+    return ui.column({ key = "confirmation", gap = 12, padding = 12, radius = 4, border = "primary", borderWidth = 1 }, {
+        message,
         ui.row({ gap = 8 }, {
-            answer("confirmation-accept", create and "Create and add" or "Yes", confirm.choice == "accept", function() controller:acceptConfirmation() end, destructive),
-            answer("confirmation-cancel", create and "Cancel" or "No", confirm.choice ~= "accept", function() controller:cancel() end),
+            answer("confirmation-cancel", words[2] or "Cancel", confirm.choice == "cancel", function() controller:cancel() end),
+            answer("confirmation-accept", words[1], confirm.choice == "accept", function() controller:acceptConfirmation() end, true),
         }),
-    }) })
+    })
 end
 
 Confirm.label = Actions.label

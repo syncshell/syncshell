@@ -110,7 +110,7 @@ Column {
             helpText: "Share folder\n(other device)"
             foreground: root.foreground
             fontFamily: root.fontFamily
-            enabled: root.syncthing && root.syncthing.online && !root.syncthing.folderMutationBusy
+            enabled: !!root.controller.currentFolderRow && root.syncthing && root.syncthing.online && !root.syncthing.folderMutationBusy
             hasCursor: root.keyboardCursor === shareFolderButton
             onHovered: function (hovered) {
                 if (hovered)
@@ -145,6 +145,7 @@ Column {
         panel: root.cardAnchor
         trigger: root.addTrigger
         shown: root.controller.addOpen && root.visible && root.controller.opened
+        questionOpen: root.controller.folderConfirmOpen
         onClosed: {
             if (!root.controller.preserveStateForFolderPicker) {
                 root.controller.closeAddFolder();
@@ -170,7 +171,10 @@ Column {
         panel: root.cardAnchor
         trigger: shareFolderButton
         shown: root.controller.folderShareOpen && root.visible && root.controller.opened
-        onOpened: folderSharingForm.resetDraft()
+        onOpened: {
+            folderSharingForm.resetDraft();
+            folderSharingForm.focusFirst();
+        }
         onClosed: {
             root.controller.folderShareOpen = false;
             folderSharingForm.resetDraft();
@@ -199,7 +203,8 @@ Column {
             BodyTabFoldersCard {
                 readonly property var modelData: root.controller.currentFolderRow
                 width: parent.width
-                folder: modelData
+                // Gone for a moment while an accepted folder comes in.
+                folder: modelData || ({})
                 controller: root.controller
                 online: root.syncthing ? root.syncthing.online : false
                 mutationBusy: root.syncthing ? root.syncthing.folderMutationBusy : false
@@ -243,6 +248,7 @@ Column {
         foreground: root.foreground
         success: root.success
         urgent: root.urgent
+        warning: root.warning
         fontFamily: root.fontFamily
         keyboardCursor: root.keyboardCursor
         onActionHovered: function (action) {

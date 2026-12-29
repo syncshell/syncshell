@@ -6,6 +6,7 @@ local IconButton = require("./SharedWidgetIconButton.luau")
 local Toolbar = require("./SharedWidgetToolbar.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
 local BusyIcon = require("./SharedWidgetBusyIcon.luau")
+local BodyPendingRequests = require("./BodyPendingRequests.luau")
 local BodyTabFolders = {}
 
 function BodyTabFolders.render(controller)
@@ -34,9 +35,9 @@ function BodyTabFolders.render(controller)
         local linkRole = folder and folder.paused and Palette.roles.success or "error"
         table.insert(toolbar, IconButton.render(folder and folder.paused and "Link" or "Unlink",
             linking and BusyIcon.spin(controller, "loader", linkRole, "loader-2", Ui.title) or (folder and folder.paused and "link" or "x"), function()
-                controller:confirm(folder.paused
-                    and ("Link folder: " .. Model.folderLabel(folder) .. " (folder ID: " .. folder.id .. ")?\n\nSyncthing will resume synchronization for this folder.")
-                    or ("Unlink folder: " .. Model.folderLabel(folder) .. " (folder ID: " .. folder.id .. ")?\n\nSyncthing will pause synchronization. Its configuration and local files remain."),
+                controller:requestConfirmation(folder.paused
+                    and ("Link the folder " .. Model.folderLabel(folder) .. "?\n\nSyncthing will resume synchronization for this folder.\nFolder ID: " .. folder.id)
+                    or ("Unlink the folder " .. Model.folderLabel(folder) .. "?\n\nSyncthing will pause synchronization. Its configuration and local files remain.\nFolder ID: " .. folder.id),
                     folder.paused and "folder.resume" or "folder.pause", { folderId = folder.id })
             end, enabled and folder ~= nil, nil,
             folder and (folder.paused and "Link folder" or "Unlink folder (locally)") or "Select a folder", nil,
@@ -45,6 +46,9 @@ function BodyTabFolders.render(controller)
     local children = { Toolbar.render("folder-toolbar", toolbar) }
     if controller.dropdownList then table.insert(children, controller.dropdownList)
     elseif #folders > 0 then table.insert(children, Card.render(controller, folder)) end
+    -- Omarchy's list floats over the card and leaves these in view.
+    local invitations = BodyPendingRequests.render(controller)
+    if invitations then table.insert(children, invitations) end
     return ui.column({ key = "folders", gap = 8 }, children)
 end
 

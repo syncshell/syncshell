@@ -2,11 +2,9 @@ local Palette = require("../controllers/ThemePaletteController.luau")
 local Ui = require("./UiConstants.luau")
 local Caption = require("./SharedWidgetCaption.luau")
 local Dropdown = require("./SharedWidgetDropdown.luau")
-local Layout = require("./SharedWidgetLayout.luau")
 local Checkbox = require("./SharedWidgetCheckbox.luau")
 local Model = require("../models/PanelModel.luau")
 local MultiSelect = {}
-local pageSize = 6
 
 local function rowName(row)
     if row.label then return row.label end
@@ -58,37 +56,34 @@ function MultiSelect.render(controller, form, rows, help, options)
         if delta == 0 then return false end
         -- Omarchy's list stops at both ends.
         local target = matches[cursor + delta]
-        if target then form.shareCursors[key] = target.row.id end
+        if target then form.shareCursors[key], form.views[key].reveal = target.row.id, true end
         controller:save(); return true
     end
     if help then table.insert(children, Caption.hint(help)) end
-    table.insert(children, ui.input({ key = "share-search-" .. tostring(form.token) .. "-" .. key .. "-" .. tostring(form.opens or 0),
+    local popup = {}
+    table.insert(popup, ui.input({ key = "share-search-" .. tostring(form.token) .. "-" .. key .. "-" .. tostring(form.opens or 0),
         value = query, focus = true, height = Ui.control, fontSize = Ui.body, placeholder = options.placeholder or "Find a device...",
         onChange = function(text) form.queries[key], form.shareCursors[key] = text, nil; controller:save() end,
         onSubmit = toggle }))
-    local first = math.max(1, math.floor((cursor - 1) / pageSize) * pageSize + 1)
-    local list = {}
-    for index = first, math.min(first + pageSize - 1, #matches) do
+    local described = false
+    for _, match in matches do described = described or match.row.description ~= nil or not match.row.path end
+    form.views = form.views or {}
+    form.views[key] = form.views[key] or { reveal = true }
+    local function build(index)
         local row = matches[index].row
         local description = row.description or (row.untrusted and "Encrypted sharing requires the Web UI")
             or (not row.path and "Will receive a folder share offer") or nil
-        table.insert(list, Checkbox.render("share-" .. row.id, rowName(row), form.selected[row.id] == true, function()
+        local node = Checkbox.render("share-" .. row.id, rowName(row), form.selected[row.id] == true, function()
             form.selected[row.id] = not form.selected[row.id]; controller:save()
-        end, not controller:busy(), row.path and (row.path .. " | " .. row.id) or row.id, false, description))
+        end, not controller:busy(), nil, false, description)
+        node.props.fill = index == cursor and "on_surface/0.18" or "#00000000"
+        return node
     end
-    if #matches == 0 then table.insert(list, Caption.hint(#rows == 0 and "No available items" or "No matching items")) end
-    table.insert(children, ui.column({ key = "share-results-" .. key, gap = 2 }, list))
-    if #matches > pageSize then
-        table.insert(children, ui.row({ gap = 6, align = "center" }, {
-            ui.button({ key = "Previous", glyph = "chevron-left", text = "", variant = "ghost", height = Ui.control, enabled = first > 1, tooltip = "Previous page",
-                onClick = function() form.shareCursors[key] = matches[math.max(1, first - pageSize)].row.id; controller:save() end }),
-            ui.label({ text = tostring(first) .. "-" .. tostring(math.min(first + pageSize - 1, #matches)) .. " of " .. tostring(#matches),
-                color = "on_surface_variant", fontSize = Ui.caption, textAlign = "center", flexGrow = 1 }),
-            ui.button({ key = "Next", glyph = "chevron-right", text = "", variant = "ghost", height = Ui.control, enabled = first + pageSize <= #matches, tooltip = "Next page",
-                onClick = function() form.shareCursors[key] = matches[first + pageSize].row.id; controller:save() end }),
-        }))
-    end
-    return Layout.column({ gap = 4 }, children)
+    table.insert(popup, #matches == 0 and Caption.hint("No options")
+        or Dropdown.results(controller, form.views[key], "share-results-" .. key, #matches, build, 6, described and 27 or 24, cursor))
+    controller.openList = { list = "share-list-" .. key, trigger = "shares-" .. key }
+    table.insert(children, Dropdown.surface("share-list-" .. key, popup, { onClick = function() form.opens = (form.opens or 0) + 1; controller:save() end }))
+    return ui.column({ gap = 4 }, children)
 end
 
 return MultiSelect

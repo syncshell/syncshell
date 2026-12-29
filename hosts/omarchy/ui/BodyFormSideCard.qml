@@ -11,6 +11,8 @@ Popup {
     required property Item panel
     required property Item trigger
     property bool shown: false
+    // A question about the form lies over the panel, so outside the form.
+    property bool questionOpen: false
 
     parent: trigger
     x: {
@@ -18,14 +20,18 @@ Popup {
         // qmllint disable confusing-expression-statement
         positionWatcher.transform;
         // qmllint enable confusing-expression-statement
-        return panel.mapToItem(trigger, 0, 0).x - width;
+        const left = panel.mapToItem(trigger, 0, 0).x;
+        // With the bar at the left the room is on the panel's other side. The
+        // anchor starts at the left frame, one padding outside the content.
+        return panel.mapToItem(null, 0, 0).x < width + leftMargin ? left + panel.width - 2 * panel.x : left - width;
     }
     y: 0
     width: panel.width
     margins: Style.space(8)
+    bottomMargin: Math.max(Style.space(8), panel.QsWindow.window?.barBelow || 0)
     padding: Style.space(8)
     focus: true
-    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+    closePolicy: questionOpen ? Popup.CloseOnEscape : Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
 
     // Closing resets the form state after its visibility binding settles.
     Binding {

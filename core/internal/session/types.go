@@ -70,6 +70,15 @@ type FolderStatus struct {
 	GlobalFiles    int           `json:"globalFiles"`
 	GlobalBytes    int64         `json:"globalBytes"`
 	Errors         []FolderError `json:"errors"`
+	// ReceiveOnlyTotalItems counts local changes a receive-only folder keeps
+	// to itself.
+	ReceiveOnlyTotalItems int `json:"receiveOnlyTotalItems"`
+	// OutOfSync says why an idle folder still differs from the cluster:
+	// "override" and "revert" wait for the user, "waiting" for a device.
+	OutOfSync string `json:"outOfSync,omitempty"`
+	// Problem is what the user has to look at. Files that only wait for a
+	// device are none, although Syncthing lists them among its errors.
+	Problem bool `json:"problem"`
 }
 
 // FolderError is one bounded current scan or pull error.
@@ -83,6 +92,7 @@ type Folder struct {
 	ID         string         `json:"id"`
 	Label      string         `json:"label"`
 	Path       string         `json:"path"`
+	Type       string         `json:"type,omitempty"`
 	Paused     bool           `json:"paused"`
 	MarkerName string         `json:"markerName,omitempty"`
 	Devices    []FolderDevice `json:"devices"`
@@ -147,7 +157,11 @@ type Counts struct {
 	Devices          int `json:"devices"`
 	ConnectedDevices int `json:"connectedDevices"`
 	FolderProblems   int `json:"folderProblems"`
+	// SyncingFolders are on their way; OutOfSyncFolders wait for the user
+	// and WaitingFolders for a device.
 	SyncingFolders   int `json:"syncingFolders"`
+	OutOfSyncFolders int `json:"outOfSyncFolders"`
+	WaitingFolders   int `json:"waitingFolders"`
 }
 
 // Truncation reports collection entries omitted to preserve protocol bounds.

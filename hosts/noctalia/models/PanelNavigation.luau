@@ -20,8 +20,7 @@ function Navigation.decorate(controller, tree)
         -- Retained native buttons do not reset an omitted selected prop.
         if node.type == "button" then node.props.selected = false end
         if (node.type == "row" or node.type == "column") and type(node.props.onClick) == "function" and not node.props.fill then node.props.fill = "#00000000" end
-        -- Omarchy's cursor rows leave out the header's device ID.
-        local clickableRow = (node.type == "row" or node.type == "column") and type(node.props.onClick) == "function" and node.props.key ~= "Copy ID"
+        local clickableRow = (node.type == "row" or node.type == "column") and type(node.props.onClick) == "function"
         if clickableRow or (node.type == "button" and node.props.enabled ~= false and type(node.props.onClick) == "function") then
             local label = clickableRow and (caption(node) or node.props.key) or (node.props.text ~= "" and node.props.text or node.props.tooltip)
             -- A key survives the body's own key changing with the tab.
@@ -55,12 +54,16 @@ function Navigation.decorate(controller, tree)
             end
             return true
         end
-        -- As Omarchy's PanelNavigation: the first press lands on the first control,
-        -- rows wrap and the column is kept as far as the new row allows.
+        -- As Omarchy's PanelNavigation: the first press lands on the first control
+        -- below the header, rows wrap and the column is kept as far as the new
+        -- row allows.
         local isMove = chord == "cursor-down" or chord == "cursor-up" or chord == "cursor-left" or chord == "cursor-right"
         if isMove then
             if #actions == 0 then return true end
-            if not selected then view.actionCursor = actions[1].id; controller:save(); return true end
+            if not selected then
+                local start = actions[1].node.props.key == "Copy ID" and actions[2] or actions[1]
+                view.actionCursor = start.id; controller:save(); return true
+            end
             local rows, rowIndex, column = {}, nil, nil
             for index, action in actions do
                 if not rows[#rows] or rows[#rows][1].row ~= action.row then table.insert(rows, {}) end

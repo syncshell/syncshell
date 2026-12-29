@@ -31,7 +31,8 @@ ColumnLayout {
         selector: SharedWidgetDropdown {
             Layout.fillWidth: true
             options: root.options
-            value: root.selected ? root.options[root.selectedIndex].value : ""
+            // The rows and their options are not replaced in the same moment.
+            value: root.options[root.selectedIndex]?.value ?? ""
             placeholder: "No pending requests"
             parentPopout: root.parentPopout
             onSelected: value => root.selectedValue = value

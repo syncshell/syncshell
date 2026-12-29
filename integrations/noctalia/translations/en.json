@@ -10,6 +10,8 @@
   "settings.lifecycleConfig.label": "Config bound to the user service",
   "settings.refreshSeconds.label": "Refresh interval (seconds)",
   "settings.probeSeconds.label": "Service probe interval (seconds)",
+  "settings.tuiCommand.label": "TUI button: command, full path, or default for Syncshell's own",
+  "settings.guiCommand.label": "GUI button: command, full path, or default for Syncshell's own",
   "settings.webUi.label": "Preferred Web UI (apply in Syncshell Settings)",
   "settings.webUi.default": "Syncthing default",
   "settings.webUi.modern": "Bundled Modern",

@@ -23,7 +23,7 @@ QtObject {
     readonly property var folder: service.folder(view.folderId)
     readonly property var device: service.device(view.deviceId)
     readonly property bool fresh: service.online && service.connection.fresh === true
-    readonly property bool busy: !acceptingResults || service.busy || service.refreshing
+    readonly property bool busy: !acceptingResults || service.busy
     readonly property var folderOptions: Model.options(service.folders, "", view.filters, view.sort, fresh, folder => root.folderStatus(folder))
     readonly property var deviceOptions: Model.options(service.remoteDevices(), "", null, "name", fresh)
     property string recentlyLinkedFolderId: ""
@@ -47,6 +47,64 @@ QtObject {
 
     signal restoreFocus(string name)
 
+    // Once the TUI or the GUI runs, the panel stays but leaves it the keyboard.
+    property bool appStarted: false
+    property string appWarning: ""
+    readonly property bool keyboardNeeded: !!view.form || !!view.confirmation || !!drift
+    property Connections appResults: Connections {
+        target: root.service ? root.service.apps || null : null
+        function onStopped(message) {
+            root.appWarning = message;
+        }
+    }
+    function panelOpened() {
+        appStarted = false;
+        appWarning = "";
+        service.apps.check();
+    }
+    function startApp(name) {
+        service.apps.start(name, function (found) {
+            appStarted = appStarted || found;
+            // What is only missing can be installed right here.
+            var missing = !found && service.apps.isDefault(name);
+            appWarning = missing ? "" : service.apps.help(name);
+            if (missing)
+                showAppCommand(name);
+        });
+    }
+    function showAppCommand(name) {
+        if (view.confirmation)
+            return;
+        var shown = service.apps.commandWindow(name);
+        update({
+            confirmation: {
+                title: shown.title,
+                detail: shown.text + "\n\n" + shown.copy + "\n\nMore about it:",
+                link: shown.repository,
+                copy: shown.copy,
+                notice: shown.notice,
+                confirm: shown.button,
+                cancel: "Close"
+            }
+        });
+        restoreFocus("cancel");
+    }
+    function copyAppCommand() {
+        var shown = view.confirmation;
+        service.apps.copyText(shown.copy);
+        // The notice is part of the main page. A settings draft is kept.
+        update({
+            confirmation: null,
+            form: ""
+        });
+        showNotice(shown.notice);
+        restoreFocus("main");
+    }
+    function openAppPage() {
+        if (view.confirmation && view.confirmation.link)
+            Qt.openUrlExternally(view.confirmation.link);
+    }
+
     function retire() {
         if (submittedAction)
             update({
@@ -55,7 +113,7 @@ QtObject {
         acceptingResults = false;
     }
     function connectionChanged() {
-        if (submittedAction || view.form || view.confirmation) {
+        if (submittedAction || view.form || view.confirmation && !view.confirmation.copy) {
             submittedAction = "";
             submitted = null;
             update({
@@ -126,6 +184,10 @@ QtObject {
                 service.openWebUi();
                 return;
             }
+            if (target.existing) {
+                confirmOfferShare(target);
+                return;
+            }
             d.folderId = target.folderId;
             d.label = target.label;
             d.pendingDeviceId = target.deviceId;
@@ -150,6 +212,21 @@ QtObject {
             suggestFolderId();
         restoreFocus("form");
     }
+    // The Add form cannot accept an offer for a folder that is already here:
+    // ask to share that folder with the offering device instead.
+    function confirmOfferShare(offer) {
+        requestConfirmation("folder.set-sharing", {
+            folderId: offer.folderId,
+            offerDeviceId: offer.deviceId
+        }, {
+            name: Model.label(service.folder(offer.folderId) || {
+                id: offer.folderId
+            }),
+            by: service.deviceName(offer.deviceId),
+            id: offer.folderId,
+            label: service.folderLabel(offer.folderId)
+        });
+    }
     function chooseFolderOffer(value) {
         if (busy || submittedAction || view.confirmation || view.form !== "add-folder")
             return false;
@@ -157,6 +234,10 @@ QtObject {
         if (value && (!offer || offer.encrypted)) {
             error = "This invitation is no longer available";
             return false;
+        }
+        if (offer && offer.existing) {
+            confirmOfferShare(offer);
+            return true;
         }
         error = "";
         draft(offer ? {
@@ -184,15 +265,11 @@ QtObject {
         return idSuggestionPending;
     }
     function requestServiceToggle() {
-        if (busy || submittedAction || view.form || view.confirmation || !service.canControlService)
+        if (!acceptingResults || view.form || view.confirmation || !service.canControlService)
             return false;
+        if (service.busy)
+            return !submittedAction || submittedAction === service._actionName ? service.queueServiceToggle() : false;
         return send(service.lifecycle.active ? "lifecycle.stop" : "lifecycle.start", {});
-    }
-    // Omarchy's switch waits for a folder action; its p key does not.
-    function requestServiceKey() {
-        if (!service.busy || service.lifecycleRunning())
-            return requestServiceToggle();
-        return !submittedAction || submittedAction === service._actionName ? service.queueServiceToggle() : false;
     }
     readonly property var drift: !view.form && !view.confirmation && service.canControlService ? Model.driftDecision(service.desiredServiceState, service.lifecycle) : null
     function chooseDrift(item) {
@@ -217,30 +294,26 @@ QtObject {
         error = "";
         restoreFocus("formTrigger");
     }
-    // Omarchy asks Yes/No with a destructive Yes unless labels say otherwise.
-    function confirm(action, args, title, detail, labels) {
+    // `about` names what the question is about, see Model.question.
+    function requestConfirmation(action, args, about) {
         if (busy || view.confirmation)
             return;
-        var choice = labels || {};
+        // A question starts without the error of an earlier action.
+        error = service.actionError = "";
         update({
-            confirmation: {
+            confirmation: Object.assign(Model.question(action, about || {}), {
                 action: action,
-                args: Model.clone(args),
-                title: title,
-                detail: detail,
-                confirm: choice.confirm || "Yes",
-                cancel: choice.cancel || "No",
-                // As Dux: relinking and service changes are not destructive.
-                destructive: choice.destructive !== undefined ? choice.destructive !== false
-                    : !(action === "folder.resume" || String(action).indexOf("lifecycle.") === 0),
-                styled: choice.styled === true
-            }
+                args: Model.clone(args)
+            })
         });
         restoreFocus("cancel");
     }
     function cancelConfirmation() {
-        if (!acceptingResults || submittedAction)
+        if (!acceptingResults || submittedAction && !(view.confirmation && view.confirmation.copy))
             return;
+        // Declining to share leaves the refusal the Add form would give.
+        if (view.confirmation && view.confirmation.args && view.confirmation.args.offerDeviceId)
+            service.actionError = "Folder ID is already configured";
         update({
             confirmation: null
         });
@@ -259,6 +332,8 @@ QtObject {
             return service.pendingDevices.some(device => device.id === args.deviceId);
         if (action === "folder.dismiss-pending")
             return service.pendingFolderOffers().some(offer => offer.folderId === args.folderId && offer.deviceId === args.pendingDeviceId);
+        if (action === "folder.set-sharing" && args.offerDeviceId)
+            return service.pendingFolderOffers().some(offer => offer.folderId === args.folderId && offer.deviceId === args.offerDeviceId);
         return true;
     }
     function send(action, args) {
@@ -297,7 +372,7 @@ QtObject {
         case "folder.add-existing":
             return service.addFolder(args);
         case "folder.set-sharing":
-            return service.setFolderSharing(args.folderId, args.deviceIds);
+            return args.offerDeviceId ? service.shareFolderWithOffer(args.folderId, args.offerDeviceId) : service.setFolderSharing(args.folderId, args.deviceIds);
         case "folder.dismiss-pending":
             return service.dismissPendingFolder(args.folderId, args.pendingDeviceId);
         case "device.add":
@@ -313,7 +388,7 @@ QtObject {
             return service.removeDeviceFolderShares(args.deviceId, args.folderIds, name);
         case "lifecycle.start":
         case "lifecycle.stop":
-            return service.runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "Syncthing stopped", "");
+            return service.runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "", "");
         case "lifecycle.enable":
         case "lifecycle.disable":
             return service.setServiceEnabled(action === "lifecycle.enable");
@@ -323,22 +398,18 @@ QtObject {
     function requestFolderLinkChange() {
         if (!folder)
             return;
-        if (folder.paused)
-            confirm("folder.resume", {
-                folderId: folder.id
-            }, Model.folderPrompt("Link", Model.label(folder), folder.id), "Syncthing will resume synchronization for this folder.", {
-                styled: true
-            });
-        else
-            confirm("folder.pause", {
-                folderId: folder.id
-            }, Model.folderPrompt("Unlink", Model.label(folder), folder.id), "Syncthing will pause synchronization. Its configuration and local files remain.", {
-                styled: true
-            });
+        requestConfirmation(folder.paused ? "folder.resume" : "folder.pause", {
+            folderId: folder.id
+        }, {
+            name: Model.label(folder),
+            id: folder.id
+        });
     }
     function acceptConfirmation() {
         var c = view.confirmation;
-        if (c)
+        if (c && c.copy)
+            copyAppCommand();
+        else if (c)
             send(c.action, c.args);
     }
     function submitForm() {
@@ -352,7 +423,7 @@ QtObject {
             }
             send("folder.add-existing", {
                 folderId: d.folderId.trim(),
-                path: Paths.resolveFolderPath(d.path.trim(), service.homePath),
+                path: Paths.resolveFolderPath(d.path, service.homePath),
                 label: d.label.trim() || Model.pathLabel(d.path.trim()),
                 deviceIds: d.deviceIds,
                 pendingDeviceId: d.pendingDeviceId
@@ -432,10 +503,8 @@ QtObject {
                 root.update({
                     confirmation: null
                 });
-                root.confirm(action, frozen, "Create directory?", "Create " + frozen.path + " and add it to Syncthing?", {
-                    confirm: "Create and add",
-                    cancel: "Cancel",
-                    destructive: false
+                root.requestConfirmation(action, frozen, {
+                    path: frozen.path
                 });
             } else {
                 // Omarchy's dialog closes on an answer; the error shows in the header.

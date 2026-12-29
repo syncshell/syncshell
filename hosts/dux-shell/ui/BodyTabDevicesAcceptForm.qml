@@ -47,14 +47,13 @@ ColumnLayout {
             value: root.controller.draft.deviceId || ""
         }
         SharedWidgetIdCopyButton {
-            caption: ""
             value: root.controller.draft.deviceId || ""
             helpText: "Copy device ID"
         }
     }
     SharedWidgetTextButton {
         Layout.fillWidth: true
-        text: "Accept remote device connection"
+        text: "Accept remote device request"
         busyText: "Accepting..."
         primary: true
         busy: root.controller.submitting

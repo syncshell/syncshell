@@ -4,6 +4,7 @@ local SnapshotStore = require("./hosts/noctalia/transport/SnapshotStore.luau")
 local JsonFrame = require("./hosts/noctalia/transport/JsonFrame.luau")
 local Requests = require("./hosts/noctalia/transport/Requests.luau")
 local Settings = require("./hosts/noctalia/controllers/SettingsController.luau")
+local Apps = require("./hosts/noctalia/controllers/AppController.luau")
 local Palette = require("./hosts/noctalia/controllers/ThemePaletteController.luau")
 
 local binary = noctalia.pluginDir() .. "/bin/syncshell-core"
@@ -42,6 +43,15 @@ local function control(op, extra, callback)
     return noctalia.runAsync(args, callback or function() end)
 end
 
+-- Published for the panel and sent to the desktop, as Omarchy's notices are.
+local function announce(text, kind, panelOnly)
+    if text == nil or text == "" then return end
+    status.noticeSequence = (status.noticeSequence or 0) + 1
+    status.notice = { sequence = status.noticeSequence, text = text, kind = kind }
+    if panelOnly then return end
+    if kind == "error" then noctalia.notifyError("Syncthing", text) else noctalia.notify("Syncthing", text) end
+end
+
 local function retire(message)
     epoch += 1
     if pending then
@@ -68,6 +78,8 @@ local function dispatch(intent)
     local ownEpoch = epoch
     pending = intent
     pending.started = noctalia.nowMs()
+    -- The stop cuts a running scan short: no failure.
+    if intent.request.action == "lifecycle.stop" then status.rescan = nil end
     -- Background work does not lock the panel's controls.
     if intent.view ~= "service" and not intent.background then status.busy, status.busyAction = intent.id, intent.request.action end
     publish()
@@ -80,15 +92,6 @@ local function dispatch(intent)
         if reply.exitCode ~= 0 then retire("Request delivery is uncertain") end
     end)
     if not launched then retire("Cannot launch request forwarding") end
-end
-
--- Published for the panel and sent to the desktop, as Omarchy's notices are.
-local function announce(text, kind, panelOnly)
-    if text == nil or text == "" then return end
-    status.noticeSequence = (status.noticeSequence or 0) + 1
-    status.notice = { sequence = status.noticeSequence, text = text, kind = kind }
-    if panelOnly then return end
-    if kind == "error" then noctalia.notifyError("Syncthing", text) else noctalia.notify("Syncthing", text) end
 end
 
 -- A rescan stays busy until Syncthing reports its folders idle again.
@@ -360,6 +363,15 @@ function onConfigChanged()
     webUiCheck, webUiChanged = true, settings.webUi ~= previous.webUi
     if settings.refreshSeconds ~= previous.refreshSeconds or settings.probeSeconds ~= previous.probeSeconds
         or settings.serviceState ~= previous.serviceState then configureNeeded = true end
+    -- A saved path that leads nowhere is said at once; the panel may be closed.
+    if settings.tuiCommand ~= previous.tuiCommand or settings.guiCommand ~= previous.guiCommand then
+        Apps.check(noctalia, function(files)
+            for _, name in Apps.order do
+                local help = Apps.help(noctalia, files, name)
+                if help ~= "" and not Apps.isDefault(noctalia, name) then noctalia.notify("Syncthing", help) end
+            end
+        end)
+    end
     -- Icon and Web UI choices do not need a new worker.
     if workerConfig(settings) == workerConfig(previous) then return end
     cleanupReady = false

@@ -65,8 +65,8 @@ ColumnLayout {
     }
     SharedWidgetTextButton {
         style: root.style
-        text: root.controller.confirmation ? "Resume confirmation" : "Resume draft"
-        visible: root.controller.confirmation !== null || root.controller.view !== "" && !root.controller.formVisible
+        text: "Resume draft"
+        visible: root.controller.view !== "" && !root.controller.formVisible
         onClicked: root.controller.reopen()
     }
 }

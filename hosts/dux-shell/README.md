@@ -38,9 +38,13 @@ NixOS support claim is made yet.
 
 The DMS plugin manager owns enable/disable and removal. One daemon owns the
 worker regardless of bar or monitor count. Both mouse buttons open the panel.
-Shortcuts outside text fields are `r` (rescan), `w` (Web UI), `p` (start/stop
-the authorized service), `s` (settings) and `q` (close). Escape closes the
-innermost menu, confirmation or form first.
+Shortcuts outside text fields are `r` (rescan), `w` (Web UI), `t` (TUI), `g`
+(GUI), `p` (start/stop the authorized service), `s` (settings) and `q` (close).
+Escape closes the innermost menu, confirmation or form first.
+
+The TUI and the GUI start with DMS's own terminal and launch prefix. Which
+programs they are is a Syncshell setting; one that is missing shows how to
+install it.
 
 Settings live in DMS plugin settings under the `syncshell` object, with an
 explicit schema and owner. An incompatible schema or another plugin's data
@@ -55,8 +59,30 @@ manageable through the Syncthing API, without granting service authority.
 
 ## Customization map
 
-Paths below are relative to `hosts/dux-shell/`. Equivalent QML host
-responsibilities use the same filenames; native APIs are not interchangeable.
+### File names
+
+All five panels (Omarchy, DMS, Caelestia, Illogical Impulse, Noctalia) keep
+the same part of the panel in the same file under `hosts/<adapter>/ui/`;
+native APIs are not interchangeable. The name starts with the part:
+
+| Prefix           | Part                                                      |
+| ---------------- | --------------------------------------------------------- |
+| `SyncshellPanel` | the frame that puts the parts together                    |
+| `Header`         | icon, name, switch, status and totals                     |
+| `Body`           | tabs, cards, requests, forms and More                     |
+| `Footer`         | actions and shortcut keys                                 |
+| `Settings`       | `Menu` is short and in the panel, `Page` holds the fields |
+| `SharedDialog`   | questions over the panel                                  |
+| `SharedWidget`   | controls that several parts use                           |
+
+A new file gets the same name on every host. `tests/ui-regions.test.mjs` checks
+this and lists the files that only some hosts have, each with its reason.
+Outside Omarchy, controllers ask a question with `requestConfirmation` and
+answer yes with `acceptConfirmation`.
+
+### This adapter
+
+Paths below are relative to `hosts/dux-shell/`.
 
 | Area                       | Files                                                                |
 | -------------------------- | -------------------------------------------------------------------- |
@@ -65,7 +91,9 @@ responsibilities use the same filenames; native APIs are not interchangeable.
 | Selection and drafts       | `controllers/PanelController.qml`, `models/PanelModel.js`            |
 | Header and More            | `ui/Header.qml`, `ui/BodyMore.qml`                                   |
 | Footer                     | `ui/FooterActions.qml`, `ui/FooterShortcutHint.qml`                  |
+| Tabs                       | `ui/BodyTabFolders.qml`, `ui/BodyTabDevices.qml`                     |
 | Folder/device cards        | `ui/BodyTabFoldersCard.qml`, `ui/BodyTabDevicesCard.qml`             |
+| File activity              | `ui/BodyTabFoldersCardActivity.qml`                                  |
 | Pending requests           | `ui/BodyPendingRequests.qml`                                         |
 | Folder creation            | `ui/BodyTabFoldersAddForm.qml`                                       |
 | Device creation/acceptance | `ui/BodyTabDevicesAddForm.qml`, `ui/BodyTabDevicesAcceptForm.qml`    |
@@ -74,17 +102,16 @@ responsibilities use the same filenames; native APIs are not interchangeable.
 | View options               | `ui/BodyTabFoldersViewOptions.qml`                                   |
 | Side forms/confirmations   | `ui/BodyFormSideCard.qml`, `ui/SharedDialogConfirm.qml`              |
 | Autostart drift choice     | `ui/SharedDialogChoice.qml`                                          |
-| Settings presentation      | `ui/SettingsMenu.qml`, gear in `ui/FooterActions.qml`                |
+| Settings presentation      | `ui/SettingsPage.qml`, gear in `ui/FooterActions.qml`                |
 
 `SharedWidgetMultiSelect.qml` is `SharedWidgetDropdown.qml` in its `multiple`
-mode, which retains checked IDs while filtering. `SettingsMenu.qml` is the page
-DMS shows in its own Settings window. Omarchy files without a DMS twin: the DMS
-plugin manager owns removal (`SettingsSelfRemovalDialog`), and no host dialog
-needs `SharedDialogChoice`. The panel follows Omarchy's three parts: `Header`, a
-rule, the `Body*` area, and `FooterActions`, which starts with the second rule.
-Control sizes come from `ui/UiConstants.js`; the compact buttons
-(`SharedWidgetTextButton`, `SharedWidgetIconButton`) keep their own wrappers
-because `DButton` and `DIconButton` start at 32 and 40 px.
+mode, which retains checked IDs while filtering. `SettingsPage.qml` is the page
+DMS shows in its own Settings window. The DMS plugin manager owns removal, so
+Omarchy's `SettingsSelfRemovalDialog` has no twin here. The panel follows
+Omarchy's three parts: `Header`, a rule, the `Body*` area, and `FooterActions`,
+which starts with the second rule. Control sizes come from `ui/UiConstants.js`;
+the compact buttons (`SharedWidgetTextButton`, `SharedWidgetIconButton`) keep
+their own wrappers because `DButton` and `DIconButton` start at 32 and 40 px.
 
 Status colors follow `docs/status-colors.md`: Omarchy's meanings with DMS's
 `success`, `warning`, `error`, `info` and `onSurfaceVariant` roles.
@@ -105,8 +132,8 @@ Syncthing configuration. DMS palette changes update the selected DMS profile;
 the imported Web UI templates remain unchanged. Explicit remote endpoints
 without a local configuration do not receive filesystem profile authority.
 
-Before removal, use **Prepare plugin removal** in Syncshell settings and
-confirm restoration of the default Web UI. Cleanup removes only the marked
+Before removal, use **Restore Syncthing's default Web UI** in Syncshell settings
+and confirm restoration of the default Web UI. Cleanup removes only the marked
 `syncshell-dms-modern` and `syncshell-dms-themed` directories from Syncthing's
 GUI asset directory. It leaves configuration, synchronized files and other
 adapters' profiles intact. Then remove the plugin: `dms plugins uninstall

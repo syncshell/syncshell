@@ -9,16 +9,10 @@ local TextButton = require("./hosts/noctalia/ui/SharedWidgetTextButton.luau")
 local Layout = require("./hosts/noctalia/ui/SharedWidgetLayout.luau")
 local Header = require("./hosts/noctalia/ui/Header.luau")
 local BodyTabFolders = require("./hosts/noctalia/ui/BodyTabFolders.luau")
+local ViewOptions = require("./hosts/noctalia/ui/BodyTabFoldersViewOptions.luau")
 local BodyTabDevices = require("./hosts/noctalia/ui/BodyTabDevices.luau")
-local BodyPendingRequests = require("./hosts/noctalia/ui/BodyPendingRequests.luau")
 local BodyMore = require("./hosts/noctalia/ui/BodyMore.luau")
-local BodyTabFoldersAddForm = require("./hosts/noctalia/ui/BodyTabFoldersAddForm.luau")
-local AddDeviceForm = require("./hosts/noctalia/ui/BodyTabDevicesAddForm.luau")
-local BodyTabFoldersShareForm = require("./hosts/noctalia/ui/BodyTabFoldersShareForm.luau")
-local BodyTabDevicesFoldersForm = require("./hosts/noctalia/ui/BodyTabDevicesFoldersForm.luau")
-local SettingsPage = require("./hosts/noctalia/ui/SettingsPage.luau")
-local SettingsMenu = require("./hosts/noctalia/ui/SettingsMenu.luau")
-local SettingsSelfRemovalSteps = require("./hosts/noctalia/ui/SettingsSelfRemovalSteps.luau")
+local BodyFormSideCard = require("./hosts/noctalia/ui/BodyFormSideCard.luau")
 local Confirmation = require("./hosts/noctalia/ui/SharedDialogConfirm.luau")
 local SharedDialogChoice = require("./hosts/noctalia/ui/SharedDialogChoice.luau")
 local FooterActions = require("./hosts/noctalia/ui/FooterActions.luau")
@@ -27,17 +21,20 @@ local FooterShortcutHint = require("./hosts/noctalia/ui/FooterShortcutHint.luau"
 local controller
 local opened = false
 
-local function formTree(form)
-    if form.kind == "settings" then
-        if form.page == "webui" then return SettingsPage.render(controller) end
-        if form.page == "removal" then return SettingsSelfRemovalSteps.render(controller) end
-        return SettingsMenu.render(controller)
+-- A press beside Omarchy's open list closes it, and still does its own work.
+local function closeBeside(open, tree, body)
+    local function visit(node)
+        local key, act = node.props.key, node.props.onClick
+        if key == open.list or key == open.trigger or key == "view-options-layer" and controller.viewOptions then return end
+        if type(act) == "function" then
+            node.props.onClick = function() controller:closeLists(); act(); controller:save() end
+        end
+        for _, child in node.children do visit(child) end
     end
-    if form.kind == "addFolder" then return BodyTabFoldersAddForm.render(controller, form) end
-    if form.kind == "addDevice" or form.kind == "acceptDevice" then return AddDeviceForm.render(controller, form) end
-    if form.kind == "sharing" then return BodyTabFoldersShareForm.render(controller, form) end
-    if form.kind == "deviceFolders" then return BodyTabDevicesFoldersForm.render(controller, form) end
-    error("unknown form " .. tostring(form.kind))
+    visit(tree)
+    local function close() controller:closeLists(); controller:save() end
+    -- The scroll area takes its own clicks, so the body needs one as well.
+    tree.props.onClick, body.props.onClick = close, close
 end
 
 local snapshotsStepping = false
@@ -46,8 +43,8 @@ local function render()
     if not opened or not controller then return end
     local v = controller.view
     Palette.refresh(noctalia)
-    controller.dropdownLong = nil
-    controller.navigation, controller.actionNavigation, controller.dropdownList = nil, nil, nil
+    controller.openList = nil
+    controller.navigation, controller.actionNavigation, controller.dropdownList, controller.viewOptions = nil, nil, nil, nil
     panel.setWantsSecondTicks(controller:needsTicks())
     panel.setNeedsFrameTick(snapshotsStepping or controller:animating() or controller:syncing())
     if v.details then
@@ -63,7 +60,7 @@ local function render()
     end
     local body = {}
     if v.form then
-        table.insert(body, formTree(v.form))
+        table.insert(body, BodyFormSideCard.render(controller, v.form))
     else
         local function tab(key, text, section)
             -- Omarchy marks the open tab with a quiet fill; the host's selected button is loud.
@@ -86,29 +83,25 @@ local function render()
         else
             table.insert(body, BodyTabDevices.render(controller))
         end
-        -- Omarchy's list floats over the card and leaves these in view.
-        if not (controller.dropdownList and (v.filtersOpen or controller.dropdownLong)) then
-            local invitations = BodyPendingRequests.render(controller)
-            if invitations then table.insert(body, invitations) end
-            table.insert(body, BodyMore.render(controller))
-        end
+        table.insert(body, BodyMore.render(controller))
     end
     local enabled = controller.status.ready and not controller:busy()
     local bodyKey = v.form and ("form-" .. tostring(v.form.token)) or ("overview-" .. v.section)
     -- Omarchy's settings menu replaces the whole panel.
     local top = (v.form and v.form.kind == "settings") and {} or { Header.render(controller, v.form ~= nil) }
     if #top > 0 then table.insert(top, Layout.separator()) end
-    -- Omarchy's forms open beside the panel, its view options and long lists over the footer;
+    -- Omarchy's forms open beside the panel;
     -- this fixed surface lends them the footer's space.
-    local bottom = (v.form or (controller.dropdownList and (v.filtersOpen or controller.dropdownLong))) and {}
-        or { Layout.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render() }
+    local bottom = v.form and {}
+        or { Layout.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render(controller) }
     -- Retained native nodes keep an omitted prop, so opacity is always explicit.
     local opacity = v.confirm and 0.35 or 1
     -- The host insets a scroll's content, so the edges above and below follow it.
     local top_ = ui.column({ key = "panel-top", gap = 8, paddingH = 4, opacity = opacity }, top)
     local bottom_ = ui.column({ key = "panel-bottom", gap = 8, paddingH = 4, opacity = opacity }, bottom)
     local lifecycle = controller.snapshot.lifecycle or {}
-    local drift = lifecycle.canControl and not v.confirm and Model.driftDecision(noctalia.getConfig("serviceState"), lifecycle)
+    local missing = not (controller.snapshot.connection or {}).online and Model.syncthingMissing(controller.status, controller.snapshot)
+    local drift = lifecycle.canControl and not missing and not v.confirm and Model.driftDecision(noctalia.getConfig("serviceState"), lifecycle)
     if drift and drift.status == "drift" then
         v.driftChoice = v.driftChoice or "drift-first"
         controller.navigation = function(chord)
@@ -146,11 +139,11 @@ local function render()
     -- The host scrolls any new scroll area given a revision, so only opening More passes one.
     local scrollRevision = v.scrollPending and v.scrollRevision or nil
     v.scrollPending = nil
-    local tree = ui.column({ flexGrow = 1, padding = 12, gap = 8 }, {
-        top_,
-        ui.scroll({ key = bodyKey, flexGrow = 1, gap = 8, padding = 0, scrollToBottomRev = scrollRevision }, body),
-        bottom_,
-    })
+    local scroll = ui.scroll({ key = bodyKey, flexGrow = 1, gap = 8, padding = 0, scrollToBottomRev = scrollRevision }, { ui.column({ key = "body", gap = 8 }, body) })
+    local tree = ui.column({ key = "panel", flexGrow = 1, padding = 12, gap = 8 }, controller.viewOptions
+        and { top_, ViewOptions.float(controller, { scroll, bottom_ }, controller.viewOptions) }
+        or { top_, scroll, bottom_ })
+    if controller.openList then closeBeside(controller.openList, tree, scroll.children[1]) end
     Navigation.decorate(controller, tree)
     panel.render(tree)
 end
@@ -168,6 +161,7 @@ noctalia.state.watch("snapshot", function(value) snapshots.select(value) end)
 function onConfigChanged() render() end
 function onFrameTick()
     snapshots.step()
+    controller:tick()
     if controller:animating() or controller:advanceActivity() then render()
     elseif not controller:syncing() then panel.setNeedsFrameTick(snapshotsStepping) end
 end
@@ -181,6 +175,7 @@ function onOpen()
     render()
     -- As Omarchy does on opening, without waiting for the next timed refresh.
     controller:refreshInBackground()
+    controller:checkApps()
 end
 
 function onClose()
@@ -207,6 +202,13 @@ function onKey(chord, pressed)
         if chord == "Alt+Left" then v.details = nil; controller:save() end
         return
     end
+    -- The address stands above the answers.
+    if v.confirm and v.confirm.link then
+        local onLink = v.confirm.choice == "link"
+        if chord == "cursor-up" then v.confirm.choice = "link"; controller:save(); return end
+        if onLink and chord == "Alt+Return" then controller:openAppPage(); return end
+        if onLink and (oneAxis[chord] or chord == "Alt+Down") then v.confirm.choice = "cancel"; controller:save(); return end
+    end
     if v.confirm then
         chord = oneAxis[chord] or chord
         if chord == "Alt+Left" then controller:cancel()
@@ -231,7 +233,12 @@ function onKey(chord, pressed)
     if v.form then return end
     if chord == "r" then controller:rescanAll()
     elseif chord == "w" then controller:openWebUi()
+    elseif chord == "t" then controller:startApp("tui")
+    elseif chord == "g" then controller:startApp("gui")
     elseif chord == "s" then controller:openForm("settings")
     elseif chord == "p" then controller:toggleService()
     end
 end
+
+-- A field that holds the keyboard for a list hands its keys on.
+controller.press = function(chord) onKey(chord, true) end

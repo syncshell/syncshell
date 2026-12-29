@@ -12,12 +12,13 @@ ColumnLayout {
             controller: root.controller
             Layout.fillWidth: true
             selectorKey: "devices"
+            searchable: true
             label: root.controller.device ? root.controller.device.name || root.controller.device.id : "Choose device"
             selectedId: root.controller.deviceId
             options: root.controller.service.remoteDevices().map(device => {
-                var status = Model.deviceDisplay(device, root.controller.service.online && root.controller.service.connection.fresh);
+                var state = Model.deviceStatus(device, root.controller.service.online && root.controller.service.connection.fresh);
                 return {id: device.id, label: device.name || device.id, description: device.id,
-                    status: status.label, role: status.role, help: status.help};
+                    status: state, role: Model.deviceStateRole(state), help: Model.deviceStateHelp(state)};
             })
             onChosen: id => root.controller.deviceId = id
             visible: root.controller.service.remoteDevices().length > 0
@@ -64,20 +65,29 @@ ColumnLayout {
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 var device = root.controller.device;
-                root.controller.ask("device.remove", {deviceId: device.id},
-                    "Remove " + (device.name || device.id) + " from this device?",
-                    "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged.");
+                root.controller.requestConfirmation("device.remove", {deviceId: device.id}, {name: device.name, id: device.id});
             }
         }
     }
     Loader {
         Layout.fillWidth: true
         active: root.controller.device !== null
+        // An emptied Loader keeps its last size.
+        visible: active
         sourceComponent: BodyTabDevicesCard {
             style: root.style
             controller: root.controller
             device: root.controller.device
         }
+    }
+    SharedWidgetCaption {
+        style: root.style
+        Layout.fillWidth: true
+        visible: root.controller.device !== null && root.controller.view !== "device-folders"
+            && root.controller.service.folderIdsForDevice(root.controller.device.id).length === 0
+        muted: false
+        tone: "warning"
+        text: "No folders are shared. Share one in the Folders tab."
     }
     // Omarchy's pending requests under the card.
     BodyPendingRequests {

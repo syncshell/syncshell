@@ -88,6 +88,52 @@ ColumnLayout {
     }
 
     GroupCaption {
+        text: "TUI AND GUI"
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: root.style.spacing
+        SharedWidgetFormField {
+            style: root.style
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            objectName: "settings-tui"
+            label: "TUI"
+            text: String(root.settings.draft.tuiCommand || "")
+            onEdited: value => root.settings.edit("tuiCommand", value)
+        }
+        SharedWidgetFormField {
+            style: root.style
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            objectName: "settings-gui"
+            label: "GUI"
+            text: String(root.settings.draft.guiCommand || "")
+            onEdited: value => root.settings.edit("guiCommand", value)
+        }
+    }
+    SharedWidgetCaption {
+        style: root.style
+        Layout.fillWidth: true
+        text: "What the buttons start: a command or a full path, or \"default\" for Syncshell's own apps"
+    }
+    Repeater {
+        model: ["tui", "gui"]
+        SharedWidgetTextButton {
+            required property string modelData
+            objectName: "app-command-" + modelData
+            style: root.style
+            Layout.fillWidth: true
+            text: (root.service.apps.defaultFound(modelData) ? "Remove " : "Install ") + root.service.apps.programs[modelData].title
+            help: "Show the command to copy"
+            onClicked: source => {
+                root.controller.rememberTrigger(source);
+                root.controller.showAppCommand(modelData);
+            }
+        }
+    }
+
+    GroupCaption {
         text: "SYNCTHING WEB UI"
     }
     RowLayout {
@@ -160,8 +206,7 @@ ColumnLayout {
         enabled: !root.controller.blocked
         onClicked: source => {
             root.controller.rememberTrigger(source);
-            root.controller.ask("lifecycle." + (root.autostart ? "disable" : "enable"), {}, "Change Syncthing service?",
-                "This changes the authorized systemd user service for this Syncthing instance.");
+            root.controller.requestConfirmation("lifecycle." + (root.autostart ? "disable" : "enable"), {});
         }
     }
 
@@ -207,12 +252,12 @@ ColumnLayout {
         enabled: root.service.online && !root.service.busy
         onClicked: source => {
             root.controller.rememberTrigger(source);
-            root.controller.ask("webui.remove-profile", {}, "Clean up Syncshell Web UI profiles?", "Restore the default Syncthing Web UI, then remove only this adapter's owned profiles. Syncthing folders and configuration are kept.");
+            root.controller.requestConfirmation("webui.remove-profile", {});
         }
     }
     SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        text: "Then stop ii and run manage.py remove, as the README describes."
+        text: "Then stop ii and run syncshell-ii remove, as the README describes."
     }
 }

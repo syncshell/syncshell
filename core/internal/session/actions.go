@@ -10,13 +10,17 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/omarchy-QOL/syncshell/core/internal/syncthing"
 )
 
 var safeName = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 
-const rescanAllWorkers = 8
+const (
+	rescanAllWorkers = 8
+	settleAttempts   = 4
+)
 
 // Act serializes, validates, and executes one domain action.
 func (s *Session) Act(ctx context.Context, action string, arguments ActionArguments) ActionResult {
@@ -200,10 +204,13 @@ func (s *Session) dismissPendingFolder(
 	}
 	// Rejected stays rejected: the device's next cluster config would offer it again.
 	if err := s.client.IgnoreFolder(ctx, deviceID, folderID, offer.Label, time.Now()); err != nil {
-		return s.afterAmbiguousMutation(ctx, err)
+		return s.afterAmbiguousMutation(ctx, err, nil)
 	}
 	if err := s.client.DismissPendingFolder(ctx, folderID, deviceID); err != nil {
-		return s.afterAmbiguousMutation(ctx, err)
+		return s.afterAmbiguousMutation(ctx, err, func(state Snapshot) bool {
+			_, offered := state.PendingFolders[folderID].OfferedBy[deviceID]
+			return !offered
+		})
 	}
 	return s.refreshAfterMutation(ctx)
 }
@@ -223,7 +230,10 @@ func (s *Session) setFolderPaused(ctx context.Context, folderID string, paused b
 		return rejected("folder_active", "folder is already active")
 	}
 	if err := s.client.SetFolderPaused(ctx, folderID, paused); err != nil {
-		return s.afterAmbiguousMutation(ctx, err)
+		return s.afterAmbiguousMutation(ctx, err, func(state Snapshot) bool {
+			folder := findFolder(state.Folders, folderID)
+			return folder != nil && folder.Paused == paused
+		})
 	}
 	return s.refreshAfterMutation(ctx)
 }
@@ -394,7 +404,9 @@ func (s *Session) forgetFolder(ctx context.Context, folderID string) ActionResul
 		return rejected("folder_active", "folder must be paused before it is forgotten")
 	}
 	if err := s.client.DeleteFolder(ctx, folderID); err != nil {
-		return s.afterAmbiguousMutation(ctx, err)
+		return s.afterAmbiguousMutation(ctx, err, func(state Snapshot) bool {
+			return findFolder(state.Folders, folderID) == nil
+		})
 	}
 	return s.refreshAfterMutation(ctx)
 }
@@ -466,10 +478,17 @@ func (s *Session) addExistingFolder(ctx context.Context, arguments ActionArgumen
 		}
 		defaults["path"] = canonicalPath
 	}
+	result := ActionResult{}
 	if err := s.client.AddFolder(ctx, defaults); err != nil {
-		return s.afterAmbiguousMutation(ctx, err)
+		result = s.afterAmbiguousMutation(ctx, err, func(state Snapshot) bool {
+			return findFolder(state.Folders, folderID) != nil
+		})
+		if !result.OK {
+			return result
+		}
+	} else {
+		result = s.refreshAfterMutation(ctx)
 	}
-	result := s.refreshAfterMutation(ctx)
 	result.Data = map[string]string{"folderId": folderID}
 	return result
 }
@@ -511,7 +530,7 @@ func (s *Session) setWebUITheme(ctx context.Context, theme string) ActionResult 
 		}
 		gui, err := s.guiAfterRestart(ctx)
 		if err != nil {
-			return s.afterAmbiguousMutation(ctx, err)
+			return s.afterAmbiguousMutation(ctx, err, nil)
 		}
 		if gui.Theme == theme {
 			return s.refreshAfterMutation(ctx)
@@ -576,12 +595,30 @@ func (s *Session) refreshAfterMutation(ctx context.Context) ActionResult {
 	return ActionResult{OK: true}
 }
 
-func (s *Session) afterAmbiguousMutation(ctx context.Context, err error) ActionResult {
-	if ambiguousMutation(err) {
-		_, _ = s.Refresh(ctx)
-		return ActionResult{Error: publicError(err)}
+// afterAmbiguousMutation decides a write without an answer by what Syncthing
+// has now: a slow one often lands after the reply was given up. landed is nil
+// where the state cannot tell.
+func (s *Session) afterAmbiguousMutation(
+	ctx context.Context,
+	err error,
+	landed func(Snapshot) bool,
+) ActionResult {
+	failed := ActionResult{Error: publicError(err)}
+	if !ambiguousMutation(err) {
+		return failed
 	}
-	return ActionResult{Error: publicError(err)}
+	for attempt := 0; ; attempt++ {
+		published, refreshErr := s.Refresh(ctx)
+		if landed == nil || refreshErr != nil {
+			return failed
+		}
+		if landed(published.State) {
+			return ActionResult{OK: true}
+		}
+		if attempt == settleAttempts || !waitContext(ctx, s.settleInterval) {
+			return failed
+		}
+	}
 }
 
 func ambiguousMutation(err error) bool {
@@ -601,12 +638,17 @@ func findFolder(folders []Folder, folderID string) *Folder {
 }
 
 func canonicalDirectory(path string) (string, *ActionResult) {
-	path = strings.TrimSpace(path)
+	path = strings.TrimLeftFunc(path, unicode.IsSpace)
 	if !filepath.IsAbs(path) {
 		result := rejected("path_invalid", "folder path must be absolute")
 		return "", &result
 	}
 	path = filepath.Clean(path)
+	// Cutting the space off would take the directory of the shorter name.
+	if strings.TrimSpace(path) != path {
+		result := rejected("path_space", "The name ends in a space: rename the directory first")
+		return "", &result
+	}
 	existing := path
 	var missing []string
 	for {

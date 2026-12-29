@@ -67,8 +67,10 @@ function folderGroup(folder, fresh) {
     if (folder.paused)
         return "paused";
     var status = folder.status || {};
-    if (status.error || status.pullErrors > 0 || (status.errors || []).length || status.state === "error")
+    if (status.problem)
         return "errors";
+    if (status.outOfSync)
+        return status.outOfSync === "waiting" ? "active" : "errors";
     if (status.state === "syncing" || String(status.state).indexOf("scan") === 0
             || status.needTotalItems > 0)
         return "active";
@@ -87,10 +89,10 @@ function folderOptions(folders, fresh, groups, sort, presentation) {
             description: String(folder.path || ""),
             group: folderGroup(folder, fresh),
             status: presentation ? presentation(folder) : folderStatus(folder, fresh),
-            statusRole: folderStateRole(presentation ? presentation(folder) : folderStatus(folder, fresh)),
-            help: stateHelp(presentation ? presentation(folder) : folderStatus(folder, fresh)) + "\n" + String(status.error || (status.errors || []).map(function (error) {
-                return error.path + ": " + error.error;
-            }).join("\n"))
+            // A failed file keeps its mark while others still sync.
+            statusRole: folderGroup(folder, fresh) === "errors" && hasErrors(folder) ? "error"
+                : folderStateRole(presentation ? presentation(folder) : folderStatus(folder, fresh)),
+            help: stateHelp(presentation ? presentation(folder) : folderStatus(folder, fresh))
         };
     }).filter(function (row) {
         return !groups || groups.indexOf(row.group) >= 0;
@@ -121,7 +123,7 @@ function folderStateRole(state) {
         return "success";
     if (state === "ERROR")
         return "error";
-    if (["UNLINKED", "SCANNING", "SCAN+SYNC", "SYNCING"].indexOf(state) >= 0)
+    if (["UNLINKED", "SCANNING", "SCAN+SYNC", "SYNCING", "OUT OF SYNC", "WAITING"].indexOf(state) >= 0)
         return "warning";
     return "onSurfaceVariant";
 }
@@ -149,12 +151,10 @@ function deviceOptions(devices, fresh) {
     });
 }
 
+// One that is gone leaves none selected: with the first one instead, the next
+// click would hit the wrong folder or device.
 function retainedSelection(rows, selectedId) {
-    for (var index = 0; index < rows.length; index++) {
-        if (rows[index].id === selectedId)
-            return selectedId;
-    }
-    return rows.length ? rows[0].id : "";
+    return !rows.length ? "" : selectedId || rows[0].id;
 }
 
 function toggled(ids, id) {
@@ -203,12 +203,12 @@ function sidePlacement(screenWidth, mainX, mainWidth, sideWidth, gap, clearance)
 
 // The side form is its own surface beside the popout, top-aligned with the
 // row that opened it as in Omarchy, and kept inside the usable screen area.
-function sideWindowPlacement(screenWidth, screenHeight, popout, formWidth, formHeight, rowY, gap, clearance, usableTop) {
+function sideWindowPlacement(screenWidth, screenHeight, popout, formWidth, formHeight, rowY, gap, clearance, usableTop, barBelow) {
     var side = sidePlacement(screenWidth, popout.x, popout.width, formWidth, gap, clearance);
     var x = side === "left" ? popout.x - gap - formWidth
         : side === "right" ? popout.x + popout.width + gap
         : Math.max(clearance, popout.x + (popout.width - formWidth) / 2);
-    var y = Math.max(usableTop, Math.min(screenHeight - clearance - formHeight, popout.y + rowY));
+    var y = Math.max(usableTop, Math.min(screenHeight - (barBelow || clearance) - formHeight, popout.y + rowY));
     return { side: side, x: x, y: y };
 }
 
@@ -216,12 +216,16 @@ function folderStatus(folder, fresh, recentlyLinkedId, activity, rescanning) {
     if (!folder || !fresh) return "UNKNOWN";
     if (folder.paused) return "UNLINKED";
     var s = folder.status || {};
-    if (s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error") return "ERROR";
-    var syncing = s.needTotalItems > 0 || s.state === "syncing" || !!activity;
+    // One unreadable file must not hide a whole download.
+    if (s.problem && s.state !== "syncing") return "ERROR";
+    // Set by the core for an idle folder that still differs from the cluster:
+    // it is not syncing, it waits for the user or for a device.
+    var syncing = !s.outOfSync && s.needTotalItems > 0 || s.state === "syncing" || !!activity;
     if (rescanning || String(s.state).indexOf("scan") === 0)
         return syncing ? "SCAN+SYNC" : "SCANNING";
     if (folder.id === recentlyLinkedId) return "LINKED";
     if (syncing) return "SYNCING";
+    if (s.outOfSync) return s.outOfSync === "waiting" ? "WAITING" : "OUT OF SYNC";
     return s.state === "idle" ? "SYNCED" : "UNKNOWN";
 }
 function deviceStateHelp(state) {
@@ -231,23 +235,30 @@ function stateHelp(state) {
     return state + " · " + ({ UNKNOWN: "Status unavailable", UNLINKED: "Syncing paused",
         ERROR: "Needs attention", SCANNING: "Rescanning local files",
         SYNCING: "Applying changes", "SCAN+SYNC": "Rescanning and syncing",
-        LINKED: "Newly linked", SYNCED: "Up to date" }[state] || "Status unavailable");
+        LINKED: "Newly linked", SYNCED: "Up to date", "OUT OF SYNC": "Waits for your decision",
+        WAITING: "No connected device has the data" }[state] || "Status unavailable");
 }
 // Like Omarchy, the configured label joins only transient states.
 function folderMeta(folder, fresh, localDeviceId, rescanning) {
     if (!folder) return "";
     var s = folder.status || {};
     var suffix = folder.label && folder.label !== folderName(folder) ? " · " + folder.label : "";
-    if (!fresh) return "Last reported: " + formatCount(s.globalFiles) + " files · " + bytes(s.globalBytes) + suffix;
-    if (s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error")
+    // Syncthing reports 0 files for a paused folder, which would look like a loss.
+    if (!fresh && !folder.paused) return "Last reported: " + fileCount(s.globalFiles) + " · " + bytes(s.globalBytes) + suffix;
+    if (s.problem)
         return (s.error || (s.errors || [])[0]?.error || "Folder needs attention") + suffix;
     if (folder.paused) return "Syncing paused" + suffix;
     if (rescanning || String(s.state).indexOf("scan") === 0) return "Scanning local changes" + suffix;
+    if (s.outOfSync === "override") return "Remote changes · override in Web UI" + suffix;
+    if (s.outOfSync === "revert") return "Local changes · revert in Web UI" + suffix;
+    if (s.outOfSync === "waiting")
+        return formatCount(s.needTotalItems) + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining · no device has "
+            + (s.needTotalItems === 1 ? "it" : "them") + suffix;
     if (s.needTotalItems > 0 || s.state === "syncing")
         return formatCount(s.needTotalItems) + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining"
             + (s.needBytes > 0 ? " · " + bytes(s.needBytes) : "") + suffix;
     var localOnly = !(folder.devices || []).some(d => d.id && d.id !== localDeviceId);
-    return formatCount(s.globalFiles) + " files · " + (localOnly ? "local only" : bytes(s.globalBytes));
+    return fileCount(s.globalFiles) + " · " + (localOnly ? "local only" : bytes(s.globalBytes));
 }
 function folderActive(folder, fresh, activity) {
     return !!(folder && fresh && activity && activity.folderId === folder.id && activity.detail);
@@ -263,8 +274,8 @@ function remoteShareDescription(state) {
 }
 
 function hasErrors(folder) {
-    var s = folder && folder.status || {};
-    return !!(s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error");
+    // Decided by the core: files that only wait for a device are none.
+    return !!(folder && folder.status && folder.status.problem);
 }
 function errorDetails(folder) {
     if (!hasErrors(folder)) return "";
@@ -291,16 +302,17 @@ function syncInProgress(a) {
 function statusVariant(a) {
     if (!a || String(a.phase).indexOf("core-") === 0) return "notify";
     if (a.canControlService && a.lifecycle && a.lifecycle.active === false) return "pause";
-    if (!a.online) return a.phase === "discovering" || a.phase === "loading" ? "sync" : "notify";
-    if (a.folderProblemCount > 0) return "notify";
-    if (a.refreshing || syncInProgress(a)) return "sync";
+    if (!a.online) return ["discovering", "loading", "starting"].indexOf(a.phase) >= 0 ? "sync" : "notify";
+    // A folder that waits for the user does not resolve by itself.
+    if (a.folderProblemCount > 0 || a.outOfSyncFolderCount > 0) return "notify";
+    if (syncInProgress(a)) return "sync";
     return "default";
 }
 function barTooltip(a) {
     if (!a) return "Syncthing unavailable";
     if (a.installation && a.installation.available === false) return "Syncthing: Syncthing is not installed";
     if (a.canControlService && a.lifecycle && a.lifecycle.active === false) return "Syncthing: Syncing stopped";
-    if (syncInProgress(a)) return "Syncthing: Sync in progress...";
+    if (!(a.outOfSyncFolderCount > 0) && syncInProgress(a)) return "Syncthing: Sync in progress...";
     return "Syncthing: " + a.summaryText;
 }
 function formatCount(value) {
@@ -309,47 +321,60 @@ function formatCount(value) {
     if (count >= 1000) return (count / 1000).toFixed(count >= 10000 ? 0 : 1) + "k";
     return String(Math.round(count));
 }
+function fileCount(value) { return formatCount(value) + (Number(value) === 1 ? " file" : " files"); }
 // Omarchy's confirmation wording; the DMS dialog only supplies the chrome.
 function confirmText(action, target) {
     var text = confirmWording(action, target || {});
-    return { title: text.title, message: text.message, confirm: text.confirm || "Yes",
-        cancel: text.cancel || "No", destructive: text.destructive !== false, styled: text.styled === true };
+    return { title: text.title, message: text.message, confirm: text.confirm,
+        cancel: text.cancel || "Cancel", styled: text.styled === true };
 }
 
 // Omarchy's folder prompts bold the label; user text must not become markup.
 function escapeStyled(value) {
     return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-function folderPrompt(verb, label, id) {
-    return verb + " folder: <b>" + escapeStyled(label) + "</b> (folder ID: " + escapeStyled(id) + ")?";
+// Omarchy's words for a request whose folder is already here: accepting it
+// shares that folder instead of adding one.
+function offerHelp(offer, by) {
+    return offer.existing ? "This folder already exists here.\nAccepting shares it with " + by + "." : "";
+}
+
+function folderPrompt(verb, label) {
+    return verb + " the folder <b>" + escapeStyled(label) + "</b>?";
 }
 
 function confirmWording(action, t) {
-    var name = t.name || t.label || t.deviceId || t.id || "";
+    if (action === "app.command")
+        return { title: t.title, message: t.text + "\n\n" + t.copy + "\n\nMore about it:", confirm: t.button, cancel: "Close" };
+    // A device without a name goes by its short ID; the full one overflows.
+    var name = t.name || t.label || String(t.deviceId || t.id || "").split("-")[0];
     if (action === "folder.add-existing")
-        return { title: "Create directory?", message: "Create " + t.path + " and add it to Syncthing?",
-            confirm: "Create and add", cancel: "Cancel", destructive: false };
+        return { title: "Create directory?", message: "Create " + t.path + " and add the folder?",
+            confirm: "Create and add" };
     if (action === "folder.forget")
-        return { title: folderPrompt("Forget", folderName(t), t.id), styled: true,
+        return { title: folderPrompt("Forget", folderName(t)), styled: true, confirm: "Forget",
             message: "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
                 + (t.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "")
-                + "Rejoining the same remote folder requires this exact Folder ID." };
+                + "Rejoining the same remote folder requires this exact Folder ID: " + t.id };
     if (action === "folder.pause")
-        return { title: folderPrompt("Unlink", folderName(t), t.id), styled: true,
-            message: "Syncthing will pause synchronization. Its configuration and local files remain." };
+        return { title: folderPrompt("Unlink", folderName(t)), styled: true, confirm: "Unlink",
+            message: "Syncthing will pause synchronization. Its configuration and local files remain.\nFolder ID: " + t.id };
     if (action === "folder.resume")
-        return { title: folderPrompt("Link", folderName(t), t.id), styled: true,
-            message: "Syncthing will resume synchronization for this folder.", destructive: false };
+        return { title: folderPrompt("Link", folderName(t)), styled: true, confirm: "Link",
+            message: "Syncthing will resume synchronization for this folder.\nFolder ID: " + t.id };
+    if (action === "folder.share-offer")
+        return { title: "Share the folder <b>" + escapeStyled(t.folderName || t.folderId) + "</b> with " + escapeStyled(t.deviceName || name) + "?",
+            styled: true, confirm: "Share",
+            message: "Folder ID " + t.folderId + " already exists here under folder label " + (t.folderLabel || t.folderId) + "." };
     if (action === "device.remove")
-        return { title: "Remove " + name + " from this device?",
-            message: "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged." };
+        return { title: "Remove <b>" + escapeStyled(name) + "</b> from this device?", styled: true, confirm: "Remove device",
+            message: "Folder sharing with it will be removed locally. Local folders and files remain.\nThe other device is unchanged." };
     if (action === "device.dismiss-pending")
-        return { title: "Dismiss pending request from " + name + "?", message: "It can reappear if the device connects again." };
-    if (action.indexOf("lifecycle.") === 0)
-        return { title: "Change Syncthing service?", message: "This changes the authorized systemd user service for this Syncthing instance.",
-            confirm: "Yes", destructive: false };
-    return { title: "Reject folder request for " + (t.label || t.folderId) + (t.deviceName ? " (by " + t.deviceName + ")" : "") + "?",
-        message: "The folder is not added, and this device will not offer it again." };
+        return { title: "Dismiss pending request from <b>" + escapeStyled(name) + "</b>?", styled: true, message: "It can reappear if the device connects again.",
+            confirm: "Dismiss request", cancel: "Keep request" };
+    return { title: "Reject folder request for <b>" + escapeStyled(t.label || t.folderId) + "</b>" + (t.deviceName ? " (by " + escapeStyled(t.deviceName) + ")" : "") + "?", styled: true,
+        message: "The folder is not added, and this device will not offer it again.",
+        confirm: "Reject request", cancel: "Keep request" };
 }
 
 // A verified stopped unit is a status, not a failed API connection.
@@ -359,15 +384,35 @@ function serviceStopped(service) {
         && !!service.lifecycle && service.lifecycle.active === false;
 }
 
+// Unknown until the core has reported once; a remote instance needs none here.
+function syncthingMissing(service) {
+    return !!service && !service.online && !!service.installation && service.installation.available === false;
+}
+
 function serviceError(service) {
     if (!service)
         return "";
-    return String(service.actionError || (!serviceStopped(service) ? service.lastError : "") || "");
+    return String(service.actionError || (!serviceStopped(service) && !syncthingMissing(service) ? service.lastError : "") || "");
+}
+
+// Omarchy's header colours: only the expected states are quiet.
+function connectionRole(service) {
+    return serviceError(service) ? "error" : syncthingMissing(service) ? "warning" : "onSurfaceVariant";
+}
+
+// Omarchy's line in place of an empty folder list; "" while there are folders,
+// so filters and search that match nothing keep the list.
+function folderPlaceholder(service) {
+    if (service && (service.folders || []).length > 0)
+        return "";
+    return service && service.online ? "No folders configured." : "Folder status is unavailable.";
 }
 
 function connectionMessage(service) {
     if (!service)
         return "Starting Syncshell";
+    if (syncthingMissing(service))
+        return "Syncthing is not installed. Open More for help.";
     if (serviceStopped(service))
         return "Syncing stopped";
     return service.online ? "" : String(service.summaryText || "Syncthing unavailable");

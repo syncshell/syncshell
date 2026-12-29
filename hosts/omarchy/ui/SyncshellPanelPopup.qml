@@ -5,12 +5,16 @@ import QtQuick.Controls
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "../models/PanelModel.js" as PanelModel
 import "../models/PanelNavigation.js" as PanelNavigation
 
 KeyboardPanel {
     id: root
 
     property var controller
+    // Forms and their lists may grow down to where the panel ends, not into a
+    // bar there.
+    readonly property real barBelow: barPos === "bottom" ? barThickness + gap : 0
     property alias addPathText: folderOverview.addPathText
     property alias addLabelText: folderOverview.addLabelText
     property alias addIdText: folderOverview.addIdText
@@ -26,8 +30,17 @@ KeyboardPanel {
         if (confirmationOpen)
             focusPanel();
     }
+    // Something lies over the panel's buttons.
+    readonly property bool covered: confirmationOpen || !!root.controller && (root.controller.settingsMenuOpen || root.controller.appCommandOpen || root.controller.settingsMigrationOpen || root.controller.serviceStateDialogOpen)
+    onCoveredChanged: hoverChoice.rest()
+    // What in the panel needs the keyboard, or a click beside it.
+    readonly property bool keyboardNeeded: !!root.controller && (confirmationOpen || root.controller.addOpen || root.controller.folderShareOpen || root.controller.settingsMenuOpen || root.controller.appCommandOpen || root.controller.removalConfirmOpen || root.controller.settingsMigrationOpen || root.controller.serviceStateDialogOpen) || folderOverview.popupOpen || folderOverview.childPopupOpen || remoteDevices.popupOpen || remoteDevices.addOpen || remoteDevices.acceptOpen || remoteDevices.foldersOpen
+    readonly property bool stepAside: !!root.controller && root.controller.appStarted && !keyboardNeeded
+    // Omarchy's own switch for this; an older panel may not have it.
+    onStepAsideChanged: if ("yielding" in root)
+        root["yielding"] = stepAside
     readonly property var controlRows: {
-        var rows = [[sectionTabs]];
+        var rows = header.keyboardRows.concat([[sectionTabs]]);
         rows = rows.concat(activeSection === "devices" ? remoteDevices.keyboardRows : folderOverview.keyboardRows);
         rows.push([moreButton]);
         rows = rows.concat(moreDetails.keyboardRows);
@@ -35,8 +48,9 @@ KeyboardPanel {
         return rows;
     }
 
-    function escapeStyled(value) {
-        return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    // The cursor starts below the header, which is there for going up.
+    function firstKeyboardAction() {
+        return PanelNavigation.first(controlRows.slice(header.keyboardRows.length), keyCatcher);
     }
 
     function resetKeyboardCursor() {
@@ -49,7 +63,7 @@ KeyboardPanel {
         if (!cursorActive)
             return;
         if (!PanelNavigation.isAvailable(cursorAction, keyCatcher))
-            cursorAction = PanelNavigation.first(controlRows, keyCatcher);
+            cursorAction = firstKeyboardAction();
         if (!cursorAction)
             cursorActive = false;
     }
@@ -69,7 +83,7 @@ KeyboardPanel {
         }
         if (!cursorActive) {
             cursorActive = true;
-            cursorAction = PanelNavigation.first(controlRows, keyCatcher);
+            cursorAction = firstKeyboardAction();
         } else
             cursorAction = PanelNavigation.move(controlRows, cursorAction, dx, dy, keyCatcher);
         if (!cursorAction)
@@ -151,9 +165,75 @@ KeyboardPanel {
         panelFlick.contentY = 0;
     }
 
+    // The controller owns the draft and the fields edit it. An array counts as
+    // changed on every write, so the two sides must not answer each other.
+    onAddPathTextChanged: controller.addPathText = addPathText
+    onAddLabelTextChanged: controller.addLabelText = addLabelText
+    onAddIdTextChanged: controller.addIdText = addIdText
+    onSelectedDeviceIdsChanged: {
+        if (controller.selectedDeviceIds !== selectedDeviceIds)
+            controller.selectedDeviceIds = selectedDeviceIds;
+    }
+    onPendingFolderValueChanged: controller.pendingFolderValue = pendingFolderValue
+
+    property Connections controllerRequests: Connections {
+        target: root.controller
+
+        function onAddPathTextChanged() {
+            root.addPathText = root.controller.addPathText;
+        }
+
+        function onAddLabelTextChanged() {
+            root.addLabelText = root.controller.addLabelText;
+        }
+
+        function onAddIdTextChanged() {
+            root.addIdText = root.controller.addIdText;
+        }
+
+        function onSelectedDeviceIdsChanged() {
+            if (root.selectedDeviceIds !== root.controller.selectedDeviceIds)
+                root.selectedDeviceIds = root.controller.selectedDeviceIds;
+        }
+
+        function onPendingFolderValueChanged() {
+            root.pendingFolderValue = root.controller.pendingFolderValue;
+        }
+
+        function onFocusPanelRequested() {
+            root.focusPanel();
+        }
+
+        function onFocusAddPathRequested() {
+            root.focusAddPath();
+        }
+
+        function onResetAddFormRequested() {
+            root.resetAddForm();
+        }
+
+        function onResetKeyboardCursorRequested() {
+            root.resetKeyboardCursor();
+        }
+
+        function onCloseTransientPopupsRequested() {
+            root.closeTransientPopups();
+        }
+
+        function onScrollToMoreRequested() {
+            root.scrollToMore();
+        }
+
+        function onScrollToTopRequested() {
+            root.scrollToTop();
+        }
+    }
+
     focusTarget: keyCatcher
     contentWidth: fittedContentWidth(Style.space(400))
-    contentHeight: root.controller.settingsMigrationOpen ? fittedContentHeight(Style.space(520), Style.space(560)) : fittedContentHeight(content.implicitHeight + fixedActions.height + shortcutHint.implicitHeight + Style.space(fixedActions.visible ? 24 : 12), root.controller.moreOpen ? (root.controller.hasProblems ? Style.space(760) : 0) : Style.space(560))
+    // The settings menu has no footer, so it leaves no room for one.
+    readonly property real footerHeight: root.controller.settingsMenuOpen ? 0 : fixedActions.height + shortcutHint.implicitHeight + Style.space(24)
+    contentHeight: root.controller.settingsMigrationOpen ? fittedContentHeight(Style.space(520), Style.space(560)) : fittedContentHeight(content.implicitHeight + footerHeight, root.controller.moreOpen ? (root.controller.hasProblems ? Style.space(760) : 0) : Style.space(560))
 
     PanelKeyCatcher {
         id: keyCatcher
@@ -163,19 +243,21 @@ KeyboardPanel {
             if (root.controller.settingsMigrationOpen) {
                 root.controller.chooseSettingsPort(2);
             } else if (root.controller.serviceStateDialogOpen) {
-                root.controller.close();
+                root.owner.close();
             } else if (root.controller.removalConfirmOpen) {
                 root.controller.removalConfirmOpen = false;
+            } else if (root.controller.appCommandOpen) {
+                root.controller.closeAppCommand();
             } else if (root.controller.settingsMenuOpen) {
                 root.controller.closeSettingsMenu();
             } else if (root.controller.folderConfirmOpen) {
-                root.controller.cancelFolderAction();
+                root.controller.declineFolderAction();
             } else if (root.controller.deviceConfirmOpen) {
                 root.controller.cancelDeviceAction();
             } else if (root.controller.addOpen)
                 root.controller.closeAddFolder();
             else
-                root.controller.close();
+                root.owner.close();
         }
         onTabRequested: function (direction) {
             if (root.controller.settingsMigrationOpen) {
@@ -184,6 +266,8 @@ KeyboardPanel {
                 serviceStateDialog.moveChoice(direction);
             } else if (root.controller.removalConfirmOpen) {
                 removalDialog.selectedChoice = (removalDialog.selectedChoice + (direction > 0 ? 1 : 2)) % 3;
+            } else if (root.controller.appCommandOpen) {
+                appCommandDialog.selectedIndex = (appCommandDialog.selectedIndex + (direction > 0 ? 1 : 2)) % 3;
             } else if (root.controller.settingsMenuOpen) {
                 root.controller.moveSettingsSelection(direction);
             } else if (root.controller.folderConfirmOpen) {
@@ -191,7 +275,7 @@ KeyboardPanel {
             } else if (root.controller.deviceConfirmOpen) {
                 deviceConfirmDialog.selectedIndex = deviceConfirmDialog.selectedIndex === 0 ? 1 : 0;
             } else
-                root.controller.switchPanel(direction);
+                root.owner.switchPanel(direction);
         }
         onMoveRequested: function (dx, dy) {
             if (root.controller.settingsMigrationOpen && (dx !== 0 || dy !== 0)) {
@@ -200,6 +284,8 @@ KeyboardPanel {
                 serviceStateDialog.selectedChoice = serviceStateDialog.selectedChoice === 0 ? 1 : 0;
             } else if (root.controller.removalConfirmOpen && dy !== 0) {
                 removalDialog.selectedChoice = (removalDialog.selectedChoice + (dy > 0 ? 1 : 2)) % 3;
+            } else if (root.controller.appCommandOpen && (dx !== 0 || dy !== 0)) {
+                appCommandDialog.move(dy);
             } else if (root.controller.settingsMenuOpen && dy !== 0) {
                 root.controller.moveSettingsSelection(dy);
             } else if (root.controller.folderConfirmOpen && (dx !== 0 || dy !== 0)) {
@@ -217,15 +303,22 @@ KeyboardPanel {
                 serviceStateDialog.choose();
             } else if (root.controller.removalConfirmOpen) {
                 removalDialog.choose();
+            } else if (root.controller.appCommandOpen) {
+                if (appCommandDialog.linkSelected)
+                    root.controller.openAppPage();
+                else if (appCommandDialog.confirming)
+                    root.controller.copyAppCommand();
+                else
+                    root.controller.closeAppCommand();
             } else if (root.controller.settingsMenuOpen) {
                 root.controller.activateSettingsSelection();
             } else if (root.controller.folderConfirmOpen) {
-                if (folderConfirmDialog.selectedIndex === 0)
+                if (folderConfirmDialog.confirming)
                     root.controller.confirmFolderAction();
                 else
-                    root.controller.cancelFolderAction();
+                    root.controller.declineFolderAction();
             } else if (root.controller.deviceConfirmOpen) {
-                if (deviceConfirmDialog.selectedIndex === 0)
+                if (deviceConfirmDialog.confirming)
                     root.controller.confirmDeviceAction();
                 else
                     root.controller.cancelDeviceAction();
@@ -241,12 +334,17 @@ KeyboardPanel {
             }
             if (root.controller.serviceStateDialogOpen) {
                 if (key === "q")
-                    root.controller.close();
+                    root.owner.close();
                 return;
             }
             if (root.controller.removalConfirmOpen) {
                 if (key === "q")
                     root.controller.removalConfirmOpen = false;
+                return;
+            }
+            if (root.controller.appCommandOpen) {
+                if (key === "q")
+                    root.controller.closeAppCommand();
                 return;
             }
             if (root.controller.settingsMenuOpen) {
@@ -262,20 +360,29 @@ KeyboardPanel {
                 fixedActions.activateRescanAll();
             } else if (key === "w")
                 root.controller.openWebUi();
+            else if (key === "t")
+                root.controller.startApp("tui");
+            else if (key === "g")
+                root.controller.startApp("gui");
             else if (key === "p")
                 root.controller.toggleSyncing();
             else if (key === "s")
                 root.controller.openSettingsMenu();
             else if (key === "q")
-                root.controller.close();
+                root.owner.close();
+        }
+
+        SharedWidgetHoverChoice {
+            id: hoverChoice
         }
     }
 
-    // Side cards meet the panel border, outside its content padding.
+    // Side cards end on the inner edge of the panel's frame, so the card's
+    // frame lies on the panel's and the seam is one frame wide, not two.
     Item {
         id: sideCardAnchor
         parent: keyCatcher
-        x: -root.padding - Border.left(root.borderSpec)
+        x: -root.padding
         width: keyCatcher.width
     }
 
@@ -285,8 +392,8 @@ KeyboardPanel {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.rightMargin: interactive ? scrollBar.implicitWidth + Style.spacing.sm : 0
-        anchors.bottom: fixedActions.top
-        anchors.bottomMargin: Style.space(12)
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.footerHeight
         anchors.left: parent.left
         contentWidth: width
         contentHeight: content.implicitHeight
@@ -312,6 +419,7 @@ KeyboardPanel {
             spacing: Style.space(12)
 
             Header {
+                id: header
                 visible: !root.controller.settingsMenuOpen
                 controller: root.controller
                 syncthing: root.controller.syncthing
@@ -320,6 +428,10 @@ KeyboardPanel {
                 warning: root.controller.warning
                 success: root.controller.success
                 fontFamily: root.controller.fontFamily
+                keyboardCursor: root.cursorActive ? root.cursorAction : null
+                onActionHovered: function (action) {
+                    hoverChoice.offer(() => root.selectKeyboardAction(action));
+                }
             }
 
             PanelSeparator {
@@ -349,10 +461,11 @@ KeyboardPanel {
                         root.selectSection(value);
                     }
                     onHovered: function (index, hovered) {
-                        if (hovered) {
-                            root.sectionCursorIndex = index;
-                            root.selectKeyboardAction(sectionTabs);
-                        }
+                        if (hovered)
+                            hoverChoice.offer(() => {
+                                root.sectionCursorIndex = index;
+                                root.selectKeyboardAction(sectionTabs);
+                            });
                     }
                 }
 
@@ -371,7 +484,7 @@ KeyboardPanel {
                     fontFamily: root.controller.fontFamily
                     keyboardCursor: root.cursorActive ? root.cursorAction : null
                     onActionHovered: function (action) {
-                        root.selectKeyboardAction(action);
+                        hoverChoice.offer(() => root.selectKeyboardAction(action));
                     }
                 }
 
@@ -390,7 +503,7 @@ KeyboardPanel {
                     fontFamily: root.controller.fontFamily
                     keyboardCursor: root.cursorActive ? root.cursorAction : null
                     onActionHovered: function (action) {
-                        root.selectKeyboardAction(action);
+                        hoverChoice.offer(() => root.selectKeyboardAction(action));
                     }
                 }
             }
@@ -408,7 +521,7 @@ KeyboardPanel {
                 fontFamily: root.controller.fontFamily
                 onHovered: function (hovered) {
                     if (hovered)
-                        root.selectKeyboardAction(moreButton);
+                        hoverChoice.offer(() => root.selectKeyboardAction(moreButton));
                 }
                 onClicked: {
                     root.controller.moreOpen = !root.controller.moreOpen;
@@ -430,13 +543,14 @@ KeyboardPanel {
                 fontFamily: root.controller.fontFamily
                 keyboardCursor: root.cursorActive ? root.cursorAction : null
                 onActionHovered: function (action) {
-                    root.selectKeyboardAction(action);
+                    hoverChoice.offer(() => root.selectKeyboardAction(action));
                 }
             }
 
             SettingsMenu {
                 visible: root.controller.settingsMenuOpen
                 width: parent.width
+                rows: root.controller.settingsRows
                 selectedIndex: root.controller.settingsSelectedIndex
                 fontFamily: root.controller.fontFamily
                 onHighlightRequested: function (index) {
@@ -462,7 +576,7 @@ KeyboardPanel {
         controller: root.controller
         keyboardCursor: root.cursorActive ? root.cursorAction : null
         onActionHovered: function (action) {
-            root.selectKeyboardAction(action);
+            hoverChoice.offer(() => root.selectKeyboardAction(action));
         }
     }
 
@@ -513,32 +627,37 @@ KeyboardPanel {
         parent: keyCatcher
         anchors.fill: parent
         opened: root.controller.folderConfirmOpen
-        destructiveConfirmation: root.controller.folderConfirmAction !== "create"
         z: 10
-        confirmFirst: true
-        equalWidthActions: true
         message: {
             if (root.controller.folderConfirmAction === "create")
-                return "Create " + root.controller.folderCreationArgs.path + " and add the folder?";
+                return "Create directory?\n\nCreate " + root.controller.folderCreationArgs.path + " and add the folder?";
             if (root.controller.folderConfirmAction === "dismiss-offer")
-                return "Reject folder request for " + root.controller.folderConfirmLabel + "?\n\nThe folder is not added, and this device will not offer it again.";
+                return "Reject folder request for <b>" + PanelModel.escapeStyled(root.controller.folderConfirmLabel.slice(0, root.controller.folderConfirmLabel.length - root.controller.folderConfirmSource.length)) + "</b>" + PanelModel.escapeStyled(root.controller.folderConfirmSource) + "?<br><br>The folder is not added, and this device will not offer it again.";
             var folder = root.controller.folderById(root.controller.folderConfirmId);
             if (!folder)
                 return "Change this folder?";
+            if (root.controller.folderConfirmAction === "share-offer")
+                return "Share the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b> with " + PanelModel.escapeStyled(root.controller.folderConfirmLabel) + "?<br><br>Folder ID " + PanelModel.escapeStyled(folder.id) + " already exists here under folder label " + PanelModel.escapeStyled(folder.configuredLabel || folder.label) + ".";
             if (root.controller.folderConfirmAction === "link")
-                return "Link folder: <b>" + root.escapeStyled(folder.label) + "</b> (folder ID: " + root.escapeStyled(folder.id) + ")?<br><br>Syncthing will resume synchronization for this folder.";
+                return "Link the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will resume synchronization for this folder.<br>Folder ID: " + PanelModel.escapeStyled(folder.id);
             if (root.controller.folderConfirmAction === "unlink")
-                return "Unlink folder: <b>" + root.escapeStyled(folder.label) + "</b> (folder ID: " + root.escapeStyled(folder.id) + ")?<br><br>Syncthing will pause synchronization. Its configuration " + "and local files remain.";
-            return "Forget folder: <b>" + root.escapeStyled(folder.label) + "</b> (folder ID: " + root.escapeStyled(folder.id) + ")?<br><br>" + "This removes only its Syncthing configuration. The " + "directory and data files will not be deleted. " + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal " + ".stfolder marker. " : "") + "Rejoining the same remote folder requires this exact " + "Folder ID.";
+                return "Unlink the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>Syncthing will pause synchronization. Its configuration " + "and local files remain.<br>Folder ID: " + PanelModel.escapeStyled(folder.id);
+            return "Forget the folder <b>" + PanelModel.escapeStyled(folder.label) + "</b>?<br><br>" + "This removes only its Syncthing configuration. The " + "directory and data files will not be deleted. " + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal " + ".stfolder marker. " : "") + "Rejoining the same remote folder requires this exact " + "Folder ID: " + PanelModel.escapeStyled(folder.id);
         }
-        messageFormat: ["link", "unlink", "forget"].indexOf(root.controller.folderConfirmAction) >= 0 ? Text.StyledText : Text.PlainText
-        confirmText: root.controller.folderConfirmAction === "create" ? "Create and add" : "Yes"
-        cancelText: root.controller.folderConfirmAction === "create" ? "Cancel" : "No"
+        messageFormat: root.controller.folderConfirmAction === "create" ? Text.PlainText : Text.StyledText
+        confirmText: ({
+                "create": "Create and add",
+                "dismiss-offer": "Reject request",
+                "share-offer": "Share",
+                "link": "Link",
+                "unlink": "Unlink"
+            })[root.controller.folderConfirmAction] || "Forget"
+        cancelText: root.controller.folderConfirmAction === "dismiss-offer" ? "Keep request" : "Cancel"
         background: Commons.Color.popups.background
         foreground: Commons.Color.popups.text
-        selectedText: root.controller.folderConfirmAction === "create" ? root.controller.foreground : root.controller.urgent
+        selectedText: root.controller.foreground
         fontFamily: root.controller.fontFamily
-        onCanceled: root.controller.cancelFolderAction()
+        onCanceled: root.controller.declineFolderAction()
         onConfirmed: root.controller.confirmFolderAction()
     }
 
@@ -549,17 +668,36 @@ KeyboardPanel {
         anchors.fill: parent
         opened: root.controller.deviceConfirmOpen
         z: 10
-        confirmFirst: true
-        equalWidthActions: true
-        message: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss pending request from " + root.controller.deviceConfirmName + "?\n\n" + "It can reappear if the device connects again." : "Remove " + root.controller.deviceConfirmName + " from this device?\n\nFolder sharing with it will be " + "removed locally. Local folders and files remain.\n" + "The other device is unchanged."
-        confirmText: "Yes"
-        cancelText: "No"
+        message: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss pending request from <b>" + PanelModel.escapeStyled(root.controller.deviceConfirmName) + "</b>?<br><br>" + "It can reappear if the device connects again." : "Remove <b>" + PanelModel.escapeStyled(root.controller.deviceConfirmName) + "</b> from this device?<br><br>Folder sharing with it will be " + "removed locally. Local folders and files remain.<br>" + "The other device is unchanged."
+        messageFormat: Text.StyledText
+        confirmText: root.controller.deviceConfirmAction === "dismiss" ? "Dismiss request" : "Remove device"
+        cancelText: root.controller.deviceConfirmAction === "dismiss" ? "Keep request" : "Cancel"
         background: Commons.Color.popups.background
         foreground: Commons.Color.popups.text
-        selectedText: root.controller.urgent
+        selectedText: root.controller.foreground
         fontFamily: root.controller.fontFamily
         onCanceled: root.controller.cancelDeviceAction()
         onConfirmed: root.controller.confirmDeviceAction()
+    }
+
+    SharedDialogConfirm {
+        id: appCommandDialog
+        parent: keyCatcher
+        anchors.fill: parent
+        opened: root.controller.appCommandOpen
+        z: 11
+        readonly property var shown: root.controller.appCommand
+        message: shown ? shown.title + "\n\n" + shown.text + "\n\n" + shown.copy + "\n\nMore about it:" : ""
+        link: shown ? shown.repository : ""
+        cancelText: "Close"
+        confirmText: shown ? shown.button : ""
+        background: Commons.Color.popups.background
+        foreground: Commons.Color.popups.text
+        selectedText: root.controller.foreground
+        fontFamily: root.controller.fontFamily
+        onCanceled: root.controller.closeAppCommand()
+        onConfirmed: root.controller.copyAppCommand()
+        onLinkOpened: root.controller.openAppPage()
     }
 
     SettingsSelfRemovalDialog {

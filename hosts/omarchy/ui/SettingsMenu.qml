@@ -16,28 +16,17 @@ Item {
     signal highlightRequested(int index)
     signal activated(int index)
 
-    readonly property var rows: [
-        {
-            title: "Open settings file",
-            description: "Edit icon and Web UI preferences",
-            separatorBefore: false,
-            dangerous: false
-        },
-        {
-            title: "Cleanly remove Syncthing plugin",
-            description: "Optionally delete plugin settings",
-            separatorBefore: false,
-            dangerous: true
-        },
-        {
-            title: "Back [q / Esc]",
-            description: "Return to Syncthing",
-            separatorBefore: true,
-            dangerous: false
-        }
-    ]
+    required property var rows
 
     implicitHeight: menuColumn.implicitHeight
+    onVisibleChanged: pointerGate.reset()
+
+    // The menu can open right under a resting pointer; only a moving one
+    // selects.
+    PointerMoveGate {
+        id: pointerGate
+        referenceItem: root
+    }
 
     Column {
         id: menuColumn
@@ -66,7 +55,7 @@ Item {
                 color: root.selectedIndex === index ? root.selectedBackground : "transparent"
 
                 Rectangle {
-                    visible: menuRow.modelData.separatorBefore
+                    visible: !!menuRow.modelData.separatorBefore
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
@@ -109,7 +98,10 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: root.highlightRequested(menuRow.index)
+                    onPositionChanged: function (mouse) {
+                        if (pointerGate.moved(this, mouse))
+                            root.highlightRequested(menuRow.index);
+                    }
                     onClicked: root.activated(menuRow.index)
                 }
             }

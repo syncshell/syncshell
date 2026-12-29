@@ -5,6 +5,7 @@ WToolbarIconButton {
     id: root
     property color contentColor: Looks.colors.fg
     property bool destructive: false
+    property int symbolSize: 0
     property string label: ""
     property bool busy: false
     property string accessibleLabel: label
@@ -22,13 +23,24 @@ WToolbarIconButton {
             browse: "open",
             share: "people",
             link: "arrow-sync",
-            copy: "image-copy",
+            copy: "copy",
             delete: "dismiss",
             check: "checkmark",
-            folders: "people-team",
+            folders: "folders",
+            filter: "options",
             help: "open"
         })
     icon.name: icons[actionIcon]
+    contentItem: Item {
+        FluentIcon {
+            anchors.centerIn: parent
+            icon: root.icon.name
+            // Waffle's set has no folder, and only a picture gallery to copy.
+            source: icon === "folders" || icon === "copy" ? Qt.resolvedUrl(`${icon}.svg`) : `${Looks.iconsPath}/${icon}.svg`
+            implicitSize: root.symbolSize || 18
+            color: root.fgColor
+        }
+    }
     colForeground: contentColor
     checked: selected
     focusPolicy: Qt.StrongFocus
@@ -39,6 +51,10 @@ WToolbarIconButton {
     Keys.onPressed: event => {
         if (event.isAutoRepeat)
             event.accepted = true;
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            event.accepted = true;
+            root.click();
+        }
     }
     Keys.onReleased: event => {
         if (event.isAutoRepeat)

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Commons
 import qs.Commons as Commons
+import "../models/PanelModel.js" as PanelModel
 
 Column {
     id: root
@@ -49,31 +50,17 @@ Column {
     }
 
     function ensureSelections() {
-        if (!rowById(remoteRows, selectedDeviceId))
+        // As with folders: one that is gone leaves none selected.
+        if (!selectedDeviceId || remoteRows.length === 0)
             selectedDeviceId = remoteRows.length > 0 ? remoteRows[0].id : "";
         if (!rowById(pendingRows, selectedPendingId))
             selectedPendingId = pendingRows.length > 0 ? pendingRows[0].id : "";
-    }
-
-    function deviceState(device) {
-        if (device && device.paused)
-            return "PAUSED";
-        return device && device.connected ? "CONNECTED" : "DISCONNECTED";
     }
 
     function deviceStateColor(device) {
         if (device && device.paused)
             return warning;
         return device && device.connected ? success : Commons.Color.muted;
-    }
-
-    function deviceStateHelp(device) {
-        var state = deviceState(device);
-        if (state === "PAUSED")
-            return "PAUSED · Connections disabled";
-        if (state === "CONNECTED")
-            return "CONNECTED · Available";
-        return "DISCONNECTED";
     }
 
     function deviceOptions() {
@@ -85,7 +72,7 @@ Column {
                 label: device.name,
                 statusVisible: true,
                 statusColor: deviceStateColor(device),
-                statusHelpText: deviceStateHelp(device)
+                statusHelpText: PanelModel.deviceStateHelp(device)
             });
         }
         return options;
@@ -170,7 +157,8 @@ Column {
             rowHeight: Style.spacing.controlHeight
             value: root.selectedDeviceId
             options: root.deviceOptions()
-            interactive: root.remoteRows.length > 1
+            interactive: root.remoteRows.length > (root.selectedDevice ? 1 : 0)
+            displayText: root.selectedDevice ? "" : "Select a device"
             foreground: root.foreground
             fontFamily: root.fontFamily
             hasCursor: root.keyboardCursor === deviceSelector
@@ -259,7 +247,7 @@ Column {
         online: root.syncthing ? root.syncthing.online : false
         mutationBusy: root.syncthing ? root.syncthing.folderMutationBusy : false
         actionBusy: root.syncthing && root.syncthing.folderMutationBusy && root.syncthing.folderMutationId === root.selectedDeviceId && (root.syncthing.folderMutationAction === "device-pause" || root.syncthing.folderMutationAction === "device-resume")
-        stateLabel: root.deviceState(root.selectedDevice)
+        stateLabel: PanelModel.deviceState(root.selectedDevice)
         stateColor: root.deviceStateColor(root.selectedDevice)
         foreground: root.foreground
         dim: root.dim
@@ -279,7 +267,7 @@ Column {
     SharedWidgetCaption {
         visible: root.selectedDevice && root.selectedDevice.folderIds.length === 0 && !root.foldersOpen
         width: parent.width
-        text: "No folders are shared. Use the \uf1e0-button to share a folder."
+        text: "No folders are shared. Share one in the Folders tab."
         color: root.warning
         fontFamily: root.fontFamily
         wrapMode: Text.WordWrap
@@ -289,7 +277,10 @@ Column {
         panel: root.cardAnchor
         trigger: deviceFoldersButton
         shown: root.foldersOpen && root.selectedDevice && root.visible && root.controller.opened
-        onOpened: foldersForm.reset()
+        onOpened: {
+            foldersForm.reset();
+            foldersForm.focusFirst();
+        }
         onClosed: {
             root.foldersOpen = false;
             foldersForm.reset();
@@ -316,7 +307,10 @@ Column {
         panel: root.cardAnchor
         trigger: addDeviceButton
         shown: root.addOpen && root.visible && root.controller.opened
-        onOpened: addForm.reset()
+        onOpened: {
+            addForm.reset();
+            addForm.focusFirst();
+        }
         onClosed: {
             root.addOpen = false;
             addForm.reset();
@@ -345,9 +339,9 @@ Column {
         value: root.selectedPendingId
         options: root.pendingOptions()
         helpText: root.selectedPending ? "Remote device " + (root.selectedPending.name || root.selectedPending.shortId) + " attempted to connect." : ""
-        acceptHelp: "Accept remote device connection"
+        acceptHelp: "Accept remote device request"
         rejectHelp: "Dismiss incoming device request"
-        actionsEnabled: root.selectedPending && !root.syncthing.folderMutationBusy
+        actionsEnabled: root.syncthing.online && !root.syncthing.folderMutationBusy && !!root.selectedPending
         foreground: root.foreground
         success: root.success
         urgent: root.urgent
@@ -367,7 +361,10 @@ Column {
         panel: root.cardAnchor
         trigger: pendingRequests.acceptButton
         shown: root.acceptOpen && root.selectedPending && root.visible && root.controller.opened
-        onOpened: acceptForm.reset()
+        onOpened: {
+            acceptForm.reset();
+            acceptForm.focusFirst();
+        }
         onClosed: {
             root.acceptOpen = false;
             acceptForm.reset();

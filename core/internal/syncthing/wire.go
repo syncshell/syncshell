@@ -74,6 +74,7 @@ type Folder struct {
 	ID         string         `json:"id"`
 	Label      string         `json:"label"`
 	Path       string         `json:"path"`
+	Type       string         `json:"type"`
 	Paused     bool           `json:"paused"`
 	MarkerName string         `json:"markerName"`
 	Devices    []FolderDevice `json:"devices"`
@@ -88,6 +89,8 @@ type FolderStatus struct {
 	NeedBytes      int64  `json:"needBytes"`
 	GlobalFiles    int    `json:"globalFiles"`
 	GlobalBytes    int64  `json:"globalBytes"`
+	// Local changes in a receive-only folder, which Syncthing never sends.
+	ReceiveOnlyTotalItems int `json:"receiveOnlyTotalItems"`
 }
 
 // FolderCompletion contains the remote's current folder-sharing state.

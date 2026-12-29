@@ -8,11 +8,13 @@ Rectangle {
     id: root
     required property var style
     required property var controller
+    property string icon: ""
     property string title: ""
     property string titleHelp: ""
     property bool titleEnabled: true
     property string idValue: ""
     property string idNotice: "ID copied"
+    property string idHelp: "Copy ID"
     property string stateText: ""
     property string stateRole: "muted"
     default property alias details: detailSlot.data
@@ -39,7 +41,8 @@ Rectangle {
         id: content
         anchors.fill: parent
         anchors.margins: 12
-        spacing: 8
+        // None here: the spare height below would double it.
+        spacing: 0
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
@@ -47,6 +50,8 @@ Rectangle {
                 objectName: "card-title"
                 Layout.maximumWidth: content.width - copy.width - root.sideWidth - 16
                 style: root.style
+                leadingSymbol: root.icon
+                symbolGap: copy.symbolGap
                 text: root.title
                 help: root.titleHelp
                 enabled: root.titleEnabled
@@ -58,6 +63,7 @@ Rectangle {
                 controller: root.controller
                 value: root.idValue
                 notice: root.idNotice
+                help: root.idHelp
             }
             Item {
                 Layout.fillWidth: true
@@ -85,14 +91,22 @@ Rectangle {
         }
         RowLayout {
             Layout.fillWidth: true
+            // Omarchy's gap between the head and the details.
+            Layout.topMargin: 6
             spacing: 8
+            SharedWidgetCaption {
+                id: line
+                style: root.style
+                visible: false
+                text: " "
+            }
             // Three detail rows in every card, empty ones as placeholders, so a
             // sync, an error or hover never resizes the card.
             ColumnLayout {
                 id: detailSlot
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
-                Layout.minimumHeight: (root.style.fontSize("caption") + 6) * root.detailLines + spacing * (root.detailLines - 1)
+                Layout.minimumHeight: line.implicitHeight * root.detailLines + spacing * (root.detailLines - 1)
                 Layout.alignment: Qt.AlignBottom
                 spacing: 2
             }

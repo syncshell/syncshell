@@ -33,25 +33,32 @@ FocusScope {
         if (active && content && controller && !activeFocus)
             content.restore(controller.view.form ? "form" : "main");
     }
-    onReadyForFocusChanged: if (readyForFocus)
-        Qt.callLater(focusOverview)
+    onReadyForFocusChanged: if (readyForFocus) {
+        controller.panelOpened();
+        Qt.callLater(focusOverview);
+    }
+    onActiveChanged: if (!active && controller)
+        controller.appStarted = false
+    // Beside a started program the panel takes no keys, until it needs them.
+    readonly property bool stepAside: !!controller && controller.appStarted && !controller.keyboardNeeded
 
     Binding {
         target: root.window
         property: "WlrLayershell.keyboardFocus"
         when: root.active
-        value: WlrKeyboardFocus.OnDemand
+        value: root.stepAside ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
         restoreMode: Binding.RestoreBindingOrValue
     }
+    // Both go before this item when the plugin is removed.
     Binding {
-        target: root.popouts
+        target: root.popouts ?? null
         property: "currentCenter"
         when: root.active && !!panel.item
-        value: (root.content?.geometry.center || 0) + root.host.panels.anchors.topMargin + root.hostPadding / 2
+        value: (root.content?.geometry.center || 0) + (root.host?.panels.anchors.topMargin ?? 0) + root.hostPadding / 2
         restoreMode: Binding.RestoreBindingOrValue
     }
     HyprlandFocusGrab {
-        active: root.active
+        active: root.active && !root.stepAside
         windows: root.window ? [root.window] : []
         onCleared: root.close()
     }

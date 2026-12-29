@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -15,6 +16,8 @@ import qs.Ui
 // { value, label, trailingText } objects (label is what we render; value is
 // what we emit). The caller owns `value` and updates it from `changed(value)`.
 // Mixing is fine — each row is interpreted independently.
+// An option may add `trailingGlyph`, drawn before its trailing text in
+// `trailingGlyphColor`, and `helpText`, shown when the whole row is hovered.
 //
 // Keyboard: Tab to focus the trigger, Enter/Space opens, Esc closes,
 // j/k or Up/Down walks options inside the open popup, Enter selects.
@@ -29,6 +32,8 @@ Item {
     property Component searchHeaderAccessory: null
     readonly property string currentText: displayText !== "" ? displayText : currentLabel()
     readonly property string currentTrailingText: displayText === "" ? currentTrailingLabel() : ""
+    readonly property string currentTrailingGlyph: displayText === "" ? optionTrailingGlyph(currentOption()) : ""
+    readonly property string triggerHelpText: helpText !== "" ? helpText : optionHelpText(currentOption())
     readonly property var matchingOptions: searchable ? options.filter(function (option) {
         return matchesSearch(optionLabel(option), searchField.text);
     }) : options
@@ -47,6 +52,7 @@ Item {
     property color statusColor: "transparent"
     property string statusHelpText: ""
     property string helpText: ""
+    property color trailingGlyphColor: foreground
 
     // Panel-cursor flag. When true, the trigger renders the shared
     // hover-cursor state. Active Qt focus defaults to the same visuals.
@@ -64,6 +70,15 @@ Item {
     readonly property bool popupOpen: popup.opened
     readonly property var headerAccessoryItem: searchAccessoryLoader.item
     readonly property bool headerAccessoryOpen: headerAccessoryItem ? !!headerAccessoryItem.popupOpen : false
+    // A press beside the open filters only closes them. They are gone before
+    // the list sees that same press, so it stays deaf until the press is over.
+    readonly property bool accessoryHoldsPress: headerAccessoryOpen || accessoryRelease.running
+    onHeaderAccessoryOpenChanged: if (!headerAccessoryOpen)
+        accessoryRelease.restart()
+    Timer {
+        id: accessoryRelease
+        interval: 0
+    }
     function activate() {
         if (!interactive)
             return false;
@@ -104,6 +119,19 @@ Item {
     function optionTrailingText(o) {
         return (o && typeof o === "object") ? String(o.trailingText || "") : "";
     }
+    function optionTrailingGlyph(o) {
+        return (o && typeof o === "object") ? String(o.trailingGlyph || "") : "";
+    }
+    function optionHelpText(o) {
+        return (o && typeof o === "object") ? String(o.helpText || "") : "";
+    }
+    function currentOption() {
+        for (let i = 0; i < options.length; i++) {
+            if (optionValue(options[i]) === value)
+                return options[i];
+        }
+        return null;
+    }
     function optionStatusVisible(o) {
         return o && typeof o === "object" && !!o.statusVisible;
     }
@@ -139,6 +167,13 @@ Item {
             position++;
         }
         return true;
+    }
+
+    // The list can open right under a resting pointer; only a moving one
+    // selects. Seen from the list, scrolling it by keyboard is no movement.
+    PointerMoveGate {
+        id: pointerGate
+        referenceItem: optionList
     }
 
     implicitWidth: Style.spacing.dropdownWidth
@@ -178,8 +213,8 @@ Item {
                 onHoveredChanged: root.hovered(hovered)
             }
             SharedWidgetToolTip {
-                visible: triggerHover.hovered && !popup.opened && root.helpText !== ""
-                text: root.helpText
+                visible: triggerHover.hovered && !popup.opened && root.triggerHelpText !== ""
+                text: root.triggerHelpText
                 fontFamily: root.fontFamily
             }
 
@@ -215,7 +250,7 @@ Item {
                 anchors.right: root.statusVisible ? statusDot.left : chevron.left
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.rightMargin: trigger.borderRight + Style.spacing.md
-                width: visible ? trigger.width * 0.45 : 0
+                width: visible ? trigger.width * 0.45 - (currentGlyph.visible ? currentGlyph.width + Style.spacing.labelGap : 0) : 0
                 text: root.currentTrailingText
                 textFormat: Text.PlainText
                 color: Qt.darker(root.foreground, 1.4)
@@ -223,6 +258,21 @@ Item {
                 font.pixelSize: Style.font.caption
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideRight
+            }
+
+            // The trailing text is right-aligned in its box, so its drawn
+            // width places the glyph directly before it.
+            Text {
+                id: currentGlyph
+                visible: currentTrailing.visible && root.currentTrailingGlyph !== ""
+                anchors.right: currentTrailing.right
+                anchors.rightMargin: currentTrailing.contentWidth + Style.spacing.labelGap
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.currentTrailingGlyph
+                textFormat: Text.PlainText
+                color: root.trailingGlyphColor
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
             }
 
             Rectangle {
@@ -273,6 +323,8 @@ Item {
                 x: 0
                 y: trigger.height + Style.spacing.xxs
                 width: trigger.width
+                margins: Style.space(12)
+                bottomMargin: Math.max(Style.space(12), root.QsWindow.window?.barBelow || 0)
                 implicitHeight: searchHeader.height + Math.min(Math.max(1, root.matchingOptions.length) * root.popupRowHeight + Math.max(0, root.matchingOptions.length - 1) * Style.spacing.labelGap + Style.spacing.xxs, root.popupRowHeight * 8 + 7 * Style.spacing.labelGap + Style.spacing.xxs)
                 padding: Style.spacing.hairline
                 leftPadding: Border.left(root.popupBorderSpec) + Style.spacing.hairline
@@ -280,7 +332,7 @@ Item {
                 topPadding: Border.top(root.popupBorderSpec) + Style.spacing.hairline
                 bottomPadding: Border.bottom(root.popupBorderSpec) + Style.spacing.hairline
                 focus: true
-                closePolicy: Popup.CloseOnPressOutsideParent | (Popup.CloseMultiple || 0) | ((searchField.activeFocus || root.headerAccessoryOpen) ? 0 : Popup.CloseOnEscape)
+                closePolicy: root.accessoryHoldsPress ? Popup.NoAutoClose : Popup.CloseOnPressOutsideParent | (Popup.CloseMultiple || 0) | (searchField.activeFocus ? 0 : Popup.CloseOnEscape)
 
                 function handleKey(event, editing) {
                     var key = event.text.toLowerCase();
@@ -316,6 +368,7 @@ Item {
                 }
 
                 onOpened: {
+                    pointerGate.reset();
                     searchField.text = "";
                     var selectedIndex = optionList.indexOfValue(root.value);
                     optionList.currentIndex = selectedIndex >= 0 ? selectedIndex : (optionList.count > 0 ? 0 : -1);
@@ -382,6 +435,14 @@ Item {
                         verticalAlignment: Text.AlignVCenter
                     }
 
+                    MouseArea {
+                        z: 1
+                        anchors.fill: optionList
+                        visible: root.accessoryHoldsPress
+                        hoverEnabled: true
+                        acceptedButtons: Qt.AllButtons
+                    }
+
                     ListView {
                         id: optionList
                         anchors.top: searchHeader.bottom
@@ -442,7 +503,7 @@ Item {
                                 anchors.right: optionStatus.visible ? optionStatus.left : parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 anchors.rightMargin: Style.spacing.controlPaddingX
-                                width: visible ? option.width * 0.45 : 0
+                                width: visible ? option.width * 0.45 - (optionGlyph.visible ? optionGlyph.width + Style.spacing.labelGap : 0) : 0
                                 text: root.optionTrailingText(option.modelData)
                                 textFormat: Text.PlainText
                                 color: option.index === optionList.currentIndex ? Style.hoverStateColor(root.foreground, root.accent) : Qt.darker(root.foreground, 1.4)
@@ -450,6 +511,19 @@ Item {
                                 font.pixelSize: Style.font.caption
                                 horizontalAlignment: Text.AlignRight
                                 elide: Text.ElideRight
+                            }
+
+                            Text {
+                                id: optionGlyph
+                                visible: optionTrailing.visible && root.optionTrailingGlyph(option.modelData) !== ""
+                                anchors.right: optionTrailing.right
+                                anchors.rightMargin: optionTrailing.contentWidth + Style.spacing.labelGap
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.optionTrailingGlyph(option.modelData)
+                                textFormat: Text.PlainText
+                                color: root.trailingGlyphColor
+                                font.family: root.fontFamily
+                                font.pixelSize: Style.font.caption
                             }
 
                             Rectangle {
@@ -464,9 +538,10 @@ Item {
                                 color: root.optionStatusColor(option.modelData)
                             }
 
+                            // A state explains itself at its dot, below.
                             SharedWidgetToolTip {
-                                visible: optionMouse.containsMouse && root.optionStatusHelpText(option.modelData) !== ""
-                                text: root.optionStatusHelpText(option.modelData)
+                                visible: optionMouse.containsMouse && text !== ""
+                                text: root.optionHelpText(option.modelData)
                                 fontFamily: root.fontFamily
                             }
 
@@ -475,10 +550,31 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onPositionChanged: optionList.currentIndex = option.index
+                                onPositionChanged: function (mouse) {
+                                    if (pointerGate.moved(this, mouse))
+                                        optionList.currentIndex = option.index;
+                                }
                                 onClicked: {
                                     optionList.currentIndex = option.index;
                                     optionList.selectCurrent();
+                                }
+                            }
+
+                            // The dot alone is too small to hit. A tooltip
+                            // sits above its parent.
+                            Item {
+                                anchors.centerIn: optionStatus
+                                width: Style.space(15)
+                                height: width
+                                visible: optionStatus.visible
+
+                                HoverHandler {
+                                    id: optionStatusHover
+                                }
+                                SharedWidgetToolTip {
+                                    visible: optionStatusHover.hovered && root.optionStatusHelpText(option.modelData) !== ""
+                                    text: root.optionStatusHelpText(option.modelData)
+                                    fontFamily: root.fontFamily
                                 }
                             }
                         }

@@ -12,8 +12,7 @@ ColumnLayout {
     required property var controller
     readonly property var options: root.controller.service.shareableDevices().map(d => ({
                 value: d.id,
-                label: d.name || d.id,
-                detail: d.id
+                label: d.name || d.id
             }))
     BodyFormHeader {
         Layout.fillWidth: true
@@ -24,7 +23,7 @@ ColumnLayout {
     SharedWidgetCaption {
         Layout.fillWidth: true
         visible: root.options.length === 0
-        text: "No remote devices available. Add a remote device below."
+        text: "No remote devices available. Add one in the Devices tab."
         color: Model.statusColour(Colours.palette, "warning")
         wrapMode: Text.Wrap
     }
@@ -33,6 +32,7 @@ ColumnLayout {
         text: "Share with devices"
     }
     SharedWidgetMultiSelect {
+        initialFocus: true
         Layout.fillWidth: true
         visible: root.options.length > 0
         placeholder: "Local only"

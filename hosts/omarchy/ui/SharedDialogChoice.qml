@@ -44,15 +44,28 @@ FocusScope {
     }
 
     visible: opened
-    onOpenedChanged: if (opened)
-        selectedChoice = initialChoice
+    onOpenedChanged: if (opened) {
+        selectedChoice = initialChoice;
+        pointerGate.reset();
+    }
+
+    // A question can open right under a resting pointer; only a moving one
+    // selects.
+    PointerMoveGate {
+        id: pointerGate
+        referenceItem: root
+    }
 
     Rectangle {
         anchors.fill: parent
         color: Commons.Color.menu.scrim
 
+        // Keeps the mouse from everything behind the question.
         MouseArea {
             anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.AllButtons
+            onWheel: {}
         }
 
         BorderSurface {
@@ -121,7 +134,10 @@ FocusScope {
                             enabled: !root.busy && root.isEnabled(choiceRow.index)
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: root.selectedChoice = choiceRow.index
+                            onPositionChanged: function (mouse) {
+                                if (pointerGate.moved(this, mouse))
+                                    root.selectedChoice = choiceRow.index;
+                            }
                             onClicked: root.actionRequested(choiceRow.index)
                         }
                     }

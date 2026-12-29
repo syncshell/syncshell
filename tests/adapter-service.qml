@@ -16,6 +16,27 @@ ShellRoot {
         Qt.exit(1);
     }
 
+    function connection(phase) {
+        service.core.snapshot = Object.assign({}, service.core.snapshot, {
+            connection: {
+                phase: phase,
+                online: phase === "online"
+            },
+            lifecycle: {
+                authorized: true,
+                canControl: true,
+                canStart: true,
+                active: phase !== "error"
+            }
+        });
+    }
+
+    function startSyncthing() {
+        connection("error");
+        if (!service.runAction("lifecycle.start", {}, "Syncthing started", ""))
+            fail("start was not accepted: " + service.actionError);
+    }
+
     function begin() {
         if (stage !== 0 || !service.online)
             return;
@@ -59,6 +80,12 @@ ShellRoot {
 
     AdapterService {
         id: service
+
+        lifecyclePolicy: ({
+                authorized: true,
+                kind: "systemd-user",
+                unit: "syncthing.service"
+            })
 
         onOnlineChanged: if (online && root.stage === 0)
             Qt.callLater(root.begin)
@@ -125,6 +152,29 @@ ShellRoot {
                     root.fail("device removal action was not forwarded");
                     return;
                 }
+                root.stage = 10;
+                root.startSyncthing();
+            } else if (root.stage === 10) {
+                root.connection("starting");
+                if (action !== "lifecycle.start" || actionNotice !== "") {
+                    root.fail("a start was announced before the connection");
+                    return;
+                }
+                root.connection("online");
+                if (actionNotice !== "Syncthing started") {
+                    root.fail("a start was not announced once connected");
+                    return;
+                }
+                root.stage = 11;
+                root.startSyncthing();
+            } else if (root.stage === 11) {
+                root.connection("starting");
+                root.connection("error");
+                root.connection("online");
+                if (actionNotice !== "") {
+                    root.fail("a failed start was announced later");
+                    return;
+                }
                 root.stage = 8;
                 service.core.snapshot = Object.assign({}, service.core.snapshot, {
                     connection: {
@@ -169,6 +219,23 @@ ShellRoot {
         onTriggered: {
             if (service.core.running) {
                 restart();
+                return;
+            }
+            // A restarted core knows nothing for a moment; who we are stays.
+            service.core.snapshot = {
+                identity: {
+                    deviceId: "LOCAL"
+                },
+                devices: [
+                    {
+                        id: "LOCAL",
+                        name: "Desk"
+                    }
+                ]
+            };
+            service.core.snapshot = ({});
+            if (service.localDeviceId !== "" || service.knownDeviceId !== "LOCAL" || service.knownDeviceName !== "Desk") {
+                root.fail("this device was forgotten with the core's state");
                 return;
             }
             console.log("adapter service tests passed");

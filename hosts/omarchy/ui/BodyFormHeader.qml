@@ -20,6 +20,8 @@ RowLayout {
 
     PanelSectionHeader {
         Layout.fillWidth: true
+        // A long name gives way to the button beside it.
+        elide: Text.ElideRight
         text: root.title
         foreground: root.foreground
         fontFamily: root.fontFamily
@@ -27,6 +29,7 @@ RowLayout {
 
     Button {
         text: root.cancelText
+        focusable: true
         bordered: true
         foreground: root.cancelColor
         fontFamily: root.fontFamily

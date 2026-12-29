@@ -11,11 +11,16 @@ Column {
 
     property var controller
     property var syncthing
+    // Not `fresh`: that drops for a moment whenever one request fails.
+    readonly property bool connected: !!syncthing && syncthing.online
     property color foreground: Commons.Color.foreground
     property color urgent: Commons.Color.urgent
     required property color warning
     required property color success
     property string fontFamily: Style.font.family
+    property var keyboardCursor: null
+    readonly property var keyboardRows: [[copyDeviceIdButton]]
+    signal actionHovered(Item action)
 
     width: parent ? parent.width : implicitWidth
     spacing: Style.space(12)
@@ -26,12 +31,12 @@ Column {
         implicitHeight: hero.implicitHeight
         readonly property bool serviceAvailable: root.syncthing ? root.syncthing.canControlService : false
         readonly property bool serviceActive: root.syncthing ? root.syncthing.serviceActive : false
-        readonly property bool serviceBusy: root.syncthing ? root.syncthing.serviceActionRunning || root.syncthing.folderMutationBusy : false
+        readonly property bool serviceBusy: root.syncthing ? root.syncthing.serviceActionRunning : false
 
         PanelHero {
             id: hero
             width: parent.width
-            title: "Syncthing"
+            title: "Syncshell"
             meta: root.controller.localDeviceName
             metaOpacity: 0
             iconSize: Style.font.displayLarge + Style.spacing.md
@@ -81,6 +86,28 @@ Column {
             }
         }
 
+        // Beside the title and on its baseline, in the style of the device name.
+        Text {
+            id: backendText
+            readonly property real titleTop: (hero.height - titleMetrics.height - Style.space(2) - deviceNameText.implicitHeight) / 2
+            anchors.left: deviceMetaRow.left
+            anchors.leftMargin: titleMetrics.advanceWidth(hero.title) + Style.space(6)
+            anchors.right: deviceMetaRow.right
+            y: hero.y + titleTop + titleMetrics.ascent - baselineOffset
+            text: "(BACKEND: SYNCTHING)"
+            textFormat: Text.PlainText
+            color: deviceNameText.color
+            font: deviceNameText.font
+            elide: Text.ElideRight
+        }
+
+        FontMetrics {
+            id: titleMetrics
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.title
+            font.bold: true
+        }
+
         Item {
             id: deviceMetaRow
             anchors.left: hero.left
@@ -114,15 +141,16 @@ Column {
                 height: Math.round(deviceNameText.implicitHeight)
                 value: root.syncthing ? root.syncthing.displayDeviceId : ""
                 notice: "Device ID copied"
-                text: "device ID"
                 helpText: "Copy device ID"
                 controller: root.controller
                 foreground: root.foreground
                 fontFamily: root.fontFamily
                 fontSize: Math.max(Style.space(8), Style.font.caption - 1)
-                iconSize: Math.max(Style.space(7), Style.font.caption - 3)
-                horizontalPadding: Style.space(4)
-                verticalPadding: 0
+                hasCursor: root.keyboardCursor === copyDeviceIdButton
+                onHovered: function (hovered) {
+                    if (hovered)
+                        root.actionHovered(copyDeviceIdButton);
+                }
             }
         }
     }
@@ -132,10 +160,21 @@ Column {
         width: parent.width
         text: root.controller.visibleWarning
         textFormat: Text.PlainText
-        color: root.controller.managedStop || (root.syncthing && root.syncthing.phase === "core-starting") ? Qt.darker(root.foreground, 1.4) : root.warning
+        color: root.controller.managedStop || (root.syncthing && ["core-starting", "starting"].indexOf(root.syncthing.phase) >= 0) ? Qt.darker(root.foreground, 1.4) : root.warning
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
+    }
+
+    Text {
+        visible: root.controller.appWarning !== ""
+        width: parent.width
+        text: root.controller.appWarning
+        textFormat: Text.PlainText
+        color: root.warning
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+        wrapMode: Text.Wrap
     }
 
     Text {
@@ -146,7 +185,7 @@ Column {
         color: root.urgent
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
     }
 
     Text {
@@ -158,7 +197,7 @@ Column {
         color: root.success
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
 
         Behavior on opacity {
             NumberAnimation {
@@ -174,19 +213,19 @@ Column {
 
         SharedWidgetInfoPair {
             label: "Folders"
-            value: root.syncthing ? String(root.syncthing.folderCount) : "—"
+            value: root.connected ? String(root.syncthing.folderCount) : "—"
             foreground: root.foreground
             fontFamily: root.fontFamily
         }
         SharedWidgetInfoPair {
             label: "Devices"
-            value: root.syncthing ? root.syncthing.connectedDeviceCount + " of " + root.syncthing.deviceCount + " connected" : "—"
+            value: root.connected ? root.syncthing.connectedDeviceCount + " of " + root.syncthing.deviceCount + " connected" : "—"
             foreground: root.foreground
             fontFamily: root.fontFamily
         }
         SharedWidgetInfoPair {
             label: "Tracked"
-            value: root.controller.formatCount(root.controller.trackedFiles) + " files · " + root.controller.formatBytes(root.controller.trackedBytes)
+            value: root.connected ? root.controller.fileCount(root.controller.trackedFiles) + " · " + root.controller.formatBytes(root.controller.trackedBytes) : "—"
             foreground: root.foreground
             fontFamily: root.fontFamily
         }

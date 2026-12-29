@@ -25,12 +25,14 @@ FocusScope {
     readonly property real screenHeight: parentPopout && parentPopout.screen ? parentPopout.screen.height : 1080
     readonly property int barPosition: parentPopout ? parentPopout.effectiveBarPosition : 0
     readonly property real usableTop: Theme.spacingL + (barPosition === 0 && parentPopout ? parentPopout.storedBarThickness + parentPopout.storedBarSpacing * 2 : 0)
+    // With the bar at the bottom the form ends where the panel does.
+    readonly property real barBelow: barPosition === 1 && parentPopout ? screenHeight - parentPopout.alignedY - parentPopout.alignedHeight : 0
     readonly property real availableHeight: Math.max(140, screenHeight - (barPosition <= 1 && parentPopout ? parentPopout.storedBarThickness + parentPopout.storedBarSpacing * 2 : 0) - Theme.spacingL * 2)
     readonly property var sidePlacement: parentPopout ? Model.sideWindowPlacement(screenWidth, screenHeight, {
             x: parentPopout.alignedX,
             y: parentPopout.alignedY,
             width: parentPopout.alignedWidth
-        }, sideWidth, sideWindow.implicitHeight, PopoutMetrics.contentPadding + triggerRowY, 0, Theme.spacingL, usableTop) : ({
+        }, sideWidth, sideWindow.implicitHeight, PopoutMetrics.contentPadding + triggerRowY, 0, Theme.spacingL, usableTop, barBelow) : ({
             side: "left",
             x: 0,
             y: 0
@@ -45,22 +47,38 @@ FocusScope {
     // popout releases it, so it does while a form is open, like DMS's own
     // surface modals. The form claims the keyboard with a brief exclusive
     // request (exclusive layers also take all pointer input), then stays
-    // on-demand so the panel and the dismiss catcher keep their clicks.
+    // on-demand so the panel and the dismiss catcher keep their clicks. A
+    // question over an open form claims it for the popout in the same way;
+    // otherwise typing still goes to the form behind it.
     property bool claimingKeyboard: false
     function claimKeyboard() {
+        claimingKeyboard = sideWindow.visible;
         releasePopoutKeyboard();
-        claimingKeyboard = sideWindow.visible && !confirming;
         if (claimingKeyboard)
             keyboardClaim.restart();
     }
+    // Beside a started program the panel takes no keys and lets clicks through
+    // to it, until something in it needs them.
+    readonly property bool stepAside: controller.appStarted && !controller.keyboardNeeded
+    onStepAsideChanged: {
+        releasePopoutKeyboard();
+        if (parentPopout)
+            parentPopout.backgroundInteractive = !stepAside;
+    }
     function releasePopoutKeyboard() {
         if (parentPopout)
-            parentPopout.customKeyboardFocus = sideWindow.visible && !confirming ? WlrKeyboardFocus.None : null;
+            parentPopout.customKeyboardFocus = stepAside ? WlrKeyboardFocus.None : !sideWindow.visible ? null : !confirming ? WlrKeyboardFocus.None : claimingKeyboard ? WlrKeyboardFocus.Exclusive : null;
     }
     Timer {
         id: keyboardClaim
         interval: 300
-        onTriggered: root.claimingKeyboard = false
+        onTriggered: {
+            root.claimingKeyboard = false;
+            root.releasePopoutKeyboard();
+            // The answers show their focus only once the popout has it.
+            if (root.confirming)
+                root.restoreFocus();
+        }
     }
 
     function closeInner() {
@@ -90,10 +108,17 @@ FocusScope {
     // Omarchy starts keyboard navigation at the current tab's selector.
     function focusSelector() {
         var tab = controller.tab === "folders" ? foldersTab : devicesTab;
-        if (tab.visible)
-            tab.focusSelector();
-        else
-            forceActiveFocus();
+        if (!tab.visible || !tab.focusSelector())
+            focusPanel();
+    }
+
+    // The panel itself takes the shortcuts. Its scope would hand the focus on to
+    // whatever had it last, which may be hidden by now.
+    function focusPanel() {
+        keySink.forceActiveFocus();
+    }
+    Item {
+        id: keySink
     }
 
     function handleKey(event) {
@@ -108,12 +133,17 @@ FocusScope {
                 return;
             item = item.parent;
         }
-        if (!event.isAutoRepeat && event.key === Qt.Key_P && !controller.confirmation && !controller.form) {
-            controller.requestServiceKey();
+        if (!event.isAutoRepeat && event.key === Qt.Key_P && !controller.keyboardNeeded) {
+            controller.requestServiceToggle(null);
             event.accepted = true;
             return;
         }
-        if (event.isAutoRepeat || controller.busy || controller.confirmation || controller.form)
+        if (!event.isAutoRepeat && (event.key === Qt.Key_T || event.key === Qt.Key_G) && !controller.keyboardNeeded) {
+            controller.startApp(event.key === Qt.Key_T ? "tui" : "gui");
+            event.accepted = true;
+            return;
+        }
+        if (event.isAutoRepeat || controller.busy || controller.keyboardNeeded)
             return;
         var service = controller.service;
         switch (event.key) {
@@ -142,6 +172,10 @@ FocusScope {
         if (sideOpen && controller.returnFocus && controller.returnFocus.mapToItem)
             triggerRowY = controller.returnFocus.mapToItem(root, 0, 0).y;
     }
+    // The list and the card go with the last folder, and the focus with them.
+    readonly property bool noFolders: foldersTab.empty
+    onNoFoldersChanged: if (noFolders && controller.tab === "folders" && !sideOpen)
+        Qt.callLater(restoreFocus)
     onConfirmingChanged: {
         claimKeyboard();
         Qt.callLater(restoreFocus);
@@ -151,19 +185,21 @@ FocusScope {
     Connections {
         target: root.parentPopout
         function onOpened() {
+            root.controller.panelOpened();
             Qt.callLater(root.restoreFocus);
         }
         function onPopoutClosed() {
+            root.controller.appStarted = false;
             root.parentPopout.transientSurfaceTracker.closeAll();
         }
     }
     Connections {
         target: root.controller
         function onFocusRequested(target) {
-            if (target && target.forceActiveFocus)
+            if (target && target.forceActiveFocus && target.visible)
                 target.forceActiveFocus();
             else
-                root.forceActiveFocus();
+                root.focusPanel();
         }
         function onDirectoryPickerRequested() {
             picker.open();
@@ -186,8 +222,8 @@ FocusScope {
             Qt.callLater(root.claimKeyboard);
             Qt.callLater(root.restoreFocus);
         }
-        Component.onDestruction: if (root.parentPopout)
-            root.parentPopout.transientSurfaceTracker.unregister(picker)
+        // The popout may lose its tracker before this goes.
+        Component.onDestruction: root.parentPopout?.transientSurfaceTracker?.unregister(picker)
     }
     Connections {
         target: root.parentPopout ? root.parentPopout.transientSurfaceTracker : null
@@ -260,10 +296,10 @@ FocusScope {
                         Layout.fillWidth: true
                     }
                 }
-                // A stack sizes to the taller tab, so switching tabs keeps the
-                // panel height like Omarchy's.
+                // Each tab has its own height, as on Omarchy: More follows directly.
                 StackLayout {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: currentIndex === 0 ? foldersTab.implicitHeight : devicesTab.implicitHeight
                     currentIndex: root.controller.tab === "folders" ? 0 : 1
                     BodyTabFolders {
                         id: foldersTab
@@ -296,6 +332,7 @@ FocusScope {
                 onSettingsOpening: root.closePopout()
             }
             FooterShortcutHint {
+                service: root.controller.service
                 Layout.fillWidth: true
             }
             StyledText {
@@ -444,6 +481,8 @@ FocusScope {
     // popout's focus grab admits it as a transient surface.
     PanelWindow {
         id: sideWindow
+        // From its top to the end of the screen or the bar, for its lists.
+        readonly property real usableHeight: root.screenHeight - root.sidePlacement.y - (root.barBelow || Theme.spacingXS)
         screen: root.parentPopout ? root.parentPopout.screen : null
         visible: root.sideOpen && !!root.parentPopout && root.parentPopout.shouldBeVisible
         color: "transparent"
@@ -468,8 +507,8 @@ FocusScope {
             if (visible)
                 Qt.callLater(root.restoreFocus);
         }
-        Component.onDestruction: if (root.parentPopout)
-            root.parentPopout.transientSurfaceTracker.unregister(sideWindow)
+        // The popout may lose its tracker before this goes.
+        Component.onDestruction: root.parentPopout?.transientSurfaceTracker?.unregister(sideWindow)
         FocusScope {
             anchors.fill: parent
             focus: true

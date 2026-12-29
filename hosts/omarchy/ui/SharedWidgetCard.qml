@@ -66,6 +66,7 @@ BorderSurface {
             fontFamily: root.fontFamily
             fontSize: Style.font.body
             iconSize: Style.font.body
+            iconGap: copyIdControl.iconGap
             horizontalPadding: Style.space(6)
             verticalPadding: Style.space(2)
             enabled: root.titleEnabled
@@ -79,15 +80,13 @@ BorderSurface {
 
         SharedWidgetIdCopyButton {
             id: copyIdControl
-            variant: "panel"
-            size: titleControl.implicitHeight
+            height: titleControl.implicitHeight
             value: root.idValue
             notice: root.idNotice
             helpText: root.idHelp
             controller: root.controller
             foreground: root.foreground
             fontFamily: root.fontFamily
-            fontSize: Style.font.caption
             hasCursor: root.keyboardCursor === copyIdControl
             onHovered: function (hovered) {
                 if (hovered)

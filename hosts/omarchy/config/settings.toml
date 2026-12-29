@@ -21,3 +21,10 @@ folder_sort = "name"
 # Folder groups the selector shows: ["all"], or a list of one or more of
 # "ready", "active", "errors", "paused", "unknown"; [] shows none
 folder_filters = ["all"]
+
+[apps]
+# What the TUI and GUI buttons start
+# "default": Syncshell's own apps; for any other program its command or full
+# path, like "syncthingtray" or "/usr/bin/syncthingtray"
+tui_command = "default"
+gui_command = "default"

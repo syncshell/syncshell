@@ -4,7 +4,7 @@ function Settings.read(host)
     local settings = {}
     for _, key in { "configPath", "endpoint", "credentialFile", "tlsCertificate", "expectedDeviceId",
         "insecureTls", "lifecycleAuthorized", "lifecycleUnit", "lifecycleConfig", "refreshSeconds",
-        "probeSeconds", "serviceState", "webUi", "brandedIcon" } do
+        "probeSeconds", "serviceState", "webUi", "brandedIcon", "tuiCommand", "guiCommand" } do
         settings[key] = host.getConfig(key)
     end
     return settings
@@ -51,6 +51,11 @@ function Settings.template(host)
         .. 'brandedIcon = ' .. tostring(host.getConfig("brandedIcon") == true) .. '\n\n'
         .. '# Web UI: "default", "modern" or "themed" (follows Noctalia\'s colors).\n'
         .. 'webUi = "' .. tostring(host.getConfig("webUi") or "default") .. '"\n\n'
+        .. '# What the TUI and GUI buttons start: "default" for Syncshell\'s own apps; for\n'
+        .. '# any other program its command or full path, like "syncthingtray" or\n'
+        .. '# "/usr/bin/syncthingtray".\n'
+        .. 'tuiCommand = "' .. tostring(host.getConfig("tuiCommand") or "default") .. '"\n'
+        .. 'guiCommand = "' .. tostring(host.getConfig("guiCommand") or "default") .. '"\n\n'
         .. '# Start and stop control for this systemd user unit.\n'
         .. '# lifecycleAuthorized = true\n# lifecycleUnit = "syncthing.service"\n\n'
         .. '# Run the service at login: "enabled" or "disabled".\n# serviceState = "enabled"\n\n'

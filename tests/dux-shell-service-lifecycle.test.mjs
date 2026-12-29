@@ -142,3 +142,28 @@ for (const name of ["SharedWidgetTextButton", "SharedWidgetIconButton"]) {
     assert.equal(clicks, 1);
   });
 }
+
+test("a click beside the view options closes them and keeps the list", () => {
+  const dropdown = readFileSync(new URL(
+    "../hosts/dux-shell/ui/SharedWidgetDropdown.qml", import.meta.url), "utf8");
+  let focused = 0;
+  const selector = instance(dropdown, "closeDetails", {
+    opened: true, detailsOpen: true, list: { forceActiveFocus() { focused++; } },
+  });
+  selector.closeDetails();
+  assert.deepEqual([selector.opened, selector.detailsOpen, focused], [true, false, 1]);
+  assert.match(dropdown, /onClicked: root\.detailsOpen \? root\.closeDetails\(\) : root\.close\(\)/);
+});
+
+test("Tab goes from the list into the open view options, not past them into the search", () => {
+  const dropdown = readFileSync(new URL("../hosts/dux-shell/ui/SharedWidgetDropdown.qml", import.meta.url), "utf8");
+  const press = open => {
+    let focused = 0;
+    const event = { key: "Tab", text: "", accepted: false };
+    instance(dropdown, "handleKey", { Qt: { Key_Tab: "Tab", TabFocusReason: 1 }, filteredOptions: [], detailsOpen: open,
+      detailsLoader: { item: open ? { nextItemInFocusChain: () => ({ forceActiveFocus() { focused++; } }) } : null } }).handleKey(event, false);
+    return [focused, event.accepted];
+  };
+  assert.deepEqual(press(true), [1, true]);
+  assert.deepEqual(press(false), [0, false]);
+});

@@ -1,8 +1,11 @@
 local Settings = require("./SettingsController.luau")
+local Apps = require("./AppController.luau")
 local Form = require("../models/FormModel.luau")
 local Actions = require("../models/ActionModel.luau")
 local Model = require("../models/PanelModel.luau")
 local Controller = {}
+-- The answer can arrive within milliseconds, too fast to be seen.
+local feedbackMs = 1500
 Controller.__index = Controller
 
 function Controller.new(host, changed)
@@ -11,6 +14,7 @@ function Controller.new(host, changed)
     self.view = host.state.get("view") or Model.newView(host.nowMs())
     self.status = host.state.get("status") or {}
     self.snapshot = {}
+    self.appFiles = {}
     host.state.watch("status", function(value) self:setStatus(value); self:sendNext(); self:save() end)
     host.state.watch("results", function(value) self:setResults(value); self:sendNext(); self:save() end)
     self:setResults(host.state.get("results"))
@@ -26,7 +30,8 @@ end
 
 function Controller:needsTicks()
     local connection = self.snapshot.connection or {}
-    return self.view.noticeUntil ~= nil or self.view.linkedUntil ~= nil or self.view.refreshUntil ~= nil
+    return self.view.noticeUntil ~= nil or self.view.linkedUntil ~= nil
+        or self.view.rescanUntil ~= nil
 end
 
 -- Omarchy steps the activity dots every 500 ms; the second tick is too slow,
@@ -51,12 +56,9 @@ function Controller:tick()
         changed = true
     end
     if v.linkedUntil and now >= v.linkedUntil then v.recentlyLinked, v.linkedUntil = nil, nil; changed = true end
-    if v.refreshUntil and now >= v.refreshUntil then
-        v.refreshUntil = nil; changed = true
-        if v.refreshSucceeded then
-            v.refreshSucceeded = false
-            self:notice("Syncthing status refreshed", "success")
-        end
+    if v.rescanUntil and now >= v.rescanUntil then
+        v.rescanUntil = nil; changed = true
+        if v.heldNotice then self:notice(v.heldNotice, "success", 10000); v.heldNotice = nil end
     end
     if changed then self:save() end
 end
@@ -74,7 +76,9 @@ function Controller:setStatus(status)
     local notice = self.status.notice
     if notice and notice.sequence ~= self.view.noticeSequence then
         self.view.noticeSequence = notice.sequence
-        self:notice(notice.text, notice.kind, 10000)
+        -- The button still says "Rescanning..." then, so its result waits.
+        if notice.kind == "success" and self:rescanAllShown() then self.view.heldNotice = notice.text
+        else self:notice(notice.text, notice.kind, 10000) end
     end
     if self.view.pending and self.view.pending.generation ~= self.status.generation then
         self.view.pending, self.view.nextAction = nil, nil
@@ -87,12 +91,11 @@ function Controller:setSnapshot(value)
     self.snapshot, self.received = value.state, value.received
     local v = self.view
     if v.form then Form.reconcile(self.snapshot, v.form) end
-    -- As in Omarchy, a selection that no longer exists falls back to the first row.
-    if not Model.find(self.snapshot.folders, v.folderId) then
-        v.folderId = ((self.snapshot.folders or {})[1] or {}).id
-    end
-    local devices = Model.remoteDevices(self.snapshot)
-    if not Model.find(devices, v.deviceId) then v.deviceId = devices[1] and devices[1].id end
+    -- One that is gone leaves none selected: with the first one instead, the
+    -- next click would hit the wrong folder or device.
+    local folders, devices = self.snapshot.folders or {}, Model.remoteDevices(self.snapshot)
+    if not v.folderId or #folders == 0 then v.folderId = folders[1] and folders[1].id end
+    if not v.deviceId or #devices == 0 then v.deviceId = devices[1] and devices[1].id end
 end
 
 function Controller:setResults(results)
@@ -104,9 +107,6 @@ function Controller:setResults(results)
             if pending.action == "webui.open" and not result.ok then
                 -- As in Omarchy, a failed bridge still opens the plain address.
                 self:openExternal((self.snapshot.webUi or {}).url or "")
-            elseif pending.requestType == "refresh" or pending.action == "folder.recheck-errors" then
-                if result.ok then self.view.refreshSucceeded = true
-                else self:notice(result.error or "Could not recheck Syncthing errors", "error") end
             elseif pending.action == "folder.suggest-id" then
                 local form = self.view.form
                 if form and form.token == pending.formToken and not result.ok then
@@ -134,7 +134,7 @@ function Controller:setResults(results)
                 args.createDirectory = true
                 -- The dialog answers the error; Omarchy never shows it behind.
                 self.view.message, self.view.noticeKind = "", nil
-                self.view.confirm = { message = "Create " .. args.path .. " and add the folder?", action = pending.action, args = args,
+                self.view.confirm = { message = "Create directory?\n\nCreate " .. args.path .. " and add the folder?", action = pending.action, args = args,
                     closeForm = true, choice = "cancel", opened = self.host.nowMs() }
             elseif result.ok and pending.closeForm and sameForm then
                 self.view.form, self.view.confirm = nil, nil
@@ -143,31 +143,6 @@ function Controller:setResults(results)
             return
         end
     end
-end
-
--- Only its own request and feedback time block the refresh button, as in Omarchy.
-function Controller:canRefresh()
-    local pending = self.view.pending
-    return (self.snapshot.connection or {}).online == true and self.status.ready == true
-        and not (pending and (pending.requestType == "refresh" or pending.action == "folder.recheck-errors"))
-        and (self.view.refreshUntil or 0) <= self.host.nowMs()
-end
-
-function Controller:refreshing()
-    local pending = self.view.pending
-    return (pending ~= nil and (pending.requestType == "refresh" or pending.action == "folder.recheck-errors"))
-        or (self.view.refreshUntil or 0) > self.host.nowMs()
-end
-
-function Controller:refresh()
-    self.view.refreshUntil = self.host.nowMs() + 1500
-    self.view.refreshSucceeded = false
-    -- Pressing refresh clears a shown error, as in Omarchy.
-    if self.view.noticeKind == "error" or self.view.noticeKind == "uncertain" then self:notice("", nil) end
-    if ((self.snapshot.counts or {}).folderProblems or 0) > 0 then
-        return self:send("folder.recheck-errors", {})
-    end
-    return self:send(nil, nil, false, "refresh")
 end
 
 -- Opening the panel or the device form must not lock what the user is reaching for.
@@ -203,11 +178,16 @@ end
 function Controller:closeLists()
     self.view.filtersOpen = false
     for _, item in self.view.selectors or {} do item.open = false end
+    local form = self.view.form
+    if form then
+        for _, item in form.selectors or {} do item.open = false end
+        form.disclosures = {}
+    end
 end
 
 function Controller:resetTransient()
     local v = self.view
-    v.more, v.form, v.confirm, v.details, v.filtersOpen, v.actionCursor = false, nil, nil, nil, false, nil
+    v.more, v.form, v.confirm, v.details, v.filtersOpen, v.actionCursor, v.appWarning = false, nil, nil, nil, false, nil, nil
     for _, item in v.selectors or {} do item.open = false end
     self:save()
 end
@@ -222,8 +202,13 @@ function Controller:canRescan()
 end
 
 function Controller:rescanAll()
-    if self:canRescan() then return self:send("folder.rescan-all", {}) end
-    return false
+    if not self:canRescan() then return false end
+    self.view.rescanUntil = self.host.nowMs() + feedbackMs
+    return self:send("folder.rescan-all", {})
+end
+
+function Controller:rescanAllShown()
+    return (self:rescanState() or {}).action == "folder.rescan-all" or (self.view.rescanUntil or 0) > self.host.nowMs()
 end
 
 -- Whatever is on screen with Omarchy's spinning or pulsing busy icon.
@@ -231,7 +216,7 @@ local animatedActions = { ["folder.pause"] = true, ["folder.resume"] = true, ["d
 
 function Controller:animating()
     local pending = self.view.pending
-    return self:rescanState() ~= nil or self:refreshing() or (pending ~= nil and animatedActions[pending.action] == true)
+    return self:rescanState() ~= nil or self:rescanAllShown() or (pending ~= nil and animatedActions[pending.action] == true)
 end
 
 function Controller:actionKey(action)
@@ -243,16 +228,6 @@ function Controller:actionLabel(action, label, busyLabel)
     return pending and (pending.action or pending.requestType) == action and (busyLabel or Actions.label(action, 2)) or label
 end
 
--- A rescan this panel asked for, still running after the core stopped waiting.
-function Controller:askedScanRunning()
-    local asked = self.view.scanAsked
-    if not asked then return false end
-    for _, folder in self.snapshot.folders or {} do
-        if (asked == "*" or folder.id == asked) and Model.folderScanning(folder) then return true end
-    end
-    return false
-end
-
 function Controller:busy()
     local pending = self.view.pending
     if pending and pending.action == "folder.suggest-id" then pending = nil end
@@ -260,8 +235,8 @@ function Controller:busy()
 end
 
 -- One request travels at a time. A running rescan blocks mutations only.
-function Controller:send(action, args, closeForm, requestType)
-    local mutation = action and action ~= "webui.open" and action ~= "folder.suggest-id" and action ~= "folder.recheck-errors"
+function Controller:send(action, args, closeForm, requestType, notice)
+    local mutation = action and action ~= "webui.open" and action ~= "folder.suggest-id"
         and string.sub(action, 1, 10) ~= "lifecycle."
     if self.view.pending or self.status.busy or (mutation and self.status.rescan) or not self.status.ready then return false end
     local problem = Form.actionProblem(self.snapshot, action, args or {})
@@ -270,21 +245,18 @@ function Controller:send(action, args, closeForm, requestType)
     self.view.sequence += 1
     local id = self.view.view .. "-" .. tostring(self.view.sequence)
     local frozen = Model.copy(args or {})
-    -- Remembered past the core's wait for the request: the scan it started is
-    -- still this panel's folder action, as in Omarchy.
-    if action == "folder.rescan" then self.view.scanAsked = (frozen or {}).folderId
-    elseif action == "folder.rescan-all" then self.view.scanAsked = "*" end
     self.view.pending = { id = id, generation = self.status.generation,
         action = action, requestType = requestType or "action", args = frozen, closeForm = closeForm,
-        notice = action and Actions.notice(action, frozen, self.snapshot) or "",
+        notice = notice or action and Actions.notice(action, frozen, self.snapshot) or "",
         formToken = self.view.form and self.view.form.token }
     -- Omarchy shows progress on the control and only folder and device changes clear the notice.
-    if mutation and string.sub(action, 1, 6) ~= "webui." then self:notice("", nil) end
-    self:save()
+    if mutation and string.sub(action, 1, 6) ~= "webui." then self:notice("", nil); self.view.heldNotice = nil end
     local request = { v = 2, type = requestType or "action", id = id }
     if request.type == "action" then request.action, request.args = action, frozen end
     self.host.state.set("intent", { id = id, generation = self.status.generation,
         view = self.view.view, request = request, notice = self.view.pending.notice, background = action == "folder.suggest-id" })
+    -- Last: a render that exceeds the CPU budget must not lose the request.
+    self:save()
     return true
 end
 
@@ -293,9 +265,10 @@ end
 function Controller:toggleService()
     local lifecycle, pending = self.snapshot.lifecycle or {}, self.view.pending
     if not (lifecycle.canControl or lifecycle.canStart) then return end
+    if not (self.snapshot.connection or {}).online and Model.syncthingMissing(self.status, self.snapshot) then return end
     if pending and string.sub(pending.action or "", 1, 10) == "lifecycle." then return end
     local action = lifecycle.active and "lifecycle.stop" or "lifecycle.start"
-    if pending then
+    if pending or self.status.busy then
         self.view.nextAction = action
         self:save()
     else
@@ -311,24 +284,105 @@ function Controller:sendNext()
     end
 end
 
-function Controller:confirm(message, action, args, closeForm)
+function Controller:requestConfirmation(message, action, args, closeForm)
     self:closeLists()
     if self:busy() then return end
     self.view.confirm = { message = message, action = action, args = Model.copy(args),
-        closeForm = closeForm, choice = "cancel", opened = self.host.nowMs() }
+        closeForm = closeForm, choice = "cancel", opened = self.host.nowMs(),
+        path = (Model.find(self.snapshot.folders, args.folderId) or {}).path }
     self:save()
+end
+
+-- The add form cannot accept a request for a folder that is already here: ask
+-- to share that folder with the offering device instead. False without one.
+function Controller:askOfferShare(folderId, deviceId)
+    local folder = Model.find(self.snapshot.folders, folderId)
+    if not folder then return false end
+    local device = Model.find(self.snapshot.devices, deviceId)
+    local by = Model.deviceLabel(device or { id = deviceId })
+    local label = folder.label ~= nil and folder.label ~= "" and folder.label or folder.id
+    local shared = {}
+    for _, member in folder.devices or {} do
+        if member.id ~= (self.snapshot.identity or {}).deviceId and member.id ~= deviceId then table.insert(shared, member.id) end
+    end
+    table.insert(shared, deviceId)
+    self:requestConfirmation("Share the folder " .. Model.folderLabel(folder) .. " with " .. by .. "?\n\nFolder ID " .. folder.id
+        .. " already exists here under folder label " .. label .. ".",
+        "folder.set-sharing", { folderId = folder.id, deviceIds = shared }, true)
+    if self.view.confirm then
+        self.view.confirm.offer = { folderId = folder.id, pendingDeviceId = deviceId }
+        self.view.confirm.notice = label .. " is now shared with " .. by .. "."
+        self:save()
+    end
+    return true
+end
+
+-- Looks for the programs again: one may have come or gone since.
+function Controller:checkApps(callback)
+    Apps.check(self.host, function(files)
+        self.appFiles = files
+        if callback then callback() end
+        self:save()
+    end)
+end
+
+function Controller:startApp(name)
+    self:checkApps(function()
+        local missing = not Apps.found(self.host, self.appFiles, name)
+        self.view.appWarning = nil
+        if not missing then
+            -- The very file: a starter may search other places by name.
+            Apps.launch(self.host, name, self.appFiles[Apps.target(self.host, name)], function(message)
+                -- Desktop messages may appear behind the open panel.
+                self.view.appWarning = message
+                self.host.notify("Syncthing", message)
+                self:save()
+            end)
+        elseif Apps.isDefault(self.host, name) then self:showAppCommand(name) -- can be installed right here
+        else self.view.appWarning = Apps.help(self.host, self.appFiles, name) end
+    end)
+end
+
+function Controller:showAppCommand(name)
+    if self.view.confirm then return end
+    self:closeLists()
+    local shown = Apps.commandWindow(self.appFiles, name)
+    self.view.confirm = { message = shown.title .. "\n\n" .. shown.text .. "\n\n" .. shown.copy .. "\n\nMore about it:",
+        link = shown.repository, copy = shown.copy, notice = shown.notice,
+        answers = { shown.button, "Close" }, choice = "cancel", opened = self.host.nowMs() }
+    self:save()
+end
+
+function Controller:openAppPage()
+    if self.view.confirm and self.view.confirm.link then self:openExternal(self.view.confirm.link) end
 end
 
 function Controller:acceptConfirmation()
     local confirm = self.view.confirm
+    if confirm and confirm.copy then
+        -- The notice is part of the main page.
+        self.view.confirm, self.view.form = nil, nil
+        self:copy(confirm.copy, confirm.notice)
+        return
+    end
     if not confirm or self:busy() or self.host.nowMs() - confirm.opened < 300 then return end
     self.view.confirm = nil
-    self:send(confirm.action, confirm.args, confirm.closeForm)
+    if confirm.offer and not Form.offer(self.snapshot, confirm.offer) then
+        self:notice("This folder invitation is no longer available", "error"); self:save(); return
+    end
+    -- The same ID may name another folder by now.
+    if confirm.path and (Model.find(self.snapshot.folders, confirm.args.folderId) or {}).path ~= confirm.path then
+        self:notice("This folder was replaced; nothing was changed", "error"); self:save(); return
+    end
+    self:send(confirm.action, confirm.args, confirm.closeForm, nil, confirm.notice)
 end
 
 function Controller:cancel()
-    if self:busy() then return end
-    if self.view.confirm then self.view.confirm = nil
+    if self:busy() and not (self.view.confirm and self.view.confirm.copy) then return end
+    if self.view.confirm then
+        -- Declining to share leaves the refusal the add form would give.
+        if self.view.confirm.offer then self:notice("Folder ID is already configured", "error") end
+        self.view.confirm = nil
     elseif self.view.form and self.view.form.page then self.view.form.page = nil
     elseif self.view.form and self.view.form.picker then self.view.form.picker = nil
     else self.view.form = nil end
@@ -338,6 +392,7 @@ end
 function Controller:openForm(kind, target)
     if self:busy() and kind ~= "settings" then return end
     if self.view.form and self.view.form.kind == kind then return end
+    if kind == "acceptFolder" and self:askOfferShare(target.id, target.deviceId) then return end
     self:closeLists()
     self.view.actionCursor = nil
     self.view.formSequence += 1
@@ -345,6 +400,7 @@ function Controller:openForm(kind, target)
         folderId = "", deviceId = "", path = "", label = "", name = "", address = "" }
     if kind == "sharing" then
         form.folderId = target.id
+        self.view.actionCursor = "key:shares-sharing"
         for _, device in target.devices or {} do
             if device.id ~= (self.snapshot.identity or {}).deviceId then form.selected[device.id] = true end
         end
@@ -353,6 +409,7 @@ function Controller:openForm(kind, target)
             self:notice("This device is no longer configured", "error"); self:save(); return
         end
         form.deviceId = target.id
+        self.view.actionCursor = #Model.deviceShares(self.snapshot, target.id).confirmed > 0 and "key:shares-confirmed" or "key:shares-unconfirmed"
         for _, folder in self.snapshot.folders or {} do
             if Model.shares(folder, target.id) then form.selected[folder.id] = true end
         end
@@ -379,12 +436,15 @@ function Controller:submitForm()
     local form = self.view.form
     if not form or self:busy() then return end
     local kind = form.kind
+    -- The folder may have come in while the form was open.
+    if kind == "addFolder" and form.pendingDeviceId and Form.offer(self.snapshot, form)
+        and self:askOfferShare(Form.trim(form.folderId), form.pendingDeviceId) then return end
     local problem = Form.problem(self.snapshot, form)
     if problem then self:notice(problem, "error"); self:save(); return end
     if kind == "addFolder" then
         local path, label = Form.trim(form.path), Form.trim(form.label)
         self:send("folder.add-existing", { folderId = Form.trim(form.folderId), label = label ~= "" and label or Model.pathLabel(path),
-            path = Model.resolvePath(path, self.host.getenv("HOME") or ""), deviceIds = Model.selected(form.selected),
+            path = Model.resolvePath((string.gsub(form.path, "^%s+", "")), self.host.getenv("HOME") or ""), deviceIds = Model.selected(form.selected),
             pendingDeviceId = form.pendingDeviceId and form.selected[form.pendingDeviceId] and form.pendingDeviceId or nil }, true)
     elseif kind == "sharing" then
         self:send("folder.set-sharing", { folderId = form.folderId, deviceIds = Model.selected(form.selected) }, true)

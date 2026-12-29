@@ -1,20 +1,20 @@
 <h1 align="center">Syncshell = <strong>Sync</strong>thing + quick<strong>shell</strong></h1>
 
 <p align="center">
-  <a href="https://github.com/omarchy-QOL/syncshell/actions/workflows/test.yml">
+  <a href="https://github.com/syncshell/syncshell/actions/workflows/test.yml">
     <img
       alt="CI"
-      src="https://img.shields.io/github/actions/workflow/status/omarchy-QOL/syncshell/test.yml?branch=main&amp;style=flat-square&amp;logo=github&amp;logoColor=white&amp;label=CI&amp;labelColor=2e3440"
+      src="https://img.shields.io/github/actions/workflow/status/syncshell/syncshell/test.yml?branch=main&amp;style=flat-square&amp;logo=github&amp;logoColor=white&amp;label=CI&amp;labelColor=2e3440"
     ></a>
-  <a href="https://app.codecov.io/gh/omarchy-QOL/syncshell">
+  <a href="https://app.codecov.io/gh/syncshell/syncshell">
     <img
       alt="Go core coverage"
-      src="https://img.shields.io/codecov/c/github/omarchy-QOL/syncshell/main?flag=core&amp;style=flat-square&amp;logo=codecov&amp;logoColor=white&amp;label=core%20coverage&amp;labelColor=2e3440&amp;color=F01F7A"
+      src="https://img.shields.io/codecov/c/github/syncshell/syncshell/main?flag=core&amp;style=flat-square&amp;logo=codecov&amp;logoColor=white&amp;label=core%20coverage&amp;labelColor=2e3440&amp;color=F01F7A"
     ></a>
-  <a href="https://github.com/omarchy-QOL/syncshell/releases">
+  <a href="https://github.com/syncshell/syncshell/releases">
     <img
       alt="Latest version"
-      src="https://img.shields.io/github/v/tag/omarchy-QOL/syncshell?sort=semver&amp;style=flat-square&amp;label=version&amp;logo=git&amp;logoColor=white&amp;labelColor=2e3440&amp;color=5e81ac"
+      src="https://img.shields.io/github/v/tag/syncshell/syncshell?sort=semver&amp;style=flat-square&amp;label=version&amp;logo=git&amp;logoColor=white&amp;labelColor=2e3440&amp;color=5e81ac"
     ></a>
   <a href="https://omarchy.org">
     <img
@@ -29,16 +29,16 @@
   <a href="LICENSE">
     <img
       alt="License"
-      src="https://img.shields.io/github/license/omarchy-QOL/syncshell?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=white&amp;labelColor=2e3440&amp;color=ebcb8b"
+      src="https://img.shields.io/github/license/syncshell/syncshell?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=white&amp;labelColor=2e3440&amp;color=ebcb8b"
     ></a>
 </p>
 
 Syncshell is a quickshell based plugin integration to
 [Syncthing](https://github.com/syncthing/syncthing). It shows syncing activity,
 supports multi-folder and multi-device manages and ships an optional redesigned
-Web UI. Versions >= 0.1.8 use a bundled Go core since several Linux shell
-adapters are WIP. Omarchy bar integration is stable. Remaining adapters are in
-beta.
+Web UI. Versions >= 0.1.8 use a bundled Go core shared by the Linux shell
+adapters. The Omarchy, Dux Shell and Noctalia adapters are stable; the others
+are in beta.
 
 ![Redesigned web UI on the left and Syncshell plugin on the right](preview.png)
 
@@ -136,7 +136,7 @@ and icons, and device management taking Omarchy as an example.
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/omarchy-QOL/syncshell.git --enable
+omarchy plugin add https://github.com/syncshell/syncshell.git --enable
 ```
 
 Open the widget and expand **More**. If Syncthing is missing, select **Install
@@ -148,11 +148,10 @@ If UFW is enabled, run `sudo ufw allow syncthing` to allow [device discovery and
 synchronization][firewall].
 
 The plugin supports Omarchy on Linux x86_64 and aarch64, including Apple Silicon
-M1/M2/M3 and MacBook Neo Macs running Omarchy 4.5 or later. Beta adapters for
-Dux Shell (DMS), Illogical Impulse, Caelestia, and Waybar are under development;
-they are not officially released and WIP, but can be tested via manual
-installation on those systems: see the `hosts/...` in the source. Daemon mode
-remains future work.
+M1/M2/M3 and MacBook Neo Macs running Omarchy 4.5 or later. The adapters for
+Dux Shell (DMS), Noctalia, Illogical Impulse, Caelestia, and Waybar can be
+installed manually on those systems; see `hosts/...` in the source and
+[Shell support](#shell-support). Daemon mode remains future work.
 
 ## File activity
 
@@ -169,12 +168,15 @@ deletions.
 
 ## Keybindings
 
-Also shown in the panel footer.
+Also shown in the panel footer. Which programs `t` and `g` open is set in the
+settings, on Omarchy under `[apps]`.
 
 | Key     | Action                    |
 | ------- | ------------------------- |
 | `r`     | rescan all folders        |
 | `w`     | open the Web UI           |
+| `t`     | open the TUI              |
+| `g`     | open the GUI              |
 | `p`     | start or stop the service |
 | `s`     | open plugin settings      |
 | `q/esc` | close the panel           |
@@ -202,38 +204,20 @@ profiles; `modern` keeps its own appearance.
 
 ## New Web UI
 
-The web UI is independently developed as a self-contained interface under
-[syncshell-webui](https://github.com/syncshell/syncshell-webui/). A bundled
-version is shipped with this plugin. It keeps Syncthing's API and adds a modern
-look and cosmetic changes over the classical interface:
+The plugin brings its own web interface for Syncthing: every file with its
+state, sync conflicts and notifications, in the colors of your desktop. All its
+features and looks are on the page of the
+[Syncshell Web UI](https://github.com/syncshell/syncshell-webui), which also
+works without the plugin.
 
-- **Clearer layout:** folders, this device and remote devices sit alongside each
-  other on wide screens and stack on smaller ones. Current activity stays
-  visible; configuration and identification details fold away. Compact counts
-  and icon tooltips keep the cards readable.
-- **Resolve sync conflicts (beta):** the second tab lists conflict files from
-  Syncthing's index, with folder and global rechecks. File links open the
-  containing folder in your default file manager. Autoresolve restores a
-  conflict file's original name when that name is absent, preserving contents.
-- **Notifications:** a separate tab shows pending messages. Its dot follows the
-  highest severity and disappears when all messages are resolved.
-- **Smaller frontend:** The low-overhead and minimalist
-  [Preact](https://github.com/preactjs/preact) replaces
-  [AngularJS, whose support ended in 2022](https://angularjs.org/) and removes
-  most of the old JavaScript widget libraries.
-
-Compared with the default Web UI shipped with
+Compared with the default Web UI of
 [Syncthing v2.1.3](https://github.com/syncthing/syncthing/releases/tag/v2.1.3):
 
-| Measure                        | Syncthing v2.1.3 | Syncshell | Reduction |
-| ------------------------------ | ---------------- | --------- | --------- |
-| Application source (LOC)       | 8,296            | 4,299     | 48%       |
-| Readable source + vendor (LOC) | 53,096           | 9,885     | 81%       |
-| HTML/CSS/JS assets             | 2.79 MB          | 0.33 MB   | 88%       |
-| Whole Web UI assets            | 6.58 MB          | 0.48 MB   | 93%       |
-
-Three Syncshell views in Nord, followed by Syncthing's default UI. The file
-review is in beta, but should work more or less.
+| Measure                        | Syncthing v2.1.3 | Syncshell 0.1.9 | Reduction |
+| ------------------------------ | ---------------- | --------------- | --------- |
+| Readable source + vendor (LOC) | 53,096           | 19,942          | 62%       |
+| HTML/CSS/JS assets             | 2.79 MB          | 0.51 MB         | 82%       |
+| Whole Web UI assets            | 6.58 MB          | 2.12 MB         | 68%       |
 
 <table>
   <tr>
@@ -241,23 +225,23 @@ review is in beta, but should work more or less.
       <h4>Overview (Nord theme)</h4>
       <a href="assets/webui-nord-overview.png">
         <img src="assets/webui-nord-overview.png" width="100%"
-          alt="Syncshell folders and devices in three columns under Nord">
+          alt="Files and folders with a running download under Nord">
       </a>
     </td>
     <td width="50%" valign="top">
       <h4>Notifications (Nord theme)</h4>
       <a href="assets/webui-nord-notifications.png">
         <img src="assets/webui-nord-notifications.png" width="100%"
-          alt="Syncshell notifications in their own tab under Nord">
+          alt="A new device and an offered folder, each with its actions">
       </a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h4>Conflict review (Nord theme)</h4>
+      <h4>Conflict review, beta (Nord theme)</h4>
       <a href="assets/webui-nord-conflicts.png">
         <img src="assets/webui-nord-conflicts.png" width="100%"
-          alt="Example current and conflict files with recheck and rename actions">
+          alt="Current files beside their conflict copies">
       </a>
     </td>
     <td width="50%" valign="top">
@@ -269,18 +253,6 @@ review is in beta, but should work more or less.
     </td>
   </tr>
 </table>
-
-Open the UI through the plugin's **Web UI** button to enable local file opening
-and renaming. These actions require Syncthing and the desktop to run as the same
-user. Containers, tunnels, relative paths and symlinked paths are unsupported
-for file actions; permission errors leave files unchanged. Discovery and
-rechecks remain available without desktop access. Reopen through the plugin
-after its core restarts.
-
-For issue submission regarding the new web UI please refer to its GitHub repo
-issue section under
-[issues](https://github.com/syncshell/syncshell-webui/issues) (licensing details
-are recorded in [Syncshell Web provenance][webui-provenance]).
 
 ## Manage folders and devices from the panel
 
@@ -307,10 +279,10 @@ shared folders.
 | Shell             | Status  | Release plan       |
 | ----------------- | ------- | ------------------ |
 | Omarchy           | Stable  | stable since 0.1.0 |
-| Dux Shell (DMS)   | Beta    | beta since 0.2.5   |
+| Dux Shell (DMS)   | Stable  | stable since 0.2.6 |
 | Illogical Impulse | Beta    | beta since 0.2.5   |
 | Caelestia         | Beta    | beta since 0.2.5   |
-| Noctalia          | Beta    | beta since 0.2.5   |
+| Noctalia          | Stable  | stable since 0.2.6 |
 | Waybar            | Beta    | beta since 0.2.5   |
 | Ambxst            | Planned | TBD                |
 | iNiR              | Planned | TBD                |
@@ -321,7 +293,12 @@ See [CHANGELOG.md](CHANGELOG.md) for details.
 
 | Release | Date       | What changed                                            |
 | ------- | ---------- | ------------------------------------------------------- |
-| Future  | TBD        | stable DMS, II, Caelestia, Noctalia, Waybar adapters    |
+| Future  | TBD        | stable II, Caelestia and Waybar adapters                |
+| 0.2.6   | 2026-12-29 | move Dux Shell and Noctalia to stable                   |
+|         |            | bundle Web UI 0.1.9 with a file tree and 17 languages   |
+|         |            | start the TUI and the GUI from the panel                |
+|         |            | open settings and "Manual port" on Omarchy 4.6 again    |
+|         |            | accept requests for folders that are already here       |
 | 0.2.5   | 2026-12-06 | move DMS, II, Caelestia, Noctalia, and Waybar to beta   |
 |         |            | stop redundant Syncthing queries on large folders       |
 |         |            | show panel data under replacement bars such as Station  |

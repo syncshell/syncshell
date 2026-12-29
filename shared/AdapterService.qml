@@ -33,7 +33,9 @@ QtObject {
     readonly property var installation: state.installation || ({})
     readonly property bool lifecycleAuthorized: lifecyclePolicy.authorized === true
         && lifecyclePolicy.kind === "systemd-user" && !!lifecyclePolicy.unit
-    readonly property bool canControlService: lifecycleAuthorized
+    // Its service file can outlive the program: then there is nothing to switch.
+    readonly property bool syncthingMissing: !online && installation.available === false
+    readonly property bool canControlService: !syncthingMissing && lifecycleAuthorized
         && lifecycle.authorized === true && lifecycle.canControl === true
     readonly property bool canStartService: canControlService && lifecycle.canStart === true
     readonly property var folders: state.folders || []
@@ -43,7 +45,6 @@ QtObject {
     readonly property var nearbyDevices: state.nearbyDevices || []
     readonly property string localDeviceId: String(identity.deviceId || "")
     readonly property bool online: core.protocolReady && connection.online === true
-    readonly property bool refreshing: _refreshRequest !== ""
     readonly property bool busy: _actionRequest !== ""
     readonly property bool folderMutationBusy: busy
     readonly property bool folderPreparationBusy: _actionName === "folder.suggest-id"
@@ -52,20 +53,35 @@ QtObject {
     readonly property int connectedDeviceCount: Number(counts.connectedDevices || 0)
     readonly property int folderProblemCount: Number(counts.folderProblems || 0)
     readonly property int syncingFolderCount: Number(counts.syncingFolders || 0)
+    readonly property int outOfSyncFolderCount: Number(counts.outOfSyncFolders || 0)
+    readonly property int waitingFolderCount: Number(counts.waitingFolders || 0)
     readonly property string phase: core.starting ? "core-starting" : core.incompatible ? "core-incompatible" : core.unavailable && !core.running ? "core-unavailable" : String(connection.phase || "discovering")
     readonly property string lastError: actionError || core.lastError || String(connection.error && connection.error.message || "")
     readonly property string summaryText: summary()
     readonly property string baseUrl: String(webUi.url || "")
 
+    // As in Omarchy: who this device is stays known when Syncthing or the core
+    // stops. Empty until it answered once.
+    property string knownDeviceId: ""
+    property string knownDeviceName: ""
+
     property string actionError: ""
     property string actionNotice: ""
     property string folderIdSuggestion: ""
-    property string _refreshRequest: ""
     property string _actionRequest: ""
     signal desiredStateChosen(string value)
-    property bool _serviceToggleQueued: false
+    property string _queuedToggle: ""
+    readonly property bool serviceToggling: _actionName.indexOf("lifecycle.") === 0 || _queuedToggle !== ""
     property string _actionName: ""
     property string _actionTargetId: ""
+    // systemd reports the start before Syncthing answers: said once connected.
+    property string _startedNotice: ""
+
+    // As on Omarchy, a click on Rescan all stays visible for a moment, however
+    // fast the answer comes.
+    readonly property int feedbackMinimum: 1500
+    readonly property bool rescanAllShown: _actionName === "folder.rescan-all" || _shownTimer.running
+    property string _heldNotice: ""
 
     signal actionFinished(string action, bool ok, var data, var error)
 
@@ -76,13 +92,30 @@ QtObject {
             return "Finding Syncthing";
         if (phase === "loading")
             return "Reading status";
+        if (phase === "starting")
+            return "Syncthing is starting";
         if (!online)
             return connection.authorized === false && connection.healthy === true ? "Syncthing authorization failed" : "Syncthing unavailable";
         if (folderProblemCount > 0)
             return folderProblemCount + " folder problem" + (folderProblemCount === 1 ? "" : "s");
+        if (outOfSyncFolderCount > 0)
+            return outOfSyncFolderCount + " folder" + (outOfSyncFolderCount === 1 ? "" : "s") + " out of sync";
         if (syncingFolderCount > 0)
             return syncingFolderCount + " folder" + (syncingFolderCount === 1 ? "" : "s") + " syncing";
+        if (waitingFolderCount > 0)
+            return waitingFolderCount + " folder" + (waitingFolderCount === 1 ? "" : "s") + " waiting for a device";
         return folderCount === 0 ? "No folders configured" : "Up to date";
+    }
+
+    // From the new state itself: the bindings on it may not have followed yet.
+    function rememberIdentity(next) {
+        var id = String((next.identity || {}).deviceId || "");
+        if (!id)
+            return;
+        var own = (next.devices || []).filter(value => value.id === id)[0];
+        if (own && own.name || knownDeviceId !== id)
+            knownDeviceName = String(own && own.name || "");
+        knownDeviceId = id;
     }
 
     function errorText(error, fallback) {
@@ -164,7 +197,10 @@ QtObject {
                     folderId: folderId,
                     deviceId: deviceId,
                     label: String(offer.label || folderId),
-                    encrypted: offer.receiveEncrypted === true || offer.remoteEncrypted === true
+                    encrypted: offer.receiveEncrypted === true || offer.remoteEncrypted === true,
+                    // Accepting such an offer shares the folder that is
+                    // already here instead of adding one.
+                    existing: folder(folderId) !== null
                 });
             }
         }
@@ -185,24 +221,12 @@ QtObject {
         return value ? String(value.label || value.id) : String(folderId || "");
     }
 
-    function refresh() {
-        if (refreshing || busy)
-            return false;
-        actionError = "";
-        if (!core.protocolReady)
-            return core.restart();
-        _refreshRequest = core.refresh(function (ok, data, error) {
-            root._refreshRequest = "";
-            if (!ok)
-                root.actionError = root.errorText(error, "Refresh failed");
-        });
-        return _refreshRequest !== "";
-    }
-
     function runAction(name, args, notice, targetId) {
         var lifecycleAction = name.indexOf("lifecycle.") === 0;
-        var available = core.protocolReady && (online || lifecycleAction && canStartService);
-        if (!available || busy || refreshing) {
+        // The switch works without a connection: a service that is still
+        // starting can be stopped again.
+        var available = core.protocolReady && (online || lifecycleAction);
+        if (!available || busy) {
             actionError = available ? "Another operation is already running" : "Syncthing must be online";
             return false;
         }
@@ -212,6 +236,8 @@ QtObject {
         }
         actionError = "";
         actionNotice = "";
+        _startedNotice = "";
+        _heldNotice = "";
         _actionName = name;
         _actionTargetId = String(targetId || "");
         rescanTracker.reset();
@@ -233,7 +259,10 @@ QtObject {
             }
             if (root._actionName === "folder.suggest-id")
                 root.folderIdSuggestion = String(data && data.folderId || "");
-            root.actionNotice = String(notice || "");
+            if (root._actionName === "lifecycle.start" && !root.online)
+                root._startedNotice = String(notice || "");
+            else
+                root.actionNotice = String(notice || "");
             root.finishAction(true, data, null);
         });
         if (_actionRequest !== "")
@@ -260,22 +289,24 @@ QtObject {
     function queueServiceToggle() {
         if (!busy || lifecycleRunning() || !canControlService)
             return false;
-        _serviceToggleQueued = true;
+        if (!_queuedToggle)
+            _queuedToggle = lifecycle.active === true ? "lifecycle.stop" : "lifecycle.start";
         releaseRunningScan();
         return true;
     }
 
     function releaseRunningScan() {
-        if (_serviceToggleQueued && rescanTracker.runningFolderIds.length > 0)
+        if (_queuedToggle && rescanTracker.runningFolderIds.length > 0)
             finishAction(true, null, null);
     }
 
     function runQueuedToggle() {
-        if (!_serviceToggleQueued || busy)
+        if (!_queuedToggle || busy)
             return;
-        _serviceToggleQueued = false;
-        var active = lifecycle.active === true;
-        runAction(active ? "lifecycle.stop" : "lifecycle.start", {}, active ? "Syncthing stopped" : "Syncthing started", "");
+        var action = _queuedToggle;
+        _queuedToggle = "";
+        // No notice about a stop: the panel says so as long as it lasts.
+        runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "", "");
     }
 
     function clearAction() {
@@ -303,7 +334,11 @@ QtObject {
     function completeRescan() {
         if (!busy || (_actionName !== "folder.rescan" && _actionName !== "folder.rescan-all"))
             return;
-        actionNotice = _actionName === "folder.rescan-all" ? "Rescan complete for all folders" : "Rescan complete for " + folderLabel(_actionTargetId);
+        // Not while the button still says that it runs.
+        if (_actionName === "folder.rescan-all" && _shownTimer.running)
+            _heldNotice = "Rescan complete for all folders";
+        else
+            actionNotice = _actionName === "folder.rescan-all" ? "Rescan complete for all folders" : "Rescan complete for " + folderLabel(_actionTargetId);
         finishAction(true, null, null);
     }
 
@@ -319,8 +354,14 @@ QtObject {
         }, "", folderId);
     }
 
+    // Also behind the r key, which does nothing where the button is off.
     function rescanAllFolders() {
-        return runAction("folder.rescan-all", {}, "", "");
+        if (!online || busy || !folders.some(folder => !folder.paused))
+            return false;
+        if (!runAction("folder.rescan-all", {}, "", ""))
+            return false;
+        _shownTimer.restart();
+        return true;
     }
 
     function forgetFolder(folderId) {
@@ -363,6 +404,19 @@ QtObject {
             folderId: String(folderId || ""),
             deviceIds: shared
         }, notice, String(folderId || ""));
+    }
+
+    // The folder cannot be added twice, so accepting an offer for a folder
+    // that is already here adds the offering device to it.
+    function shareFolderWithOffer(folderId, deviceId) {
+        var offering = String(deviceId || "");
+        var shared = remoteDeviceIdsForFolder(folderId);
+        if (shared.indexOf(offering) < 0)
+            shared.push(offering);
+        return runAction("folder.set-sharing", {
+            folderId: String(folderId || ""),
+            deviceIds: shared
+        }, folderLabel(folderId) + " is now shared with " + deviceName(offering) + ".", String(folderId || ""));
     }
 
     function addDevice(deviceId, name) {
@@ -416,10 +470,6 @@ QtObject {
             folderId: String(folderId || ""),
             pendingDeviceId: String(deviceId || "")
         }, "Rejected folder request for " + (offer ? offer.label : String(folderId || "")) + ".", String(folderId || ""));
-    }
-
-    function recheckErrors() {
-        return runAction("folder.recheck-errors", {}, "Folder errors checked", "");
     }
 
     function setWebUiTheme(theme) {
@@ -481,7 +531,16 @@ QtObject {
     onRefreshIntervalSecondsChanged: configureCore()
     onDesiredServiceStateChanged: configureCore()
     onFoldersChanged: rescanTracker.reconcile(scanningFolderIds())
+    onStateChanged: rememberIdentity(state)
+    onPhaseChanged: if (phase === "error" || phase.indexOf("core-") === 0)
+        _startedNotice = ""
     onOnlineChanged: {
+        if (online && _startedNotice)
+            actionNotice = _startedNotice;
+        _startedNotice = "";
+        // It is online again, so this no longer holds.
+        if (online && actionError === "Syncthing must be online")
+            actionError = "";
         if (!online && busy && (_actionName === "folder.rescan" || _actionName === "folder.rescan-all") && rescanTracker.runningFolderIds.length > 0) {
             finishAction(false, null, {
                 code: "offline",
@@ -490,8 +549,38 @@ QtObject {
         }
     }
 
+    property Timer _shownTimer: Timer {
+        interval: root.feedbackMinimum
+        onTriggered: {
+            if (root._heldNotice)
+                root.actionNotice = root._heldNotice;
+            root._heldNotice = "";
+        }
+    }
+
+    // The panel says it as well, while it is open.
+    property AppPrograms apps: AppPrograms {
+        onPathMissing: name => root.notifyDesktop(help(name))
+        onStopped: message => root.notifyDesktop(message)
+    }
+
+    function notifyDesktop(message) {
+        // Notification bodies support markup; our messages are plain text.
+        Quickshell.execDetached(["notify-send", "-a", "Syncshell", "Syncthing", String(message).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")]);
+    }
+
     property RescanTracker rescanTracker: RescanTracker {
         onCompleted: root.completeRescan()
+    }
+
+    // The core gives up after a few quick tries, for example while Syncthing is
+    // installed but has no configuration yet. Keep looking, once per probe
+    // interval.
+    property Timer coreRetry: Timer {
+        interval: root.probeIntervalSeconds * 1000
+        repeat: true
+        running: root.core.executableReady && root.core.unavailable && !root.core.desiredRunning && !root.core._expectedStop
+        onTriggered: root.core.desiredRunning = true
     }
 
     property CoreProcess core: CoreProcess {
@@ -501,10 +590,6 @@ QtObject {
         onProtocolReadyChanged: if (protocolReady)
             root.configureCore()
         onRunningChanged: if (!running) {
-            if (root._refreshRequest !== "") {
-                root._refreshRequest = "";
-                root.actionError = "Refresh stopped because the native core exited";
-            }
             if (root._actionRequest !== "") {
                 root.actionError = "Operation stopped because the native core exited";
                 root.finishAction(false, null, {

@@ -1,5 +1,6 @@
 local Model = require("../models/PanelModel.luau")
 local BodyTabDevicesCard = require("./BodyTabDevicesCard.luau")
+local BodyPendingRequests = require("./BodyPendingRequests.luau")
 local Dropdown = require("./SharedWidgetDropdown.luau")
 local IconButton = require("./SharedWidgetIconButton.luau")
 local Toolbar = require("./SharedWidgetToolbar.luau")
@@ -32,12 +33,12 @@ function Devices.render(controller)
     end, online and not busy, nil, "Add device"))
     -- Omarchy keeps the remove button, disabled, with nothing to remove.
     if #devices > 0 then
-        table.insert(toolbar, IconButton.render("Shared folders", "folder-filled", function()
+        table.insert(toolbar, IconButton.render("Shared folders", "folders", function()
             controller:openForm("deviceFolders", device)
         end, device ~= nil and not busy, nil, "View folder shared\nwith selected device"))
     end
     table.insert(toolbar, IconButton.render("Remove", "x", function()
-        controller:confirm("Remove " .. Model.deviceLabel(device) .. " from this device?\n\n"
+        controller:requestConfirmation("Remove " .. Model.deviceLabel(device) .. " from this device?\n\n"
             .. "Folder sharing with it will be removed locally. Local folders and files remain.\nThe other device is unchanged.",
             "device.remove", { deviceId = device.id })
     end, device ~= nil and online and not busy, nil, "Remove selected device", nil, "error"))
@@ -46,18 +47,16 @@ function Devices.render(controller)
     elseif device then
         table.insert(children, BodyTabDevicesCard.render(controller, device))
     end
-    if device and not controller.dropdownLong then
+    if device and not (view.form and view.form.kind == "deviceFolders") then
         local shared = false
         for _, folder in controller.snapshot.folders or {} do shared = shared or Model.shares(folder, device.id) end
         if not shared then
-            table.insert(children, ui.row({ align = "center" }, {
-                Caption.hint("No folders are shared. Use the", Palette.roles.warning),
-                ui.box({ width = 3, height = 1, fill = "#00000000" }),
-                ui.glyph({ name = "share", size = Ui.caption, color = Palette.roles.warning }),
-                Caption.hint("button to share a folder.", Palette.roles.warning),
-            }))
+            table.insert(children, Caption.hint("No folders are shared. Share one in the Folders tab.", Palette.roles.warning))
         end
     end
+    -- Omarchy's list floats over the card and leaves these in view.
+    local invitations = BodyPendingRequests.render(controller)
+    if invitations then table.insert(children, invitations) end
     return ui.column({ key = "devices", gap = 8 }, children)
 end
 

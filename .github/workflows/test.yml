@@ -62,16 +62,24 @@ jobs:
         run: |
           bash integrations/dux-shell/assemble.sh "$GITHUB_WORKSPACE/dist/dux-shell"
           bash tests/dux-shell-adapter.test.sh
-      - name: Device sharing form contracts
-        run: node --test tests/device-sharing.test.mjs
-      - name: Portable adapter contracts and Caelestia package
+      # All of them: a list by name leaves out the next new file.
+      - name: Portable adapter contracts
+        run: node --test tests/*.test.mjs
+      - name: Caelestia package
         run: |
-          node --test tests/adapter-contract.test.mjs tests/caelestia-*.test.mjs
           bash integrations/caelestia/assemble.sh "$RUNNER_TEMP/caelestia-one"
           bash integrations/caelestia/assemble.sh "$RUNNER_TEMP/caelestia-two"
           diff -qr "$RUNNER_TEMP/caelestia-one" "$RUNNER_TEMP/caelestia-two"
       - name: Integration fixture contracts
         run: go -C tests/integration test -race ./...
+      - name: Illogical Impulse and Noctalia packaging contracts
+        run: |
+          go -C tools vet ./...
+          go -C tools test -race ./...
+          bash integrations/illogical-impulse/assemble.sh
+          go -C tools test -count=1 -race ./...
+          bash integrations/noctalia/assemble.sh --export "$RUNNER_TEMP/noctalia-export"
+          test -s "$RUNNER_TEMP/noctalia-export/catalog.toml"
       - name: Reproduce bundled core
         run: |
           expected="$RUNNER_TEMP/bundled-core.sha256"

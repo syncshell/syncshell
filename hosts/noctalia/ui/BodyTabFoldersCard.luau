@@ -17,15 +17,16 @@ function Card.render(controller, folder)
     local state = Model.folderState(controller.snapshot, folder, controller.view, rescan)
     local scanning = Model.folderRescanning(controller.snapshot, folder, rescan)
     local enabled = online and not controller:busy()
-    local problem = state == "ERROR"
+    local problem = Model.folderFailed(folder, state)
+    local canOpen = type(folder.path) == "string" and folder.path ~= ""
     local color = state == "UNKNOWN" and (Palette.roles.muted .. "/0.6") or Palette.roles[Model.folderStateRole(state)]
     local action
     if folder.paused then
         action = TextButton.tinted("Forget", "FORGET", "circle-x-filled", "error", function()
-            controller:confirm("Forget folder: " .. Model.folderLabel(folder) .. " (folder ID: " .. folder.id .. ")?\n\n"
+            controller:requestConfirmation("Forget the folder " .. Model.folderLabel(folder) .. "?\n\n"
                 .. "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
                 .. ((folder.markerName or ".stfolder") == ".stfolder" and "Syncthing will also attempt to remove its internal .stfolder marker. " or "")
-                .. "Rejoining the same remote folder requires this exact Folder ID.",
+                .. "Rejoining the same remote folder requires this exact Folder ID: " .. folder.id,
                 "folder.forget", { folderId = folder.id })
         end, enabled, "Remove only this unlinked Syncthing configuration")
     elseif scanning then
@@ -50,7 +51,7 @@ function Card.render(controller, folder)
         key = "folder-" .. folder.id,
         chip = TextButton.chip("open-folder-" .. folder.id, "folder-filled", Model.folderLabel(folder), function()
             controller:openPath(folder.path)
-        end, type(folder.path) == "string" and folder.path ~= "", "Open " .. (folder.path or "folder")),
+        end, canOpen, canOpen and "Open " .. folder.path or "Folder unavailable"),
         copy = IdCopyButton.render(controller, folder.id, "copy-folder-" .. folder.id, "Copy folder ID", "Folder ID copied"),
         state = StateChip.render("folder-state-" .. folder.id, state, color),
         rows = {

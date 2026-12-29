@@ -45,6 +45,44 @@ func TestDesktopLauncherReportsApplicationResult(t *testing.T) {
 	}
 }
 
+func TestPageOpensInTheBrowserForWebLinks(t *testing.T) {
+	directory := t.TempDir()
+	t.Setenv("PATH", directory)
+	t.Setenv("OPENED", filepath.Join(directory, "opened"))
+	write := func(name, script string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(directory, name), []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	record := `echo "${0##*/} $*" >>"$OPENED"`
+	for _, test := range []struct{ name, query, browser, want string }{
+		{"default browser", `[ "$*" = "query default x-scheme-handler/http" ] && echo my-browser.desktop`, record,
+			"gtk-launch my-browser.desktop file:///run/open.html\n"},
+		{"no default browser", "exit 0", record, "xdg-open file:///run/open.html\n"},
+		{"browser entry is gone", "echo gone.desktop", "exit 1", "xdg-open file:///run/open.html\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			_ = os.Remove(os.Getenv("OPENED"))
+			write("xdg-mime", test.query)
+			write("gtk-launch", test.browser)
+			write("xdg-open", record)
+			if err := launchPage(context.Background(), "file:///run/open.html"); err != nil {
+				t.Fatal(err)
+			}
+			if opened, _ := os.ReadFile(os.Getenv("OPENED")); string(opened) != test.want {
+				t.Fatalf("opened with %q, want %q", opened, test.want)
+			}
+		})
+	}
+	// Without GTK's launcher it stays with xdg-open.
+	_ = os.Remove(filepath.Join(directory, "gtk-launch"))
+	_ = os.Remove(os.Getenv("OPENED"))
+	if err := launchPage(context.Background(), "file:///run/open.html"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestBridgeOpenUsesPrivateLaunchPage(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/test/session-bus")
 	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
@@ -62,7 +100,7 @@ func TestBridgeOpenUsesPrivateLaunchPage(t *testing.T) {
 	t.Cleanup(bridge.Close)
 
 	var launched string
-	bridge.launch = func(_ context.Context, target string) error {
+	bridge.launchPage = func(_ context.Context, target string) error {
 		launched = target
 		return nil
 	}

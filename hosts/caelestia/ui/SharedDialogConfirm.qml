@@ -14,19 +14,23 @@ import "../models/PanelModel.js" as Model
 QQC.Popup {
     id: root
     required property var controller
+    // The command window sends nothing, so nothing has to finish first.
+    readonly property bool busy: root.controller.busy && !root.controller.view.confirmation?.copy
+    // As in Caelestia's own dialogs; the arrow keys follow it.
+    readonly property bool actionLeft: false
     // Popup items carry no screen; resolve tokens through the visual parent.
     readonly property Item tokens: parent
     modal: true
     focus: true
     // Omarchy's dim answers no; an answer already sent can no longer be taken back.
-    closePolicy: root.controller.busy ? QQC.Popup.NoAutoClose : QQC.Popup.CloseOnPressOutside
+    closePolicy: root.busy ? QQC.Popup.NoAutoClose : QQC.Popup.CloseOnPressOutside
     // Fitted to its widest part, the text or the answers, as Noctalia's and
     // Omarchy's: the space after the content matches the padding before it.
-    width: Math.min(400, parent.width, Math.ceil(Math.max(titleText.implicitWidth, detailText.implicitWidth,
-        errorText.visible ? errorText.implicitWidth : 0, answers.implicitWidth)) + leftPadding + rightPadding)
+    width: Math.min(400, parent.width, Math.ceil(Math.max(titleText.implicitWidth, detailText.implicitWidth, link.visible ? link.implicitWidth : 0,
+        errorText.visible ? errorText.implicitWidth : 0, answers.neededWidth)) + leftPadding + rightPadding)
     height: Math.min(parent.height, contentColumn.implicitHeight + padding * 2)
-    x: (parent.width - width) / 2
-    y: Math.max(0, (parent.height - height) / 2)
+    x: Math.round((parent.width - width) / 2)
+    y: Math.max(0, Math.round((parent.height - height) / 2))
     padding: tokens.Tokens.padding.large
     // Return focus to the control that asked for confirmation, not the tabs.
     property Item returnFocus: null
@@ -59,7 +63,7 @@ QQC.Popup {
             id: titleText
             Layout.fillWidth: true
             text: root.controller.view.confirmation?.title || ""
-            textFormat: root.controller.view.confirmation?.styled ? Text.StyledText : Text.PlainText
+            textFormat: Text.StyledText
             font: root.tokens.Tokens.font.title.small
             wrapMode: Text.Wrap
         }
@@ -86,6 +90,16 @@ QQC.Popup {
                     color: Colours.palette.m3onSurfaceVariant
                     wrapMode: Text.Wrap
                 }
+                SharedWidgetTextButton {
+                    id: link
+                    Layout.leftMargin: -horizontalPadding
+                    visible: caption !== ""
+                    type: TextButton.Text
+                    fitCaption: true
+                    underlined: true
+                    caption: root.controller.view.confirmation?.link || ""
+                    onClicked: root.controller.openAppPage()
+                }
                 StyledText {
                     id: errorText
                     Layout.fillWidth: true
@@ -97,32 +111,55 @@ QQC.Popup {
                 }
             }
         }
-        // Omarchy's order: confirm first, focus on the cancel choice.
+        // The safe answer is preselected. No red: no question deletes a file.
         RowLayout {
             id: answers
+            // Both the same whole number of pixels; the layout itself would
+            // give an odd one to the first.
+            readonly property real answerWidth: Math.floor((contentColumn.width - spacing) / 2)
+            readonly property real neededWidth: Math.max(confirmButton.implicitWidth, cancel.implicitWidth) * 2 + spacing
+            layoutDirection: root.actionLeft ? Qt.LeftToRight : Qt.RightToLeft
             SharedWidgetTextButton {
                 id: confirmButton
-                readonly property bool destructive: root.controller.view.confirmation?.destructive !== false
-                // Compact answers sized to their words; only a destructive one is filled red.
+                Layout.preferredWidth: answers.answerWidth
                 fitCaption: true
-                caption: root.controller.view.confirmation?.confirm || "Yes"
-                primary: destructive
-                busy: root.controller.busy
-                inactiveColour: destructive ? Colours.palette.m3error : cancel.inactiveColour
-                inactiveOnColour: destructive ? Colours.palette.m3onError : cancel.inactiveOnColour
+                caption: root.controller.view.confirmation?.confirm || ""
+                primary: true
+                busy: root.busy
                 onClicked: root.controller.acceptConfirmation()
+                // The usual focus frame has the button's own color here.
+                StyledRect {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    visible: confirmButton.activeFocus
+                    color: "transparent"
+                    radius: confirmButton.radius - 3
+                    border.width: 2
+                    border.color: Colours.palette.m3onPrimary
+                }
             }
             SharedWidgetTextButton {
                 id: cancel
+                Layout.preferredWidth: answers.answerWidth
                 fitCaption: true
-                caption: root.controller.view.confirmation?.cancel || "No"
-                disabled: root.controller.busy
+                caption: root.controller.view.confirmation?.cancel || ""
+                disabled: root.busy
                 onClicked: root.controller.cancelConfirmation()
             }
         }
         Keys.onEscapePressed: root.controller.cancelConfirmation()
-        Keys.onLeftPressed: confirmButton.forceActiveFocus()
-        Keys.onRightPressed: cancel.forceActiveFocus()
+        Keys.onLeftPressed: (root.actionLeft ? confirmButton : cancel).forceActiveFocus()
+        Keys.onUpPressed: event => {
+            event.accepted = link.visible;
+            if (link.visible)
+                link.forceActiveFocus();
+        }
+        Keys.onDownPressed: event => {
+            event.accepted = link.activeFocus;
+            if (link.activeFocus)
+                cancel.forceActiveFocus();
+        }
+        Keys.onRightPressed: (root.actionLeft ? cancel : confirmButton).forceActiveFocus()
     }
     Connections {
         target: root.controller

@@ -20,7 +20,6 @@ TestCase {
                 fresh: true
             })
         property bool busy: false
-        property bool refreshing: false
         property bool canControlService: true
         property var lifecycle: ({
                 active: false,
@@ -31,6 +30,11 @@ TestCase {
         property string _actionName: ""
         property string _actionTargetId: ""
         property var scanningIds: []
+        property int queuedToggles: 0
+        function queueServiceToggle() {
+            queuedToggles++;
+            return true;
+        }
         function scanning(id) {
             return scanningIds.includes(id);
         }
@@ -73,6 +77,21 @@ TestCase {
         }
         function folderIdsForDevice(id) {
             return sharedFolders;
+        }
+        property var members: []
+        function remoteDeviceIdsForFolder(id) {
+            return members;
+        }
+        function setFolderSharing(id, ids) {
+            return runAction("folder.set-sharing", {
+                folderId: id,
+                deviceIds: ids
+            });
+        }
+        function forgetFolder(id) {
+            return runAction("folder.forget", {
+                folderId: id
+            });
         }
         function removeDeviceFolderShares(id, ids) {
             return runAction("device.remove-folder-shares", {
@@ -182,7 +201,7 @@ TestCase {
                     deviceId: "another"
                 }
             ];
-            verify(!controller.confirm());
+            verify(!controller.acceptConfirmation());
             compare(backend.sent, null);
             verify(controller.error.includes("invitation"));
             controller.cancelConfirmation();
@@ -214,7 +233,7 @@ TestCase {
             controller.requestConfirmation(folder ? "folder.dismiss-pending" : "device.dismiss-pending", target, null);
             target.id = "another";
             target.deviceId = "another";
-            verify(controller.confirm());
+            verify(controller.acceptConfirmation());
             compare(backend.sent.args[folder ? "pendingDeviceId" : "deviceId"], "peer");
             backend.busy = false;
             backend.actionFinished(backend.sent.action, true, {}, null);
@@ -238,7 +257,7 @@ TestCase {
             verify(controller.toggleFolder(null));
             compare(backend.sent, null);
             compare(controller.confirmation.action, paused ? "folder.resume" : "folder.pause");
-            verify(controller.confirm());
+            verify(controller.acceptConfirmation());
             compare(backend.sent.action, paused ? "folder.resume" : "folder.pause");
             backend.busy = false;
             backend.actionFinished(backend.sent.action, true, {}, null);
@@ -264,6 +283,49 @@ TestCase {
         compare(backend.sent.action, "device.remove-folder-shares");
         compare(backend.sent.args.folderIds.join(","), "a");
     }
+    function test_sharing_keeps_what_changed_elsewhere() {
+        backend.folders = [
+            {
+                id: "f",
+                path: "/srv/f"
+            }
+        ];
+        backend.members = ["stays", "removed-elsewhere", "removed-here"];
+        verify(controller.begin("share-folder", backend.folders[0], null));
+        controller.toggleDraft("removed-here");
+        controller.toggleDraft("added-here");
+        backend.members = ["stays", "removed-here", "added-elsewhere"];
+        controller.reconcile();
+        verify(controller.submit());
+        compare(backend.sent.args.deviceIds.slice().sort().join(","), "added-elsewhere,added-here,stays");
+    }
+    function test_question_does_not_hit_a_replaced_folder() {
+        backend.folders = [
+            {
+                id: "f",
+                path: "/srv/old",
+                paused: true
+            }
+        ];
+        verify(controller.requestConfirmation("folder.forget", backend.folders[0], null));
+        backend.folders = [
+            {
+                id: "f",
+                path: "/srv/new",
+                paused: true
+            }
+        ];
+        verify(!controller.acceptConfirmation());
+        compare(backend.sent, null);
+        verify(controller.error.includes("replaced"));
+    }
+    function test_space_at_the_end_reaches_the_core() {
+        controller.begin("add-folder", {}, null);
+        controller.setDraft("folderId", "f");
+        controller.setDraft("path", "/srv/f ");
+        verify(controller.submit());
+        compare(backend.sent.args.path, "/srv/f ");
+    }
     function test_closed_form_cannot_submit() {
         verify(!controller.submit());
         compare(backend.sent, null);
@@ -285,12 +347,14 @@ TestCase {
             }
         }
     }
-    function test_unauthorized_busy_and_nested_actions_are_blocked() {
+    function test_unauthorized_and_nested_actions_are_blocked() {
         backend.canControlService = false;
         verify(!controller.requestServiceToggle(null));
         backend.canControlService = true;
+        // A running folder action only delays the switch.
         backend.busy = true;
-        verify(!controller.requestServiceToggle(null));
+        verify(controller.requestServiceToggle(null));
+        compare(backend.queuedToggles, 1);
         backend.busy = false;
         controller.begin("add-device", null, null);
         verify(!controller.requestServiceToggle(null));
@@ -335,7 +399,7 @@ TestCase {
         controller.requestConfirmation("device.remove", {
             id: "one"
         }, null);
-        verify(!controller.confirm());
+        verify(!controller.acceptConfirmation());
         compare(backend.sent, null);
         verify(controller.error.includes("stale"));
     }
@@ -356,7 +420,7 @@ TestCase {
         compare(controller.confirmation.target.folderId, "offer");
         backend.offers = [];
         backend.sent = null;
-        verify(!controller.confirm());
+        verify(!controller.acceptConfirmation());
         compare(backend.sent, null);
         compare(controller.draft.path, "/original");
         verify(controller.error.includes("invitation"));
@@ -445,7 +509,7 @@ TestCase {
         backend.core.generation++;
         compare(controller.confirmation, null);
         compare(controller.draft.path, "/keep");
-        verify(!controller.confirm());
+        verify(!controller.acceptConfirmation());
         verify(controller.error.includes("connection changed"));
     }
     function test_id_generation_preserves_existing_id_on_failure_or_typing() {

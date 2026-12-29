@@ -21,7 +21,7 @@ ColumnLayout {
         style: root.style
         leftAlign: true
         text: root.controller.more ? "Less" : "More"
-        help: root.controller.more ? "Hide details" : "Show details"
+        trailingSymbol: root.controller.more ? "chevron-up" : "chevron-down"
         onClicked: root.controller.more = !root.controller.more
     }
     ColumnLayout {
@@ -82,14 +82,9 @@ ColumnLayout {
                     Layout.fillWidth: true
                     visible: diagnostic.modelData.shown < diagnostic.modelData.total
                     text: "Showing " + diagnostic.modelData.shown + " of " + diagnostic.modelData.total
-                        + (root.fresh ? " current errors" : " last reported errors") + ". Open Web UI for the full list."
+                        + (root.fresh ? " current error" : " last reported error") + (diagnostic.modelData.total === 1 ? "" : "s") + ". Open Web UI for the full list."
                 }
             }
-        }
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 1
-            color: root.style.palette.border
         }
         RowLayout {
             Layout.fillWidth: true
@@ -98,13 +93,21 @@ ColumnLayout {
                 style: root.style
                 text: "Installation"
             }
+            SharedWidgetNativeSymbol {
+                style: root.style
+                name: "info"
+                tone: root.installation.available ? "success" : "warning"
+                SharedWidgetHoverHelp {
+                    style: root.style
+                    text: root.installation.available ? "Existing installation found: executable" : "Syncthing executable not found"
+                }
+            }
             SharedWidgetDetailLine {
                 style: root.style
                 muted: false
-                tone: root.installation.available ? "foreground" : "warning"
-                text: root.installation.executablePath || "Syncthing executable not found"
+                text: root.installation.executablePath || "—"
                 elide: Text.ElideMiddle
-                tooltip: root.installation.available ? "Existing installation found: " + root.installation.executablePath : "Syncthing executable not found"
+                tooltip: root.installation.executablePath || ""
             }
             SharedWidgetIconButton {
                 objectName: "installation-help"
@@ -119,9 +122,7 @@ ColumnLayout {
             style: root.style
             Layout.fillWidth: true
             visible: !root.installation.available
-            muted: false
-            tone: "warning"
-            text: "Install Syncthing with your package manager. Removal is manual."
+            text: "Install Syncthing with your package manager."
         }
         SharedWidgetCaption {
             style: root.style

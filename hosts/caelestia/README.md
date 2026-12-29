@@ -97,9 +97,11 @@ Escape, `q`, the icon or an outside click closes it: moving the pointer away
 does not close it, and a hovered host popout hands it back when it closes.
 Search supports the Omarchy fuzzy matcher;
 folder filters can combine states. Tab and arrow keys navigate controls.
-Outside editors: `r` rescans, `w` opens Web UI, `p` starts or stops the
-authorized Syncthing service without changing autostart, `s` opens settings
-and `q` closes. Escape dismisses the innermost menu,
+Outside editors: `r` rescans, `w` opens Web UI, `t` and `g` the TUI and the
+GUI, `p` starts or stops the authorized Syncthing service without changing
+autostart, `s` opens settings and `q` closes. The TUI opens in the terminal
+from Caelestia's own settings; which programs start is a Syncshell setting. A
+program that is missing shows how to install it. Escape dismisses the innermost menu,
 confirmation, picker, form, then panel. Closing the panel retains drafts;
 Cancel discards the current form. Confirmations reopen with Cancel focused.
 
@@ -121,7 +123,7 @@ left-side bar: the form opens rightward and stacks on narrow screens.
 Service start/stop and autostart changes require the exact authorized user
 unit/configuration binding to match the selected instance. External instances
 show their state and a reason control is unavailable. Missing installations
-show package-manager guidance and support recovery through Refresh.
+show package-manager guidance, and the core keeps looking on its own.
 
 Web UI selection is explicit. Palette changes update only the currently
 selected `syncshell-caelestia-themed` profile; another adapter's selection is
@@ -152,9 +154,7 @@ Caelestia's `plugins.json`; removing the package does not remove that file.
 ## Noninteractive checks
 
 ```bash
-export CAELESTIA_SDK=/absolute/path/to/the/pinned/shell
-export CAELESTIA_SDK_BUILD=/tmp/syncshell-caelestia-sdk-tests
-bash tests/caelestia-adapter.test.sh
+bash integrations/caelestia/assemble.sh /tmp/syncshell-caelestia
 go -C core test ./...
 node --test tests/adapter-contract.test.mjs tests/caelestia-*.test.mjs
 bash tests/native-core-architecture.test.sh
@@ -163,14 +163,9 @@ bash tests/architecture.test.sh
 bash tests/plugin-acceptance-lint.test.sh
 ```
 
-The SDK test builds real pinned C++ modules for static checking and runs the
-pinned manifest/module scanner against copied and linked payloads. An isolated
-offscreen probe uses the actual entry-point loader to verify settings injection,
-generation rebinding and stable JS state. It runs controller tests with the
-payload's generated named imports, verifies all checksums, executes the native
-launcher argument-rejection path and compares two builds. It does not launch a
-shell or Syncthing. A full shell build still requires its audio dependencies;
-the static SDK build is not a replacement shell distribution.
+Pinned Caelestia C++ SDK harnesses are kept outside the public repository and
+run locally when validating a new upstream shell pin. They do not launch a
+shell or Syncthing.
 
 The loader warns about static JS and the imported Web UI directory name
 `syncshell-modern`; that asset directory contains no QML types. Qt 6.11.2's

@@ -1,32 +1,19 @@
 import QtQuick
-import QtQuick.Controls
-import qs.Common
 import qs.DCommon.Widgets
 
+// Dux's own tooltip for things that are no button.
 Item {
     id: root
     property string text: ""
     HoverHandler {
         id: hover
-        enabled: root.text !== ""
+        onHoveredChanged: hovered ? tip.schedule() : tip.dismiss()
     }
-    ToolTip {
-        visible: hover.hovered && root.text !== ""
-        delay: 500
-        width: Math.min(360, label.implicitWidth + Theme.spacingM * 2)
-        padding: Theme.spacingM
-        contentItem: StyledText {
-            id: label
-            text: root.text
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            elide: Text.ElideNone
-            maximumLineCount: 14
-            color: Theme.inverseOnSurface
-        }
-        background: StyledRect {
-            color: Theme.inverseSurface
-            radius: Theme.cornerRadiusXS
-        }
+    DTooltipHost {
+        id: tip
+        text: root.text || null
+        // One line stays one line; only a list of errors may wrap.
+        multiline: root.text.indexOf("\n") >= 0 || root.text.length > 60
+        target: root
     }
 }

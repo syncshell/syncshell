@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 pragma Singleton
 
 import QtQuick
+import Caelestia.Config
 import "../../shared" as Shared
 import "controllers"
 import "models/Ownership.js" as Ownership
@@ -96,7 +97,7 @@ QtObject {
         return views[screenName];
     }
     function applyWebUi(style) {
-        if (!eligible || !adapter || adapter.busy || adapter.refreshing)
+        if (!eligible || !adapter || adapter.busy)
             return false;
         var accepted = style === "default" ? adapter.setWebUiTheme("default") : adapter.applyWebProfile(style, style === "themed" ? theme.palette : {});
         if (accepted) {
@@ -109,7 +110,7 @@ QtObject {
     property Timer paletteUpdate: Timer {
         interval: 300
         onTriggered: {
-            if (root.eligible && root.adapter.online && !root.adapter.busy && !root.adapter.refreshing && root.adapter.webUi.theme === "syncshell-caelestia-themed" && root.lastPaletteAttempt !== JSON.stringify(root.theme.palette))
+            if (root.eligible && root.adapter.online && !root.adapter.busy && root.adapter.webUi.theme === "syncshell-caelestia-themed" && root.lastPaletteAttempt !== JSON.stringify(root.theme.palette))
                 root.applyWebUi("themed");
         }
     }
@@ -184,6 +185,11 @@ QtObject {
         sourceComponent: Shared.AdapterService {
             startCore: false
             bundleRoot: root.plugin ? root.plugin.dir : ""
+            apps.terminal: GlobalConfig.general.apps.terminal
+            apps.commands: ({
+                    tui: root.preferences.valid && root.settings.tuiCommand || "default",
+                    gui: root.preferences.valid && root.settings.guiCommand || "default"
+                })
             probeIntervalSeconds: root.preferences.valid ? root.settings.probeSeconds : 15
             refreshIntervalSeconds: root.preferences.valid ? root.settings.refreshSeconds : 60
             desiredServiceState: root.preferences.valid ? root.settings.desiredServiceState : "enabled"

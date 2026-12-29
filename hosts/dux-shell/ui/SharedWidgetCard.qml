@@ -5,8 +5,8 @@ import qs.DCommon.Widgets
 import "UiConstants.js" as UiConstants
 
 // Omarchy's outlined card, one template for folders and devices: the head
-// (icon and name button, ID copy, state), spare height, then three detail
-// rows beside one action. Cards only fill in the content.
+// (icon and name button, ID copy, state), then three detail rows beside one
+// action. Cards only fill in the content.
 StyledRect {
     id: root
     property string iconName: ""
@@ -62,6 +62,7 @@ StyledRect {
                 Layout.maximumWidth: content.width - copyButton.width - root.sideWidth - Theme.spacingXS * 2 - Theme.spacingM
                 leftAlign: true
                 iconName: root.iconName
+                iconGap: copyButton.iconGap
                 fontSize: Theme.fontSizeMedium
                 text: root.title
                 help: root.titleHelp
@@ -71,7 +72,6 @@ StyledRect {
             SharedWidgetIdCopyButton {
                 id: copyButton
                 controlHeight: nameButton.height
-                caption: ""
                 value: root.idValue
                 helpText: root.idHelp
                 onCopySucceeded: root.idCopied()
@@ -96,11 +96,6 @@ StyledRect {
                     font.weight: Font.Bold
                 }
             }
-        }
-        // Spare tab height stays inside the card, above the details, so both
-        // tabs keep one panel height.
-        Item {
-            Layout.fillHeight: true
         }
         RowLayout {
             Layout.fillWidth: true

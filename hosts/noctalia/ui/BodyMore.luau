@@ -26,13 +26,15 @@ local function installationHelp(controller)
     local row = ui.row({ gap = 8, align = "center" }, {
         Caption.render("INSTALLATION"),
         ui.row({ tooltip = summary }, { ui.glyph({ name = "info-circle", size = Ui.title, color = (connection.online or not Model.syncthingMissing(controller.status, controller.snapshot)) and Palette.roles.success or Palette.roles.warning }) }),
-        ui.label({ text = Model.shortPath(installation.executablePath or "—", 36), fontSize = Ui.bodySmall, maxLines = 1, flexGrow = 1 }),
+        ui.row({ flexGrow = 1, minWidth = 0, tooltip = installation.executablePath }, {
+            ui.label({ text = Model.shortPath(installation.executablePath or "—", 36), fontSize = Ui.bodySmall, maxLines = 1, flexGrow = 1 }),
+        }),
         IconButton.render("Installation help", "question-mark", function() controller:openDocumentation("installation") end, true, nil,
             "Open Syncthing installation\nand removal documentation", Ui.control),
     })
     -- Omarchy's line under the row, for its own installer.
     if Model.syncthingMissing(controller.status, controller.snapshot) and not connection.online then
-        return ui.column({ gap = 4 }, { row, Caption.hint("Install Syncthing with your package manager. Removal is manual.") })
+        return ui.column({ gap = 4 }, { row, Caption.hint("Install Syncthing with your package manager.") })
     end
     return row
 end
@@ -43,7 +45,10 @@ function Details.render(controller)
     -- the word on the card's text inset.
     local children = { ui.row({ key = v.more and "Less" or "More", gap = 6, align = "center", height = Ui.control, radius = 3, paddingH = 8,
         fill = v.moreHover and "on_surface/0.08" or "#00000000",
-        onHover = function(hovered) if v.moreHover ~= hovered then v.moreHover = hovered; controller:save() end end,
+        onHover = function(state)
+            local hovered = state == "true"
+            if v.moreHover ~= hovered then v.moreHover = hovered; controller:save() end
+        end,
         onClick = function()
             v.more = not v.more
             if v.more then v.scrollRevision, v.scrollPending = (v.scrollRevision or 0) + 1, true end
@@ -78,7 +83,7 @@ function Details.render(controller)
             }
             if problem.count > 0 then
                 table.insert(rows, Caption.hint(problem.shown < problem.count
-                    and ("Showing " .. tostring(problem.shown) .. " of " .. tostring(problem.count) .. " current errors. Open Web UI for the full list.")
+                    and ("Showing " .. tostring(problem.shown) .. " of " .. tostring(problem.count) .. " current error" .. (problem.count == 1 and "" or "s") .. ". Open Web UI for the full list.")
                     or ("Showing " .. tostring(problem.shown) .. " current error" .. (problem.shown == 1 and "" or "s") .. ".")))
             end
             if index < math.min(first + errorPage - 1, #problems) then table.insert(rows, Layout.separator()) end

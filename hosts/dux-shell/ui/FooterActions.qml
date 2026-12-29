@@ -38,56 +38,52 @@ ColumnLayout {
         implicitHeight: Theme.outlineWidth
         color: Theme.outlineVariant
     }
-    Row {
-        spacing: Theme.spacingS
+    // Dim without its program, but still there for a click or Return, which
+    // then say what is missing.
+    component AppButton: SharedWidgetTextButton {
+        required property string app
+        readonly property var apps: root.controller.apps
+        text: "UI"
+        horizontalPadding: Theme.spacingS
+        help: apps ? apps.help(app) : ""
+        dimmed: !!apps && !apps.found(app)
+        onClicked: root.controller.startApp(app)
+    }
+    // Opening on the left, acting on the right.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacingXS
         SharedWidgetTextButton {
-            text: "Web UI"
-            iconName: "open_in_new"
-            help: "Open the Syncthing Web UI"
+            keyText: "[w]"
+            text: "ebUI"
+            horizontalPadding: Theme.spacingS
             enabled: !!root.controller.service && root.controller.service.online && !root.controller.busy
             onClicked: root.controller.service.openWebUi()
         }
-        Repeater {
-            model: ["TUI", "GUI"]
-            SharedWidgetTextButton {
-                required property string modelData
-                text: modelData
-                help: "To be added soon."
-                canActivate: false
-            }
+        AppButton {
+            app: "tui"
+            keyText: "[T]"
         }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: Theme.spacingS
-        // Equal halves: natural widths shift with busy captions and starved
-        // the rescan label.
+        AppButton {
+            app: "gui"
+            keyText: "[G]"
+        }
         SharedWidgetTextButton {
+            // The rest of the row, so it always ends with the panel.
             Layout.fillWidth: true
             Layout.preferredWidth: 1
+            horizontalPadding: Theme.spacingS
             text: "Rescan all folders"
             busyText: "Rescanning..."
             iconName: "refresh"
-            busy: !!root.controller.service && root.controller.service.busy && root.controller.service._actionName === "folder.rescan-all"
+            busy: !!root.controller.service && root.controller.service.rescanAllShown
             enabled: root.controller.fresh && !root.controller.busy && root.controller.service.folders.some(f => !f.paused)
-            help: !root.controller.fresh ? "Refresh current status before rescanning" : "Rescan all folders for local changes."
+            help: "Rescan all folders for local changes."
             onClicked: root.controller.service.rescanAllFolders()
-        }
-        SharedWidgetTextButton {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            text: "Refresh Sync.status"
-            busyText: "Rechecking Syncthing"
-            iconName: "monitor_heart"
-            help: "Request latest Syncthing state.\nActive folders with current errors\nrescanned and errors rechecked."
-            busy: !!root.controller.service && (root.controller.service.refreshing || root.controller.service.busy && root.controller.service._actionName === "folder.recheck-errors")
-            enabled: !!root.controller.service && !root.controller.busy
-            // Omarchy rechecks folder errors instead of a plain refresh when any exist.
-            onClicked: root.controller.service.folderProblemCount > 0 ? root.controller.service.recheckErrors() : root.controller.service.refresh()
         }
         SharedWidgetIconButton {
             iconName: "settings"
-            help: "Syncshell settings"
+            help: "Settings"
             onClicked: root.openSettings()
         }
     }

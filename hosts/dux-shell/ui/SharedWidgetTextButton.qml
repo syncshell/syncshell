@@ -11,6 +11,12 @@ import "UiConstants.js" as UiConstants
 FocusScope {
     id: root
     property string text: ""
+    // The key that does the same, in front of the text: "[w]" and "ebUI".
+    property string keyText: ""
+    // Looks disabled, but a click still says why.
+    property bool dimmed: false
+    // A web address: underlined, in the accent color.
+    property bool link: false
     property string iconName: ""
     property string help: ""
     property bool primary: false
@@ -22,13 +28,19 @@ FocusScope {
     property real controlHeight: UiConstants.CONTROL_HEIGHT
     // DMS's body text, as its own DButton: Omarchy's body role in Dux's sizes.
     property real fontSize: Theme.fontSizeMedium
+    property color textColor: Theme.onSurface
+    // None for a link within a line, as on Omarchy.
+    property real horizontalPadding: Theme.spacingM
+    property real iconGap: Theme.spacingXS
+    readonly property real minPadding: Math.min(Theme.spacingS, horizontalPadding)
     // Omarchy's placeholders look disabled but keep their tooltip.
     property bool canActivate: true
     property bool busy: false
     property string busyText: ""
     readonly property string caption: busy && busyText ? busyText : text
     readonly property string shownIcon: busy && !iconName ? "sync" : iconName
-    readonly property color foreground: !enabled || !canActivate ? Theme.onSurface_38 : primary || checked ? Theme.onPrimary : Theme.onSurface
+    // Busy reads as such, also while the button takes no input.
+    readonly property color foreground: busy ? Theme.warning : !enabled || !canActivate || dimmed ? Theme.onSurface_38 : primary || checked ? Theme.onPrimary : link ? Theme.primary : textColor
     signal clicked
 
     function activateKey(event) {
@@ -39,13 +51,13 @@ FocusScope {
             clicked();
     }
     activeFocusOnTab: enabled && canActivate
-    readonly property real iconRoom: shownIcon !== "" || busyText ? fontSize + 4 + (text !== "" ? Theme.spacingXS : 0) : 0
-    implicitWidth: iconRoom + (text !== "" ? Math.max(textMetrics.advanceWidth, busyMetrics.advanceWidth) + 1 : 0) + Theme.spacingM * 2
+    readonly property real iconRoom: shownIcon !== "" || busyText ? fontSize + 4 + (text !== "" ? iconGap : 0) : 0
+    implicitWidth: iconRoom + (text !== "" ? Math.max(textMetrics.advanceWidth, busyMetrics.advanceWidth) + 1 : 0) + horizontalPadding * 2
     implicitHeight: controlHeight
     Keys.onPressed: event => activateKey(event)
     TextMetrics {
         id: textMetrics
-        text: root.text
+        text: root.keyText + root.text
         font.pixelSize: root.fontSize
     }
     TextMetrics {
@@ -54,21 +66,21 @@ FocusScope {
         font.pixelSize: root.fontSize
     }
     Accessible.role: Accessible.Button
-    Accessible.name: help || text
+    Accessible.name: help || keyText + text
     StyledRect {
         id: surface
         anchors.fill: parent
         radius: Theme.buttonRadius(width, height, root.controlHeight, stateLayer.pressed, !root.flat)
-        color: (!root.enabled || !root.canActivate) && !root.flat ? Theme.onSurface_12 : root.primary || root.checked ? Theme.primary : root.flat ? "transparent" : Theme.chipSurface
+        color: (!root.enabled || !root.canActivate || root.dimmed) && !root.busy && !root.flat ? Theme.onSurface_12 : root.primary || root.checked ? Theme.primary : root.flat ? "transparent" : Theme.chipSurface
         FocusRing {
             visible: root.activeFocus
         }
         Row {
             id: row
             anchors.verticalCenter: parent.verticalCenter
-            x: root.leftAlign ? Theme.spacingM : (parent.width - width) / 2
+            x: root.leftAlign ? root.horizontalPadding : (parent.width - width) / 2
             layoutDirection: root.iconAfter ? Qt.RightToLeft : Qt.LeftToRight
-            spacing: root.shownIcon !== "" && root.text !== "" ? Theme.spacingXS : 0
+            spacing: root.shownIcon !== "" && root.text !== "" ? root.iconGap : 0
             DIcon {
                 id: icon
                 anchors.verticalCenter: parent.verticalCenter
@@ -103,19 +115,31 @@ FocusScope {
                     }
                 }
             }
+            StyledText {
+                id: key
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.keyText !== ""
+                wrapMode: Text.NoWrap
+                text: root.keyText
+                textFormat: Text.PlainText
+                font.pixelSize: root.fontSize
+                color: root.enabled && !root.dimmed ? Theme.warning : root.foreground
+            }
             // Width from the text and the room left, not from a layout's
             // cached hint, so swapped busy captions never stay cut.
             StyledText {
                 id: label
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.text !== ""
-                width: Math.min(implicitWidth, Math.max(0, surface.width - Theme.spacingS * 2 - root.iconRoom))
+                width: Math.min(implicitWidth, Math.max(0, surface.width - root.minPadding * 2 - root.iconRoom))
                 // StyledText wraps by default; a label must elide on one line.
                 wrapMode: Text.NoWrap
                 elide: Text.ElideRight
                 text: root.caption
                 textFormat: Text.PlainText
-                font.pixelSize: root.fontSize
+                font.underline: root.link
+                // A longer busy text gets smaller instead of cut.
+                font.pixelSize: root.busy && busyMetrics.advanceWidth > surface.width - root.minPadding * 2 - root.iconRoom ? Theme.fontSizeSmall : root.fontSize
                 color: root.foreground
             }
         }

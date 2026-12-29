@@ -29,6 +29,10 @@ Item {
         deviceName = "";
     }
 
+    function focusFirst() {
+        idField.field.forceActiveFocus();
+    }
+
     function closePopups() {
         sourceSelector.close();
     }
@@ -84,6 +88,7 @@ Item {
         }
 
         SharedWidgetFormField {
+            id: idField
             label: "Device ID"
             text: root.deviceId
             fieldEnabled: root.sourceId === ""
@@ -114,6 +119,7 @@ Item {
         }
 
         Button {
+            focusable: true
             width: parent.width
             text: root.submitting ? "ADDING..." : "ADD REMOTE DEVICE"
             bordered: true

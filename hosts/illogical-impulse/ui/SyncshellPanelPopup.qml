@@ -79,12 +79,11 @@ FocusScope {
         if (event.isAutoRepeat || covered || side) return;
         if (event.key === Qt.Key_R) host.service.rescanAllFolders();
         else if (event.key === Qt.Key_W) host.service.openWebUi();
+        else if (event.key === Qt.Key_T) controller.startApp("tui");
+        else if (event.key === Qt.Key_G) controller.startApp("gui");
         else if (event.key === Qt.Key_S) host.settings.begin();
-        else if (event.key === Qt.Key_P && host.service.canControlService === true) {
-            let start = host.service.lifecycle.active !== true;
-            if (host.service.busy && !host.service.lifecycleRunning()) host.service.queueServiceToggle();
-            else host.service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {}, start ? "Syncthing started" : "Syncthing stopped", "");
-        } else if (event.key === Qt.Key_Q) host.close();
+        else if (event.key === Qt.Key_P && host.service.canControlService === true) controller.requestServiceToggle();
+        else if (event.key === Qt.Key_Q) host.close();
         else return;
         event.accepted = true;
     }
@@ -117,7 +116,7 @@ FocusScope {
             active: visible
             sourceComponent: ColumnLayout {
                 FooterActions { host: root.host; Layout.fillWidth: true }
-                FooterShortcutHint { style: root.style; Layout.fillWidth: true }
+                FooterShortcutHint { style: root.style; service: root.host.service; Layout.fillWidth: true }
             }
         }
     }

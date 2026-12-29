@@ -73,8 +73,14 @@ Item {
             width: parent.width
             showLabel: false
             value: ""
-            options: root.controller.pendingFolderOptions()
+            options: [
+                {
+                    value: "",
+                    label: "Create a new folder identity"
+                }
+            ].concat(root.controller.pendingOfferRows)
             foreground: root.foreground
+            trailingGlyphColor: root.warning
             fontFamily: root.fontFamily
             onChanged: function (value) {
                 pendingFolderPicker.value = value;
@@ -103,6 +109,7 @@ Item {
 
             SharedWidgetTooltipButton {
                 text: "BROWSE"
+                focusable: true
                 Layout.preferredHeight: addPathField.field.implicitHeight
                 helpText: "Choose an existing local directory"
                 bordered: true
@@ -138,6 +145,7 @@ Item {
 
             SharedWidgetTooltipButton {
                 text: "NEW ID"
+                focusable: true
                 Layout.preferredHeight: addIdField.field.implicitHeight
                 helpText: "Generate a new Syncthing folder ID"
                 bordered: true
@@ -196,6 +204,7 @@ Item {
         }
 
         Button {
+            focusable: true
             width: parent.width
             text: root.syncthing && root.syncthing.folderMutationBusy && root.syncthing.folderMutationAction === "add" ? "ADDING..." : "ADD FOLDER"
             bordered: true

@@ -2,6 +2,156 @@
 
 Notable changes to Syncshell and its shell adapters are documented here.
 
+## Unreleased
+
+## 0.2.6 - 2026-12-29
+
+- move the Dux Shell (DMS) and Noctalia adapters from beta to stable, tested on
+  Dux Shell 2.2.1 and Noctalia 5.8.0
+- update the bundled Web UI to 0.1.9: a file tree with the state of every file,
+  17 languages, and saves that send only what was changed
+- open the settings file on Omarchy 4.6 again, and both files of "Manual port"
+  in an editor window each (syncshell/syncshell#147)
+- open the Web UI in your default browser, not in the program for HTML files
+- open folders that Syncthing keeps as `~/name` in Dux Shell and Illogical
+  Impulse
+- keep Omarchy's lists, filters and forms on the screen with the bar at the
+  bottom, left or right; the filters open beside their button when there is no
+  room below, in Illogical Impulse and Caelestia too
+- title the panel "Syncshell (BACKEND: SYNCTHING)" and copy an ID with one button
+  of sign and word in every shell
+- show a change as done when Syncthing carried it out but answered too late,
+  instead of "request timed out"
+- notice within about 5 seconds, instead of up to a minute, that Syncthing was
+  stopped or crashed outside the panel
+- leave nothing selected when the selected folder or device is gone, so that the
+  next click cannot hit another one
+- refuse a directory whose name ends in a space; until now the space was cut off
+  and another directory was taken
+- Dux Shell: saving a folder's sharing keeps what changed elsewhere meanwhile,
+  a question does not act on a folder that was replaced behind it, and keys
+  typed into an open list no longer reach the panel, where `p` stops Syncthing
+- look remote sharing states up in the background instead of during a refresh,
+  small folders first and without the 8 s response-header cutoff: a large
+  folder no longer keeps other folders at "Remote acceptance unconfirmed", its
+  own shares settle once Syncthing answers, and pausing or resuming a folder no
+  longer waits up to 5 seconds for those lookups (omarchy-QOL/syncshell#142)
+- stop re-querying remote sharing after every local configuration save; shares
+  whose folder was paused or unshared are still asked again when they return,
+  and stale lookup answers from before an event, disconnect, or reset are
+  dropped
+- say "Syncthing is starting" for up to 30 seconds after the service was
+  started, instead of a red "could not connect to Syncthing"; a crash, a wrong
+  API key and another device still show as errors at once
+- name the tab that has the button in two hints: sharing a folder without any
+  remote device, and a device without shared folders
+- show the hint for a device without shared folders in Dux Shell, Caelestia and
+  Illogical Impulse too, and hide it in Noctalia while its form is open
+- show the sender of a folder request on the right in Noctalia's open list, as in
+  the closed one and in Omarchy
+- reach the view options of the Dux Shell folder list with Tab again
+- show the hover text of a request in the Folders tab of the Caelestia panel also
+  while a device request waits in the other tab
+- make the copy sign in the cards of Caelestia and Illogical Impulse as large as the
+  sign before the name, as in the other shells
+- say "Syncing paused" for a paused folder in the Dux Shell, Caelestia and
+  Illogical Impulse panels also while Syncthing is stopped, instead of "0 files",
+  and keep the number of folders on Caelestia's tab then
+- make the copy sign and "device ID" one button in the Illogical Impulse header,
+  closer together and in one color, as in the other shells
+- show the link to "More" in a broken folder's card in the color and size of the
+  error beside it in Dux Shell and Illogical Impulse, and add it in Caelestia; a
+  second click closes "More" again, as in Omarchy
+- show only the hint in the share form of Illogical Impulse and Noctalia while
+  there is no remote device, as in the other shells
+- put the footer's buttons in one row in every shell, with their keys: "[w]ebUI",
+  "[T]UI", "[G]UI", "Rescan all folders" and the settings; "Refresh Sync.status"
+  is gone, as the panel follows Syncthing live and the rescan also covers
+  folders with errors
+- look for a missing Syncthing again by itself in Dux Shell, Caelestia and
+  Illogical Impulse
+- say at the top of the Dux Shell, Caelestia and Illogical Impulse panels that
+  Syncthing is not installed, in the warning color, instead of a red connection
+  error
+- replace the empty list and card in the Dux Shell and Caelestia panels with one
+  line while there are no folders, as in the other shells
+- show a dash instead of zeros or old numbers for folders, devices and tracked
+  files in every panel while Syncthing is not connected
+- keep this device's name and its ID button in the Dux Shell, Caelestia and
+  Illogical Impulse panels while Syncthing is stopped, and show "This device"
+  without a button until the ID is known
+- without Syncthing, show the exclamation mark in the bar and the panel, hide the
+  service switch and ignore `p` in every shell, even when its service file is
+  still there; Illogical Impulse shows the pause icon while Syncthing is stopped
+- notice a new Syncthing installation within 15 seconds instead of up to 60
+- say "Syncthing started" in the Dux Shell, Caelestia and Illogical Impulse
+  panels only once Syncthing is connected, no longer beside "is starting"
+- rule off the header and the footer in the Caelestia panel, and drop the line
+  inside "More" in the Dux Shell, Caelestia and Illogical Impulse panels, as in
+  Omarchy
+- grey out "Web UI" in the Omarchy and Noctalia panels while Syncthing is not
+  connected, as in the other shells
+- align the numbers in the Illogical Impulse header to the right, as in the other
+  shells
+- show a sign and a dash in the Illogical Impulse installation row instead of a
+  second "not found"
+- show the installation hint under "More" in the Dux Shell, Caelestia and
+  Illogical Impulse panels in the muted color; the warning is at the top
+- give "More" in the Illogical Impulse panel its arrow
+- shorten the line for a missing Syncthing to "Open More for help." in every shell
+  but Omarchy, so that it fits on one line
+- set the counts in the Dux Shell and Caelestia headers off from the line above,
+  and the title in the Dux Shell from its icon
+- mute the line for an empty folder tab in the Illogical Impulse panel
+- dim the keys r, w and p in the last line of every panel while Syncthing is not
+  installed
+- hang the Illogical Impulse panel as close to the bar as the shell's own popups;
+  the bar was counted twice
+- close the gap above "More" in the Dux Shell, Caelestia and Illogical Impulse
+  panels when a tab has no card
+- show the service switch in the Caelestia panel for a packaged Syncthing service,
+  once control is allowed: the configuration path is now optional, as in the
+  other shells
+- give the same installation hint in every shell but Omarchy, without the
+  advice to refresh, which is no longer needed
+- accept a folder request for a folder that is already configured: the panel
+  asks whether to share the existing folder with the offering device and does
+  so on Share, instead of opening an Add form that could only fail with "folder
+  ID is already configured"; such requests are marked with a yellow info glyph
+  whose hover text explains it
+- let a failed action's message expire after 10 seconds in the Omarchy and
+  Illogical Impulse panels, like a notice, instead of staying until the next
+  action
+- stop showing an idle folder that still needs items as syncing: the sync
+  arrows and "Sync in progress" now mean a transfer that ends by itself
+- show a folder that waits for you as OUT OF SYNC with the exclamation icon
+  and "1 folder out of sync": a send-only folder with remote changes to
+  override, or a receive-only folder with local changes to revert
+- show a folder whose remaining items no connected device has as WAITING,
+  with the plain icon and "1 folder waiting for a device"
+- Omarchy: Return in "Folder ID" with an empty directory no longer adds the
+  whole home directory; it now follows the same rule as the button
+- Omarchy: a refused "Add folder" no longer replaces the folder on show with
+  the ID of a folder that does not exist
+- Omarchy: "Cancel" in "Create directory?" keeps the "Add folder" form and its
+  text by mouse too, as it already did by keyboard
+- Omarchy: a double-click on "Cleanly remove" no longer answers the question it
+  opens, which removed the plugin and its settings
+- Omarchy: a question opens with its safe answer selected also right under a
+  resting pointer, where Return could remove a device
+- Omarchy: nothing behind an open question reacts to the mouse, and a click
+  beside "Remove Syncthing plugin?" cancels instead of pressing what lies there
+- Omarchy: a resting pointer no longer takes the keyboard cursor when a question
+  closes above it, where Return then opened something else
+- a list that opens under a resting pointer keeps its own row, where Return could
+  choose another folder or device: Omarchy selects only with a moving pointer,
+  Dux and Noctalia, like the others, only with a click
+- Omarchy: the settings menu ends below "Back" without an empty strip
+- start the TUI and the GUI from the panel of every shell, or other programs that
+  the settings name; a button without its program is dim, says why and shows the
+  command that installs it, and the settings show the one that removes it. The
+  panel stays open and leaves the keyboard to the program
+
 ## 0.2.5 - 2026-12-06
 
 - stop redundant Syncthing queries that kept it busy on large folders:

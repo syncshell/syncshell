@@ -4,13 +4,27 @@ import test from "node:test";
 import vm from "node:vm";
 const source = readFileSync(new URL("../hosts/caelestia/ui/SyncshellPanelPopup.qml", import.meta.url), "utf8");
 const handler = "(" + source.match(/^    Keys\.onPressed: (event => \{[^]*?^    \})/m)[1] + ")";
-const Qt = Object.fromEntries(["Escape", "Up", "Down", "Left", "Right", "R", "W", "P", "S", "Q"].map(k => ["Key_" + k, k]));
+const Qt = Object.fromEntries(["Escape", "Up", "Down", "Left", "Right", "R", "W", "T", "G", "P", "S", "Q"].map(k => ["Key_" + k, k]));
+test("t and g start the programs, also while something runs", () => {
+  const started = [], controller = { busy: true, view: {}, form: "", confirmation: null, startApp: name => started.push(name) };
+  const context = vm.createContext({ Qt, controller, root: { Window: { window: { activeFocusItem: null } } }, hasForm: false });
+  const press = (key, event = {}) => {
+    started.length = 0;
+    vm.runInContext(handler, context)({ key, accepted: false, ...event });
+    return [...started];
+  };
+  assert.deepEqual([press("T"), press("G")], [["tui"], ["gui"]]);
+  assert.deepEqual(press("T", { isAutoRepeat: true }), []);
+  controller.confirmation = controller.view.confirmation = {};
+  assert.deepEqual(press("G"), []);
+});
+
 test("p requests the service toggle on either tab, even with no selection", () => {
   for (const tab of ["folders", "devices"]) {
     for (const selected of [null, { id: "retained", paused: false }]) {
       let toggles = 0;
       const controller = { tab, view: { tab }, folder: selected, device: selected,
-        requestServiceKey() { toggles++; } };
+        requestServiceToggle() { toggles++; } };
       const root = { Window: { window: { activeFocusItem: null } } };
       const context = vm.createContext({ Qt, controller, root, hasForm: false });
       const run = vm.runInContext(handler, context);

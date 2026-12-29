@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/omarchy-QOL/syncshell/core/internal/syncthing"
@@ -10,6 +11,8 @@ import (
 const (
 	eventPollSeconds        = 1
 	deviceTelemetryInterval = 10 * time.Second
+	startPoll               = time.Second
+	goneRetries             = 4
 )
 
 var eventTypes = []string{
@@ -38,7 +41,14 @@ func (s *Session) Updates(ctx context.Context) <-chan PublishedSnapshot {
 }
 
 func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot) {
-	defer close(updates)
+	loopCtx, stopSharing := context.WithCancel(ctx)
+	var bg sync.WaitGroup
+	bg.Go(func() { s.runSharingWorkers(loopCtx, false) })
+	defer func() {
+		stopSharing()
+		bg.Wait()
+		close(updates)
+	}()
 	cursor, retry := s.initializeEvents(ctx, updates)
 	if retry < 0 {
 		return
@@ -69,6 +79,9 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 			}
 			emitLatest(updates, s.setFresh(false))
 			delay := retryDelay(retry)
+			if s.starting() {
+				delay = min(delay, startPoll)
+			}
 			now := time.Now()
 			for _, deadline := range []time.Time{
 				nextRefresh, nextLifecycle, nextTelemetry, nextActivity,
@@ -81,6 +94,11 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 				return
 			}
 			retry++
+			// Starting ends by an answer, a crash or the time limit. An instance
+			// gone for a few seconds is no restart of its own any more.
+			if s.starting() || retry == goneRetries && s.Current().State.Connection.Online {
+				nextRefresh = time.Now()
+			}
 			s.reconcileScheduled(ctx, updates, time.Now(), &gate,
 				&nextRefresh, &nextLifecycle, &nextTelemetry, &nextActivity)
 			continue
@@ -116,6 +134,9 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 			if gap || effect.hydrate {
 				gate.request()
 			}
+		}
+		if s.sharingChanged.Swap(false) {
+			emitLatest(updates, s.Current())
 		}
 		// The 1s event long-poll lets a trailing hydration run promptly.
 		if gate.due(time.Now()) {
@@ -184,6 +205,12 @@ func (s *Session) initializeEvents(
 		return 0, 0
 	}
 	return events[len(events)-1].ID, 0
+}
+
+func (s *Session) starting() bool {
+	s.stateMu.RLock()
+	defer s.stateMu.RUnlock()
+	return s.current.State.Connection.Phase == phaseStarting
 }
 
 func (s *Session) setFresh(fresh bool) PublishedSnapshot {

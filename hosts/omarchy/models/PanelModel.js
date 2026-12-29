@@ -29,6 +29,9 @@ function buildFolderRows(syncthing, homePath) {
         let state = String(status.state || "unknown");
         let errorCount = Math.max(Number(status.errors || 0), Number(status.pullErrors || 0));
         let needItems = Number(status.needTotalItems || 0);
+        // Set by the core for an idle folder that still differs from the
+        // cluster: it is not syncing, it waits for the user or for a device.
+        let outOfSync = String(status.outOfSync || "");
         let configuredLabel = String(folder.label || "");
         let folderDevices = folder.devices || [];
         let sharedDeviceCount = 0;
@@ -48,8 +51,10 @@ function buildFolderRows(syncthing, homePath) {
             error: String(status.error || ""),
             errorDetails: status.errorDetails || [],
             errorCount: errorCount,
-            problem: state === "error" || !!status.error || errorCount > 0,
-            syncing: needItems > 0 || state === "syncing",
+            // Decided by the core: files that only wait for a device are none.
+            problem: status.problem === true,
+            syncing: outOfSync === "" && (needItems > 0 || state === "syncing"),
+            outOfSync: outOfSync,
             scanning: state.indexOf("scan") === 0,
             paused: !!folder.paused,
             devices: folderDevices,
@@ -86,6 +91,10 @@ function formatCount(value) {
     if (count >= 1000)
         return (count / 1000).toFixed(count >= 10000 ? 0 : 1) + "k";
     return String(Math.round(count));
+}
+
+function fileCount(value) {
+    return formatCount(value) + (Number(value) === 1 ? " file" : " files");
 }
 
 function formatBytes(value) {
@@ -135,9 +144,15 @@ function folderMeta(folder, rescanning) {
         let remaining = formatCount(folder.needItems) + " item" + (folder.needItems === 1 ? "" : "s") + " remaining";
         return folder.needBytes > 0 ? remaining + " · " + formatBytes(folder.needBytes) + suffix : remaining + suffix;
     }
+    if (folder.outOfSync === "override")
+        return "Remote changes · override in Web UI" + suffix;
+    if (folder.outOfSync === "revert")
+        return "Local changes · revert in Web UI" + suffix;
+    if (folder.outOfSync === "waiting")
+        return formatCount(folder.needItems) + " item" + (folder.needItems === 1 ? "" : "s") + " remaining · no device has " + (folder.needItems === 1 ? "it" : "them") + suffix;
     if (folder.sharedDeviceCount === 0)
-        return formatCount(folder.globalFiles) + " files · local only";
-    return formatCount(folder.globalFiles) + " files · " + formatBytes(folder.globalBytes);
+        return fileCount(folder.globalFiles) + " · local only";
+    return fileCount(folder.globalFiles) + " · " + formatBytes(folder.globalBytes);
 }
 
 function folderState(folder, recentlyLinkedFolderId, hasActivity, rescanning) {
@@ -145,7 +160,8 @@ function folderState(folder, recentlyLinkedFolderId, hasActivity, rescanning) {
         return "UNKNOWN";
     if (folder.paused)
         return "UNLINKED";
-    if (folder.problem)
+    // One unreadable file must not hide a whole download.
+    if (folder.problem && folder.state !== "syncing")
         return "ERROR";
     if (rescanning) {
         if (folder.syncing || hasActivity)
@@ -156,13 +172,17 @@ function folderState(folder, recentlyLinkedFolderId, hasActivity, rescanning) {
         return "LINKED";
     if (folder.syncing || hasActivity)
         return "SYNCING";
+    if (folder.outOfSync === "waiting")
+        return "WAITING";
+    if (folder.outOfSync)
+        return "OUT OF SYNC";
     return "SYNCED";
 }
 
 function folderStateGroup(state) {
-    if (state === "SYNCING" || state === "SCANNING" || state === "SCAN+SYNC")
+    if (state === "SYNCING" || state === "SCANNING" || state === "SCAN+SYNC" || state === "WAITING")
         return "active";
-    if (state === "ERROR")
+    if (state === "ERROR" || state === "OUT OF SYNC")
         return "errors";
     if (state === "UNLINKED")
         return "paused";
@@ -186,6 +206,10 @@ function folderStateHelpText(state) {
         return "UNKNOWN · Status unavailable";
     if (state === "ERROR")
         return "ERROR · Needs attention";
+    if (state === "OUT OF SYNC")
+        return "OUT OF SYNC · Waits for your decision";
+    if (state === "WAITING")
+        return "WAITING · No connected device has the data";
     return "SYNCED · Up to date";
 }
 
@@ -324,6 +348,21 @@ function remoteDeviceRows(syncthing) {
     return rows;
 }
 
+function deviceState(device) {
+    if (device && device.paused)
+        return "PAUSED";
+    return device && device.connected ? "CONNECTED" : "DISCONNECTED";
+}
+
+function deviceStateHelp(device) {
+    var state = deviceState(device);
+    if (state === "PAUSED")
+        return "PAUSED · Connections disabled";
+    if (state === "CONNECTED")
+        return "CONNECTED · Available";
+    return "DISCONNECTED";
+}
+
 function pendingDeviceRows(syncthing) {
     var rows = [];
     var devices = syncthing && syncthing.pendingDevices ? syncthing.pendingDevices : [];
@@ -379,17 +418,26 @@ function pendingOfferOptions(syncthing) {
     var pending = syncthing && syncthing.pendingFolders ? syncthing.pendingFolders : ({});
     var ids = Object.keys(pending);
     var devices = syncthing && syncthing.devices ? syncthing.devices : [];
+    var folders = syncthing && syncthing.folders ? syncthing.folders : [];
     for (let i = 0; i < ids.length; i++) {
         let offeredBy = (pending[ids[i]] || {}).offeredBy || ({});
         let deviceIds = Object.keys(offeredBy);
         if (hasEncryptedOffer(offeredBy))
             continue;
+        // Accepting an offer for a folder that is already here shares that
+        // folder instead of adding one.
+        let existing = folders.some(folder => String(folder.id || "") === ids[i]);
         for (let offerIndex = 0; offerIndex < deviceIds.length; offerIndex++) {
             let offer = offeredBy[deviceIds[offerIndex]] || ({});
+            let name = deviceName(devices, deviceIds[offerIndex]);
             options.push({
                 value: JSON.stringify([ids[i], deviceIds[offerIndex]]),
                 label: String(offer.label || ids[i]),
-                trailingText: "(by " + deviceName(devices, deviceIds[offerIndex]) + ")"
+                trailingText: "(by " + name + ")",
+                // An info glyph; the row's hover text explains it.
+                trailingGlyph: existing ? "\uf05a" : "",
+                helpText: existing ? "This folder already exists here.\nAccepting shares it with " + name + "." : "",
+                existing: existing
             });
         }
     }
@@ -406,4 +454,8 @@ function encryptedPendingOfferCount(syncthing) {
             count++;
     }
     return count;
+}
+
+function escapeStyled(value) {
+    return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

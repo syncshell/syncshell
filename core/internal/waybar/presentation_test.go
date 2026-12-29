@@ -49,6 +49,19 @@ func TestTooltipLayout(t *testing.T) {
 	t.Logf("tooltip JSON: %s", encoded)
 }
 
+func TestTrackedNamesOneFile(t *testing.T) {
+	for files, want := range map[int]string{0: "0 files · 1.0 KiB", 1: "1 file · 1.0 KiB", 2: "2 files · 1.0 KiB"} {
+		s := ready()
+		s.Folders[0].Status.GlobalFiles, s.Folders[0].Status.GlobalBytes = files, 1<<10
+		var p Presenter
+		line := strings.Split(p.Render(s, time.Unix(100, 0)).Text, "\n")[4]
+		if !strings.HasPrefix(line, "Tracked ") || !strings.HasSuffix(line, " "+want) ||
+			uniseg.StringWidth(line) != tooltipColumns {
+			t.Errorf("%d files: %q, want %q", files, line, want)
+		}
+	}
+}
+
 func TestRotationAndIndependentFileLine(t *testing.T) {
 	s := ready()
 	s.Folders[0].Status.State = "syncing"
@@ -76,7 +89,7 @@ func TestRotationAndIndependentFileLine(t *testing.T) {
 		}
 	}
 	// A new high-priority condition is visible immediately, not three seconds later.
-	s.Folders[0].Status.PullErrors = 1
+	s.Folders[0].Status.Problem = true
 	out := p.Render(s, start.Add(7*time.Second))
 	if out.Alt != "error" || !strings.Contains(out.Text, "1 folder with errors") || !strings.Contains(out.Text, "report.pdf") {
 		t.Fatalf("error priority hid activity or was delayed: %#v", out)
@@ -92,11 +105,33 @@ func TestRotationAndIndependentFileLine(t *testing.T) {
 	}
 }
 
+// An idle folder that still needs items is not syncing: it waits for the
+// user, which is worth a mark, or for a device, which is not.
+func TestOutOfSyncIsNotSyncing(t *testing.T) {
+	s := ready()
+	s.Folders[0].Status.NeedTotalItems = 1
+	s.Folders[0].Status.OutOfSync = "override"
+	var p Presenter
+	out := p.Render(s, time.Unix(100, 0))
+	if out.Alt != "out-of-sync" || !strings.Contains(out.Text, "1 folder out of sync") ||
+		strings.Contains(out.Text, "Syncing") {
+		t.Fatalf("out-of-sync folder shown as syncing: %#v", out)
+	}
+	s.Folders[0].Status.OutOfSync = "waiting"
+	p = Presenter{}
+	out = p.Render(s, time.Unix(100, 0))
+	if out.Alt != "waiting-device" || !strings.Contains(out.Text, "1 folder waiting for a device") ||
+		strings.Contains(out.Text, "Syncing") {
+		t.Fatalf("waiting folder shown as syncing: %#v", out)
+	}
+}
+
 func TestTruthfulStates(t *testing.T) {
 	for _, test := range []struct {
 		name, alt, message string
 		change             func(*session.Snapshot)
 	}{
+		{"just started", "starting", "Syncthing is starting", func(s *session.Snapshot) { s.Connection.Online = false; s.Connection.Phase = "starting" }},
 		{"offline", "offline", "Syncthing unreachable", func(s *session.Snapshot) { s.Connection.Online = false; s.Connection.Phase = "error" }},
 		{"auth", "error", "Authorization failed", func(s *session.Snapshot) {
 			s.Connection.Online = false

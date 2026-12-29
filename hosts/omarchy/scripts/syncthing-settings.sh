@@ -101,7 +101,12 @@ compare_settings() {
   reference_dir=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}
   reference=$(mktemp -- "$reference_dir/syncshell-settings-reference.XXXXXX.toml")
   cp -- "$template" "$reference"
-  omarchy launch editor "$target" "$reference" >/dev/null
+  # One window each, as Omarchy's own editor takes a single file, and without
+  # waiting, as the call lasts until the window closes. The settings come last,
+  # so they have the keyboard.
+  omarchy launch editor "$reference" >/dev/null 2>&1 &
+  sleep 0.5
+  omarchy launch editor "$target" >/dev/null 2>&1 &
   printf '%s\n' "$reference"
 }
 

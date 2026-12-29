@@ -11,13 +11,14 @@ Item {
     property string accessibleLabel: placeholder
     Accessible.name: accessibleLabel
     property bool readOnly: false
+    property Component kind: style.field
     signal edited(string value)
     signal accepted
     readonly property alias item: content.item
     Loader {
         id: content
         anchors.fill: parent
-        sourceComponent: style.field
+        sourceComponent: root.kind
     }
     implicitHeight: item ? item.implicitHeight : 0
     function focusControl() {

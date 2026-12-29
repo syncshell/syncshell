@@ -93,6 +93,25 @@ func TestClientHealthStatusFoldersAndRescan(t *testing.T) {
 	}
 }
 
+func TestRescanStopsWaitingOnceTheScanRuns(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/rest/db/scan" {
+			<-request.Context().Done()
+			return
+		}
+		writeJSON(writer, `{"state":"scanning"}`)
+	}))
+	defer server.Close()
+	started := time.Now()
+	disposition, err := testClient(t, server.URL, "", false).Rescan(context.Background(), "folder")
+	if err != nil || disposition != RescanRunning {
+		t.Fatalf("rescan = %q, %v", disposition, err)
+	}
+	if waited := time.Since(started); waited > 3*time.Second {
+		t.Fatalf("a running scan was waited for %s", waited)
+	}
+}
+
 func TestRescanConfirmsLongRunningScanAfterTimeout(t *testing.T) {
 	tests := []struct {
 		name     string

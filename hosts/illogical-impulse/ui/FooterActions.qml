@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Omarchy's footer: launchers on one row, the panel-wide actions and settings
-// on the next, both captions in Omarchy's words.
+// Omarchy's footer: the programs, the rescan and the settings in one row, in
+// Omarchy's words.
 ColumnLayout {
     id: root
     required property var host
@@ -10,72 +10,79 @@ ColumnLayout {
     readonly property var controller: host.controller
     readonly property var service: host.service
     spacing: root.style.spacing
-    Loader {
-        Layout.fillWidth: true
-        active: root.service.busy || root.service.refreshing
-        visible: active
-        sourceComponent: root.style.busyIndicator
-    }
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: 1
         color: root.style.palette.border
+        // On the rule, so the panel keeps its height while something runs.
+        Loader {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            active: root.service.busy
+            sourceComponent: root.style.busyIndicator
+        }
     }
-    Row {
-        spacing: root.style.spacing
-        SharedWidgetTextButton {
-            style: root.style
-            text: "Web UI"
-            help: "Open the Syncthing Web UI"
+    component RowButton: SharedWidgetTextButton {
+        Layout.preferredHeight: root.style.smallControlHeight
+        compact: true
+        style: root.style
+        size: "secondary"
+    }
+    // Dim without its program, but still there for a click or Return, which
+    // then say what is missing.
+    component AppButton: RowButton {
+        required property string app
+        objectName: app
+        text: "UI"
+        help: root.service.apps.help(app)
+        dimmed: !root.service.apps.found(app)
+        onClicked: root.controller.startApp(app)
+    }
+    component Gap: Item {
+        Layout.fillWidth: true
+    }
+    // Opening on the left, acting on the right. Buttons have no frame here, so
+    // equal gaps are what makes the row even, not a wide button.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 0
+        RowButton {
+            objectName: "web-ui"
+            keyText: "[w]"
+            text: "ebUI"
             enabled: root.service.online && !root.controller.blocked
             onClicked: root.service.openWebUi()
         }
-        Repeater {
-            model: ["TUI", "GUI"]
-            SharedWidgetTextButton {
-                required property string modelData
-                style: root.style
-                text: modelData
-                enabled: false
-                disabledReason: "To be added soon."
-            }
+        Gap {}
+        AppButton {
+            app: "tui"
+            keyText: "[T]"
         }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: root.style.spacing
-        // Equal halves: busy captions must not starve the other label.
-        SharedWidgetTextButton {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            style: root.style
-            size: "secondary"
+        Gap {}
+        AppButton {
+            app: "gui"
+            keyText: "[G]"
+        }
+        Gap {}
+        RowButton {
+            leadingSymbol: "refresh"
+            symbolGap: 4
             text: "Rescan all folders"
             busyText: "Rescanning..."
-            busy: root.service.busy && root.service._actionName === "folder.rescan-all"
-            enabled: root.service.online && !root.controller.blocked && (root.service.folders || []).some(folder => !folder.paused)
+            busyTone: "warning"
+            busy: root.service.rescanAllShown
+            enabled: root.service.rescanAllShown || root.service.online && !root.controller.blocked && (root.service.folders || []).some(folder => !folder.paused)
             help: "Rescan all folders for local changes."
             onClicked: root.service.rescanAllFolders()
         }
-        SharedWidgetTextButton {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            objectName: "refresh"
-            style: root.style
-            size: "secondary"
-            text: "Refresh Sync.status"
-            busyText: "Rechecking Syncthing"
-            busy: root.service.refreshing || root.service.busy && root.service._actionName === "folder.recheck-errors"
-            enabled: !root.controller.blocked
-            help: "Request latest Syncthing state.\nActive folders with current errors\nrescanned and errors rechecked."
-            onClicked: root.service.refreshStatus()
-        }
+        Gap {}
         SharedWidgetIconButton {
             objectName: "settings"
             style: root.style
             text: "Settings"
             actionIcon: "settings"
-            help: "Syncshell settings"
+            help: "Settings"
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 root.host.settings.begin();

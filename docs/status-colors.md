@@ -28,14 +28,15 @@ holds the fallbacks). Red is the bar's `urgent` color and muted is Omarchy's
 ## States
 
 The Omarchy source of each rule is named in the last column, relative to
-`hosts/omarchy/`.
+`hosts/omarchy/`; `PanelController.qml` is in `controllers/`.
 
 | Surface             | State or element                       | Role                      | Omarchy source                             |
 | ------------------- | -------------------------------------- | ------------------------- | ------------------------------------------ |
-| Folder card, list   | SYNCED, LINKED                         | success                   | `OmarchyPanel.qml` `folderStateColor`      |
-| Folder card, list   | SYNCING, SCANNING, SCAN+SYNC, UNLINKED | warning                   | `OmarchyPanel.qml` `folderStateColor`      |
-| Folder card, list   | ERROR                                  | error                     | `OmarchyPanel.qml` `folderStateColor`      |
-| Folder card, list   | UNKNOWN                                | muted                     | `OmarchyPanel.qml` `folderStateColor`      |
+| Folder card, list   | SYNCED, LINKED                         | success                   | `PanelController.qml` `folderStateColor`   |
+| Folder card, list   | SYNCING, SCANNING, SCAN+SYNC, UNLINKED | warning                   | `PanelController.qml` `folderStateColor`   |
+| Folder card, list   | OUT OF SYNC, WAITING                   | warning                   | `PanelController.qml` `folderStateColor`   |
+| Folder card, list   | ERROR                                  | error                     | `PanelController.qml` `folderStateColor`   |
+| Folder card, list   | UNKNOWN                                | muted                     | `PanelController.qml` `folderStateColor`   |
 | Device card, list   | CONNECTED                              | success                   | `ui/BodyTabDevices.qml` `deviceStateColor` |
 | Device card, list   | PAUSED                                 | warning                   | `ui/BodyTabDevices.qml` `deviceStateColor` |
 | Device card, list   | DISCONNECTED                           | muted                     | `ui/BodyTabDevices.qml` `deviceStateColor` |
@@ -45,8 +46,20 @@ The Omarchy source of each rule is named in the last column, relative to
 | More, status word   | clean / errors / unavailable           | success / error / muted   | `ui/BodyMore.qml`                          |
 | More, installation  | existing / incomplete / missing        | success / error / warning | `ui/BodyMore.qml`                          |
 | Header notice       | completed action                       | success                   | `ui/Header.qml`                            |
+| Header line         | Syncthing is not installed             | warning                   | `PanelController.qml`, `ui/Header.qml`     |
+| Header line         | TUI or GUI is not installed            | warning                   | `PanelController.qml`, `ui/Header.qml`     |
+| Header line         | starting, stopped / failed connection  | muted / error             | `PanelController.qml`, `ui/Header.qml`     |
 | Hints               | unconfirmed shares, no nearby device   | warning                   | sharing and device forms                   |
-| Destructive actions | remove, forget, confirm Yes            | error                     | `ui/SharedDialogConfirm.qml`               |
+| Destructive actions | unlink, remove, forget                 | error                     | `ui/BodyTabFolders.qml`, cards             |
+| Questions           | the action, never red                  | accent                    | `ui/SharedDialogConfirm.qml`               |
+
+The core decides what a problem is (`problem` in the folder's status):
+
+- A file that only waits for a device is none, although Syncthing lists it among
+  its errors. The folder then shows WAITING, not ERROR.
+- While data moves, SYNCING comes before ERROR, so that one unreadable file does
+  not hide a whole download. The dot in the list and the reason on the card stay
+  red meanwhile.
 
 ## Adapter tokens
 
@@ -127,7 +140,7 @@ still shows its nearest accent, so exact hues are not guaranteed.
 ### Waybar, TUI and Web UI
 
 - Waybar: states are CSS classes; the user's stylesheet colors them.
-- TUI: ANSI success, warning and danger roles and cyan/teal for information
-  (`syncshell-tui`).
+- TUI: the terminal's or theme's green, yellow, red and cyan, adjusted only
+  where they would be hard to read (`syncshell-tui`).
 - Web UI: the adapter's themed profile receives `success`, `warning`,
   `danger` and `info` from the host palette.

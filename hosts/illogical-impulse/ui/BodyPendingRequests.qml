@@ -30,9 +30,12 @@ ColumnLayout {
             selectorKey: root.folders ? "pending-folders" : "pending-devices"
             label: root.folders ? (root.controller.selectedOffer ? root.controller.selectedOffer.label : "No pending requests")
                 : (root.device ? root.device.name || root.device.id : "No pending requests")
+            detail: root.folders && root.controller.selectedOffer ? root.controller.selectedOffer.trailing : ""
+            info: root.folders && root.controller.selectedOffer ? root.controller.selectedOffer.info : ""
             selectedId: root.folders ? root.controller.pendingOfferId : root.controller.pendingDeviceId
             options: root.folders ? root.controller.offerRows : root.service.pendingDevices.map(device => ({id: device.id,
-                label: device.name || device.id, description: device.id + " · " + (device.address || "Address not reported")}))
+                label: device.name || device.id}))
+            help: root.folders || !root.device ? "" : "Remote device " + (root.device.name || root.device.id) + " attempted to connect."
             onChosen: id => {
                 if (root.folders) root.controller.pendingOfferId = id;
                 else root.controller.pendingDeviceId = id;
@@ -44,7 +47,7 @@ ColumnLayout {
             text: root.folders ? (root.encrypted ? "Open Web UI" : "Accept folder") : "Accept device"
             actionIcon: "check"
             tone: "success"
-            help: root.folders ? (root.encrypted ? "Open Web UI to set up this encrypted share" : "Accept folder request") : "Accept device request"
+            help: root.folders ? (root.encrypted ? "Open Web UI to set up this encrypted share" : "Accept folder request") : "Accept remote device request"
             enabled: (root.folders ? root.offer !== null : root.device !== null) && root.service.online && !root.controller.blocked
             onClicked: source => {
                 root.controller.rememberTrigger(source);
@@ -58,17 +61,15 @@ ColumnLayout {
             text: root.folders ? "Reject folder" : "Reject device"
             actionIcon: "close"
             tone: "danger"
-            help: root.folders ? "Reject folder request" : "Reject device request"
+            help: root.folders ? "Reject folder request" : "Dismiss incoming device request"
             enabled: (root.folders ? root.offer !== null : root.device !== null) && root.service.online && !root.controller.blocked
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 if (root.folders)
-                    root.controller.ask("folder.dismiss-pending", {folderId: root.offer.folderId, pendingDeviceId: root.offer.deviceId},
-                        "Reject folder request for " + (root.offer.label || root.offer.folderId) + " (by " + root.service.deviceName(root.offer.deviceId) + ")?",
-                        "The folder is not added, and this device will not offer it again.");
+                    root.controller.requestConfirmation("folder.dismiss-pending", {folderId: root.offer.folderId, pendingDeviceId: root.offer.deviceId},
+                        {name: root.offer.label || root.offer.folderId, by: root.service.deviceName(root.offer.deviceId)});
                 else
-                    root.controller.ask("device.dismiss-pending", {deviceId: root.device.id},
-                        "Dismiss pending request from " + (root.device.name || root.device.id) + "?", "It can reappear if the device connects again.");
+                    root.controller.requestConfirmation("device.dismiss-pending", {deviceId: root.device.id}, {name: root.device.name, id: root.device.id});
             }
         }
     }

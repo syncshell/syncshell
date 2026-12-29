@@ -18,6 +18,7 @@ Column {
     property color foreground: Commons.Color.foreground
     required property color success
     property color urgent: Commons.Color.urgent
+    property color warning: foreground
     property string fontFamily: Style.font.family
     property Item keyboardCursor: null
     property alias selector: selectorControl
@@ -57,6 +58,7 @@ Column {
             interactive: options.length > 1
             helpText: root.helpText
             foreground: root.foreground
+            trailingGlyphColor: root.warning
             fontFamily: root.fontFamily
             hasCursor: root.keyboardCursor === selectorControl
             onHovered: function (hovered) {

@@ -26,13 +26,20 @@ function Model.bool(value)
 end
 
 function Model.folderProblem(folder)
-    local status = folder.status or {}
-    return status.state == "error" or (status.error ~= nil and status.error ~= "")
-        or (status.pullErrors or 0) > 0 or #(status.errors or {}) > 0
+    -- Decided by the core: files that only wait for a device are none.
+    return (folder.status or {}).problem == true
+end
+
+-- A failed file keeps its mark while others still sync.
+function Model.folderFailed(folder, state)
+    return state ~= "UNKNOWN" and state ~= "UNLINKED" and Model.folderProblem(folder)
 end
 
 function Model.folderSyncing(folder)
     local status = folder.status or {}
+    -- Set by the core for an idle folder that still differs from the cluster:
+    -- it is not syncing, it waits for the user or for a device.
+    if (status.outOfSync or "") ~= "" then return false end
     return (status.needTotalItems or 0) > 0 or status.state == "syncing"
 end
 
@@ -40,21 +47,26 @@ function Model.folderScanning(folder)
     return string.sub((folder.status or {}).state or "", 1, 4) == "scan"
 end
 
+local scanned, anyScanning
 -- Omarchy's rule: scanning is shown for scans this panel asked for.
 function Model.folderRescanning(snapshot, folder, rescan)
     if not folder or folder.paused or not rescan then return false end
     if rescan.action == "folder.rescan" then return rescan.folderId == folder.id end
     if rescan.action ~= "folder.rescan-all" then return false end
     if Model.folderScanning(folder) then return true end
-    for _, other in snapshot.folders or {} do
-        if Model.folderScanning(other) then return false end
+    -- Remembered per snapshot: every row asks, and each answer reads all folders.
+    if scanned ~= snapshot.folders then
+        scanned, anyScanning = snapshot.folders, false
+        for _, other in snapshot.folders or {} do
+            if Model.folderScanning(other) then anyScanning = true; break end
+        end
     end
-    return true
+    return not anyScanning
 end
 
 function Model.folderStateGroup(state)
-    if state == "SYNCING" or state == "SCANNING" or state == "SCAN+SYNC" then return "active" end
-    if state == "ERROR" then return "errors" end
+    if state == "SYNCING" or state == "SCANNING" or state == "SCAN+SYNC" or state == "WAITING" then return "active" end
+    if state == "ERROR" or state == "OUT OF SYNC" then return "errors" end
     if state == "UNLINKED" then return "paused" end
     return state == "UNKNOWN" and "unknown" or "ready"
 end
@@ -64,6 +76,8 @@ local stateHelp = {
     SCANNING = "SCANNING · Rescanning local files", ["SCAN+SYNC"] = "SCAN+SYNC · Rescanning and syncing",
     UNLINKED = "UNLINKED · Syncing paused", UNKNOWN = "UNKNOWN · Status unavailable",
     ERROR = "ERROR · Needs attention", SYNCED = "SYNCED · Up to date",
+    ["OUT OF SYNC"] = "OUT OF SYNC · Waits for your decision",
+    WAITING = "WAITING · No connected device has the data",
 }
 
 function Model.folderStateHelp(state)
@@ -114,11 +128,13 @@ function Model.folderRows(snapshot, view, rescan)
     local query = view.search or ""
     for _, folder in snapshot.folders or {} do
         local state = Model.folderState(snapshot, folder, view, rescan)
-        local group = Model.folderStateGroup(state)
+        local failed = Model.folderFailed(folder, state)
+        local group = failed and "errors" or Model.folderStateGroup(state)
         local name = Model.folderLabel(folder)
         if counts[name] > 1 then name ..= " (" .. Model.pathParent(folder.path) .. ")" end
         if view.filters[group] ~= false and Model.matchesSearch(name, query) then
-            table.insert(rows, { id = folder.id, label = name, path = folder.path, group = group, state = state })
+            table.insert(rows, { id = folder.id, label = name, path = folder.path, group = group, state = state,
+                role = failed and "error" or Model.folderStateRole(state) })
         end
     end
     -- Lowercase each label once; the sort compares O(n log n) times within
@@ -164,6 +180,10 @@ function Model.count(value)
     return string.format("%.0f", value)
 end
 
+function Model.fileCount(value)
+    return Model.count(value) .. (value == 1 and " file" or " files")
+end
+
 function Model.pathLabel(path)
     local value = string.gsub(path or "", "/+$", "")
     if string.sub(path or "", 1, 1) == "/" and value == "" then return "/" end
@@ -177,6 +197,52 @@ end
 
 function Model.deviceLabel(device)
     return device.name ~= nil and device.name ~= "" and device.name or ("Device " .. Model.shortDeviceId(device.id))
+end
+
+-- Omarchy's words for a request whose folder is already here: accepting it
+-- shares that folder instead of adding one.
+function Model.offerHelp(snapshot, folderId, by)
+    return Model.find(snapshot.folders, folderId) and "This folder already exists here.\nAccepting shares it with " .. by .. "." or nil
+end
+
+function Model.pendingDeviceRows(snapshot)
+    local rows = {}
+    for _, device in snapshot.pendingDevices or {} do
+        local short = Model.shortDeviceId(device.id)
+        local name = device.name ~= nil and device.name ~= "" and device.name or short
+        table.insert(rows, { id = device.id, device = device, confirmName = name,
+            label = name .. " (" .. short .. ") wants to connect",
+            help = "Remote device " .. name .. " attempted to connect." })
+    end
+    return rows
+end
+
+-- Omarchy leaves encrypted offers to the Web UI and counts them in the add form.
+function Model.pendingFolderRows(snapshot)
+    local ids, rows = {}, {}
+    for id in snapshot.pendingFolders or {} do table.insert(ids, id) end
+    table.sort(ids)
+    for _, id in ids do
+        local offeredBy, encrypted = snapshot.pendingFolders[id].offeredBy or {}, false
+        local devices = {}
+        for deviceId, offer in offeredBy do
+            table.insert(devices, deviceId)
+            encrypted = encrypted or offer.receiveEncrypted == true or offer.remoteEncrypted == true
+        end
+        if not encrypted then
+            table.sort(devices)
+            for _, deviceId in devices do
+                local offer, device = offeredBy[deviceId], Model.find(snapshot.devices, deviceId)
+                local label = offer.label ~= nil and offer.label ~= "" and offer.label or id
+                local by = device and Model.deviceLabel(device) or "Unknown device"
+                local trailing = "(by " .. by .. ")"
+                table.insert(rows, { id = id .. "\n" .. deviceId, folderId = id, deviceId = deviceId, offer = offer, label = label, trailing = trailing,
+                    info = Model.offerHelp(snapshot, id, by),
+                    confirmName = label .. " " .. trailing })
+            end
+        end
+    end
+    return rows
 end
 
 -- Omarchy resolves "~", "~/x" and relative paths against the home directory.
@@ -262,7 +328,7 @@ function Model.problems(snapshot)
         local status = folder.status or {}
         local errors = status.errors or {}
         local count = math.max(status.pullErrors or 0, #errors)
-        if status.state == "error" or (status.error and status.error ~= "") or count > 0 then
+        if Model.folderProblem(folder) then
             table.insert(rows, { id = folder.id, path = folder.path, label = Model.folderLabel(folder),
                 count = count, shown = #errors, status = status })
         end
@@ -298,13 +364,17 @@ end
 function Model.folderState(snapshot, folder, view, rescan)
     if not (snapshot.connection or {}).online or not folder then return "UNKNOWN" end
     if folder.paused then return "UNLINKED" end
-    if Model.folderProblem(folder) then return "ERROR" end
+    -- One unreadable file must not hide a whole download.
+    if Model.folderProblem(folder) and folder.status.state ~= "syncing" then return "ERROR" end
     local activity = (snapshot.activity or {}).current
     local hasActivity = activity ~= nil and activity.folderId == folder.id
     local syncing = Model.folderSyncing(folder) or hasActivity
     if Model.folderRescanning(snapshot, folder, rescan) then return syncing and "SCAN+SYNC" or "SCANNING" end
     if view.recentlyLinked == folder.id then return "LINKED" end
-    return syncing and "SYNCING" or "SYNCED"
+    if syncing then return "SYNCING" end
+    local outOfSync = (folder.status or {}).outOfSync or ""
+    if outOfSync == "waiting" then return "WAITING" end
+    return outOfSync ~= "" and "OUT OF SYNC" or "SYNCED"
 end
 
 local function folderSuffix(folder)
@@ -329,6 +399,13 @@ function Model.folderMeta(snapshot, folder, scanning)
     local suffix = folderSuffix(folder)
     if folder.paused then return "Syncing paused" .. suffix end
     if scanning then return "Scanning local changes" .. suffix end
+    if status.outOfSync == "override" then return "Remote changes · override in Web UI" .. suffix end
+    if status.outOfSync == "revert" then return "Local changes · revert in Web UI" .. suffix end
+    if status.outOfSync == "waiting" then
+        local items = status.needTotalItems or 0
+        return Model.count(items) .. " item" .. (items == 1 and "" or "s") .. " remaining · no device has "
+            .. (items == 1 and "it" or "them") .. suffix
+    end
     if Model.folderSyncing(folder) then
         local items = status.needTotalItems or 0
         local remaining = Model.count(items) .. " item" .. (items == 1 and "" or "s") .. " remaining"
@@ -338,8 +415,8 @@ function Model.folderMeta(snapshot, folder, scanning)
     for _, member in folder.devices or {} do
         if member.id ~= (snapshot.identity or {}).deviceId then shared += 1 end
     end
-    if shared == 0 then return Model.count(status.globalFiles) .. " files · local only" end
-    return Model.count(status.globalFiles) .. " files · " .. Model.bytes(status.globalBytes)
+    if shared == 0 then return Model.fileCount(status.globalFiles) .. " · local only" end
+    return Model.fileCount(status.globalFiles) .. " · " .. Model.bytes(status.globalBytes)
 end
 
 function Model.folderGroupRole(group)
@@ -350,7 +427,8 @@ end
 
 function Model.folderStateRole(state)
     if state == "SYNCED" or state == "LINKED" then return "success" end
-    if state == "SYNCING" or state == "SCANNING" or state == "SCAN+SYNC" or state == "UNLINKED" then
+    if state == "SYNCING" or state == "SCANNING" or state == "SCAN+SYNC" or state == "UNLINKED"
+        or state == "OUT OF SYNC" or state == "WAITING" then
         return "warning"
     end
     return state == "ERROR" and "error" or "muted"
@@ -374,6 +452,8 @@ function Model.indicator(snapshot, status)
     local activity = snapshot.activityActive or (snapshot.activity or {}).current ~= nil
     local syncInProgress = (counts.syncingFolders or 0) > 0 or activity or rescanning
     local problems = counts.folderProblems or 0
+    -- Folders that wait for the user do not resolve by themselves.
+    local outOfSync = counts.outOfSyncFolders or 0
     local serviceOff = Model.lifecycleAvailable(lifecycle) and lifecycle.active ~= true
     local summary = "Up to date"
     if Model.syncthingMissing(status, snapshot) and not connection.online then summary = "Syncthing is not installed"
@@ -381,15 +461,20 @@ function Model.indicator(snapshot, status)
     elseif serviceOff then summary = "Syncing stopped"
     elseif phase == "discovering" then summary = "Finding Syncthing"
     elseif phase == "loading" then summary = "Reading status"
+    elseif phase == "starting" then summary = "Syncthing is starting"
     elseif phase == "error" then summary = "Syncthing unavailable"
     elseif problems > 0 then summary = tostring(problems) .. " folder problem" .. (problems == 1 and "" or "s")
+    elseif outOfSync > 0 then summary = tostring(outOfSync) .. " folder" .. (outOfSync == 1 and "" or "s") .. " out of sync"
     elseif (counts.syncingFolders or 0) > 0 then
         summary = tostring(counts.syncingFolders) .. " folder" .. (counts.syncingFolders == 1 and "" or "s") .. " syncing"
+    elseif (counts.waitingFolders or 0) > 0 then
+        summary = tostring(counts.waitingFolders) .. " folder" .. (counts.waitingFolders == 1 and "" or "s") .. " waiting for a device"
     end
     local variant = "default"
     if not status.ready or (installation.available ~= true and not connection.online) then variant = "notify"
     elseif serviceOff then variant = "pause"
-    elseif phase == "error" or problems > 0 then variant = "notify"
+    elseif phase == "starting" then return "sync", summary
+    elseif phase == "error" or problems > 0 or outOfSync > 0 then variant = "notify"
     elseif status.busy or syncInProgress then variant = "sync" end
     if variant == "sync" and syncInProgress then summary = "Sync in progress..." end
     return variant, summary

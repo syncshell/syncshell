@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import QtQuick.Controls as QQC
 import qs.Commons
 import qs.Commons as Commons
@@ -36,6 +37,9 @@ Item {
     readonly property bool popupOpen: popup.opened
     function open() {
         popup.open();
+    }
+    function focusTrigger() {
+        trigger.forceActiveFocus();
     }
     function close() {
         popup.close();
@@ -160,6 +164,13 @@ Item {
     onOptionsChanged: rebuildFromStatic()
     Component.onCompleted: rebuildFromStatic()
 
+    // The list can open right under a resting pointer; only a moving one
+    // selects. Seen from the list, scrolling it by keyboard is no movement.
+    PointerMoveGate {
+        id: pointerGate
+        referenceItem: resultList
+    }
+
     implicitWidth: Style.spacing.searchableDropdownWidth
     implicitHeight: showLabel && label !== "" ? rowHeight + Style.spacing.huge : rowHeight
 
@@ -248,6 +259,7 @@ Item {
                 y: trigger.height + Style.spacing.xxs
                 width: trigger.width
                 margins: Style.space(12)
+                bottomMargin: Math.max(Style.space(12), root.QsWindow.window?.barBelow || 0)
                 implicitHeight: Math.min(resultList.contentHeight + Style.space(50), root.popupRowHeight * 6 + 5 * Style.spacing.labelGap + Style.space(50))
                 padding: Style.spacing.hairline
                 leftPadding: Border.left(root.popupBorderSpec) + Style.spacing.hairline
@@ -264,6 +276,7 @@ Item {
                 }
 
                 onOpened: {
+                    pointerGate.reset();
                     searchField.text = "";
                     root.recomputeFiltered();
                     Qt.callLater(function () {
@@ -451,7 +464,10 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onPositionChanged: resultList.currentIndex = resultRow.index
+                                    onPositionChanged: function (mouse) {
+                                        if (pointerGate.moved(this, mouse))
+                                            resultList.currentIndex = resultRow.index;
+                                    }
                                     onClicked: root.toggleValue(resultRow.modelData.value)
                                 }
                             }

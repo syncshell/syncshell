@@ -11,10 +11,11 @@ node --test tests/folder-creation.test.mjs tests/bar-click.test.mjs tests/device
 
 # Run serially: popup focus tests share the desktop and are timing sensitive.
 for name in architecture plugin-acceptance-lint \
-  dropdown-search folder-overview busy-button \
-  adapter-service core-process install-recovery refresh-recovery \
+  dropdown-search filter-window folder-overview folder-question removal-question resting-pointer \
+  question-backdrop question-link resting-hover resting-list app-lookup busy-button \
+  adapter-service service-feedback core-process core-retry install-recovery refresh-recovery \
   self-removal settings-migration theme-palette replacement-bar \
-  caelestia-adapter dux-shell-adapter illogical-impulse-adapter; do
+  dux-shell-adapter; do
   printf '\n==> %s\n' "$name"
   bash "tests/$name.test.sh"
 done

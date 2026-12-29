@@ -12,6 +12,8 @@ FocusScope {
     property bool busy: false
     property string error: ""
     property int selectedChoice: 2
+    // The second click of the double-click that opened the question.
+    property bool settling: false
     property string fontFamily: Style.font.family
     readonly property var cardBorderSpec: Border.surfaceSpec("menu", "border", Commons.Color.menu.border, Math.max(1, Style.space(1)))
     readonly property var selectedBorderSpec: Border.surfaceSpec("menu", "selected-border", Commons.Color.menu.selectedBorder, 0)
@@ -31,12 +33,40 @@ FocusScope {
     }
 
     visible: opened
-    onOpenedChanged: if (opened)
-        selectedChoice = 2
+    onOpenedChanged: {
+        settling = opened;
+        if (opened) {
+            selectedChoice = 2;
+            pointerGate.reset();
+        }
+    }
+
+    // A question can open right under a resting pointer; only a moving one
+    // selects.
+    PointerMoveGate {
+        id: pointerGate
+        referenceItem: root
+    }
+
+    Timer {
+        interval: Qt.styleHints.mouseDoubleClickInterval
+        running: root.settling
+        onTriggered: root.settling = false
+    }
 
     Rectangle {
         anchors.fill: parent
         color: Commons.Color.menu.scrim
+
+        // Keeps the mouse from everything behind the question.
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.AllButtons
+            onClicked: if (!root.settling && !root.busy)
+                root.canceled()
+            onWheel: {}
+        }
 
         BorderSurface {
             width: Math.min(parent.width - Style.spacing.panelPadding * 2, Style.space(480))
@@ -45,6 +75,11 @@ FocusScope {
             radius: Style.cornerRadius
             color: Commons.Color.menu.background
             borderSpec: root.cardBorderSpec
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {}
+            }
 
             Column {
                 id: confirmationColumn
@@ -57,7 +92,7 @@ FocusScope {
                 Text {
                     width: parent.width
                     bottomPadding: Style.spacing.sm
-                    text: "Remove Syncthing plugin ?"
+                    text: "Remove Syncthing plugin?"
                     textFormat: Text.PlainText
                     color: Commons.Color.menu.text
                     font.family: root.fontFamily
@@ -77,7 +112,7 @@ FocusScope {
                 }
 
                 Repeater {
-                    model: ["Yes (preserve plugin settings)", "Yes (delete plugin settings)", "No / abort"]
+                    model: ["Remove, keep settings", "Remove with settings", "Cancel"]
 
                     delegate: BorderSurface {
                         id: choiceRow
@@ -115,8 +150,14 @@ FocusScope {
                             enabled: !root.busy
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: root.selectedChoice = choiceRow.index
-                            onClicked: root.choose()
+                            onPositionChanged: function (mouse) {
+                                if (pointerGate.moved(this, mouse))
+                                    root.selectedChoice = choiceRow.index;
+                            }
+                            onClicked: if (!root.settling) {
+                                root.selectedChoice = choiceRow.index;
+                                root.choose();
+                            }
                         }
                     }
                 }

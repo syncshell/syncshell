@@ -43,10 +43,22 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
-            StyledText {
+            RowLayout {
                 Layout.fillWidth: true
-                text: "Syncthing"
-                font: Tokens.font.title.medium
+                spacing: Tokens.spacing.small
+                StyledText {
+                    text: "Syncshell"
+                    font: Tokens.font.title.medium
+                    Layout.alignment: Qt.AlignBaseline
+                }
+                StyledText {
+                    text: "(BACKEND: SYNCTHING)"
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.label.medium
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignBaseline
+                }
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -54,15 +66,16 @@ ColumnLayout {
                 StyledText {
                     Layout.preferredWidth: implicitWidth
                     Layout.minimumWidth: 0
-                    text: root.service.device(root.service.localDeviceId)?.name || "This device"
+                    text: root.service.knownDeviceName || "This device"
                     textFormat: Text.PlainText
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.medium
                     elide: Text.ElideRight
                 }
                 SharedWidgetIdCopyButton {
-                    value: root.service.localDeviceId
-                    caption: "device ID"
+                    visible: value !== ""
+                    value: root.service.knownDeviceId
+                    font: Tokens.font.label.medium
                     help: "Copy device ID"
                     onCopySucceeded: root.controller.showNotice("Device ID copied", 5000)
                 }
@@ -72,10 +85,17 @@ ColumnLayout {
         StyledSwitch {
             visible: root.service.canControlService
             checked: root.service.lifecycle.active === true
-            disabled: root.controller.busy || !!root.controller.view.form || !!root.controller.view.confirmation
+            disabled: root.service.serviceToggling || !!root.controller.view.form || !!root.controller.view.confirmation
             onToggled: {
                 root.controller.requestServiceToggle();
                 checked = Qt.binding(() => root.service.lifecycle.active === true);
+            }
+            SharedWidgetToolTip {
+                visible: switchHover.hovered
+                text: root.service.lifecycle.active === true ? "Stop syncing" : "Start syncing"
+            }
+            HoverHandler {
+                id: switchHover
             }
         }
     }
@@ -85,7 +105,15 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.WordWrap
         visible: text !== ""
-        color: root.statusError ? Model.statusColour(Colours.palette, "error") : Colours.palette.m3onSurfaceVariant
+        color: Model.statusColour(Colours.palette, Model.connectionRole(root.service))
+    }
+    StyledText {
+        Layout.fillWidth: true
+        text: root.controller.appWarning
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        visible: text !== ""
+        color: Model.statusColour(Colours.palette, "warning")
     }
     // Omarchy shows an action notice in green for 10 s, then fades it out.
     property string shownNotice: ""
@@ -145,18 +173,20 @@ ColumnLayout {
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
+        // Omarchy sets the counts off from the lines above.
+        Layout.topMargin: Tokens.spacing.medium - root.spacing
         label: "Folders"
-        value: String(root.service.folderCount)
+        value: root.service.online ? String(root.service.folderCount) : "—"
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Devices"
-        value: root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected"
+        value: root.service.online ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "—"
     }
     SharedWidgetInfoPair {
         Layout.fillWidth: true
         label: "Tracked"
-        value: Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes)
+        value: root.service.online ? Model.fileCount(root.totals.files) + " · " + Model.bytes(root.totals.bytes) : "—"
     }
 
 }

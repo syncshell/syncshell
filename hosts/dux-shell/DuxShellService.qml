@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import qs.Common
 import qs.Modules.Plugins
 import "../../shared" as Shared
 import "../../shared/Paths.js" as Paths
@@ -15,6 +17,8 @@ PluginComponent {
     property bool ownsService: false
     readonly property string error: collisionError || settings.validationError
     readonly property string connectionKey: JSON.stringify([settings.values.configPath, settings.values.endpoint, settings.values.credentialFile, settings.values.tlsCertificate, settings.values.expectedDeviceId, settings.values.lifecycleAuthorized, settings.values.lifecycleUnit, settings.values.lifecycleConfig])
+
+    readonly property string launchPrefix: String(SettingsData.launchPrefix || "").trim() || Quickshell.env("DMS_DEFAULT_LAUNCH_PREFIX") || ""
 
     function publish() {
         if (!pluginService || !pluginId)
@@ -59,6 +63,14 @@ PluginComponent {
         active: root.ownsService && settingsController.valid && !root.collisionError
         sourceComponent: Shared.AdapterService {
             bundleRoot: root.bundleRoot
+            apps.commands: ({
+                    tui: settingsController.values.tuiCommand,
+                    gui: settingsController.values.guiCommand
+                })
+            apps.copyText: text => Quickshell.execDetached(["dms", "cl", "copy", text])
+            // As DMS starts programs from its launcher.
+            apps.terminal: SessionData.resolveTerminal() ? [SessionData.resolveTerminal(), "-e"] : []
+            apps.windowPrefix: root.launchPrefix ? ["sh", "-c", root.launchPrefix + ' "$@"', "sh"] : []
             probeIntervalSeconds: settingsController.values.probeIntervalSeconds
             refreshIntervalSeconds: settingsController.values.refreshIntervalSeconds
             desiredServiceState: settingsController.values.desiredServiceState

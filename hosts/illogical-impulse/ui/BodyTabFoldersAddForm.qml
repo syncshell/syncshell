@@ -16,17 +16,18 @@ ColumnLayout {
         enabled: !root.controller.pending
         onCanceled: root.controller.discard()
     }
+    // Omarchy's source list: a new folder identity first, so one can get back
+    // to it, then the invitations.
     SharedWidgetDropdown {
         style: root.style
         controller: root.controller
         Layout.fillWidth: true
         selectorKey: "folder-offer"
-        label: root.accepting ? "Invitation: " + root.controller.draft.folderId : "Use a folder invitation"
+        label: root.accepting ? "Invitation: " + root.controller.draft.folderId : "Create a new folder identity"
         selectedId: root.accepting ? Model.offerKey({folderId: root.controller.draft.folderId, deviceId: root.controller.draft.pendingDeviceId}) : ""
-        options: root.controller.offerRows
-        visible: options.length > 0 || root.accepting
+        options: [{id: "", label: "Create a new folder identity"}].concat(root.controller.offerRows)
+        visible: root.controller.offerRows.length > 0 || root.accepting
         enabled: !root.controller.blocked
-        help: "Choose the exact folder and offering device. Encrypted offers require the Web UI."
         onChosen: id => root.controller.chooseFolderOffer(id)
     }
     SharedWidgetTextButton {
@@ -58,7 +59,7 @@ ColumnLayout {
             style: root.style
             text: "Browse"
             actionIcon: "browse"
-            help: "Browse for directory"
+            help: "Choose an existing local directory"
             enabled: !root.controller.blocked
             onClicked: root.controller.browse()
         }
@@ -92,7 +93,7 @@ ColumnLayout {
             style: root.style
             text: "New ID"
             actionIcon: "refresh"
-            help: "Generate a new folder ID"
+            help: "Generate a new Syncthing folder ID"
             busy: root.controller.preparing
             busyText: "Preparing ID"
             enabled: root.service.online && !root.controller.blocked
@@ -126,7 +127,7 @@ ColumnLayout {
         label: Model.selectionSummary(options, selectedIds, "Local only")
         selectedIds: root.controller.draft.deviceIds || []
         options: root.service.shareableDevices().map(device => ({
-            id: device.id, label: device.name || device.id, description: device.id
+            id: device.id, label: device.name || device.id
         }))
         enabled: !root.controller.blocked
         onChanged: ids => root.controller.edit("deviceIds", ids)

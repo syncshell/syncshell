@@ -31,7 +31,8 @@ ColumnLayout {
             }].concat(offers.map(offer => ({
                     value: JSON.stringify([offer.folderId, offer.deviceId]),
                     label: offer.label,
-                    detail: "by " + root.controller.service.deviceName(offer.deviceId)
+                    trailing: "(by " + root.controller.service.deviceName(offer.deviceId) + ")",
+                    info: Model.offerHelp(offer, root.controller.service.deviceName(offer.deviceId))
                 })))
         value: root.controller.view.draft.pendingDeviceId ? JSON.stringify([root.controller.view.draft.folderId, root.controller.view.draft.pendingDeviceId]) : ""
         disabled: root.locked
@@ -114,8 +115,7 @@ ColumnLayout {
         disabled: root.locked
         options: root.controller.service.shareableDevices().map(d => ({
                     value: d.id,
-                    label: d.name || d.id,
-                    detail: d.id
+                    label: d.name || d.id
                 }))
         selectedIds: root.deviceIds
         onToggled: id => root.controller.draft({

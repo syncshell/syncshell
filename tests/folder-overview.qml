@@ -4,7 +4,7 @@ import QtTest
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
-import "../hosts/omarchy"
+import "../hosts/omarchy/controllers"
 import "../hosts/omarchy/ui"
 import "../hosts/omarchy/models/PanelModel.js" as PanelModel
 import "../hosts/omarchy/models/PanelNavigation.js" as PanelNavigation
@@ -17,7 +17,7 @@ ShellRoot {
 
     VisualPause { id: inspection }
 
-    OmarchyPanel {
+    PanelController {
         id: panel
         function buildFolderRows() {
             return root.rows;
@@ -138,6 +138,7 @@ ShellRoot {
             } : {
                 state: "error",
                 error: "boom",
+                problem: true,
                 errors: 1
             },
             paused: {
@@ -207,8 +208,11 @@ ShellRoot {
                 root.rows = root.folders(2);
                 break;
             case 7:
-                root.check(shown.length === 1 && picker.visible && picker.options.length === 2, "return to two folders keeps the selector and one card");
-                root.check(panel.currentFolderId === "folder-0", "removed selection falls back");
+                root.check(shown.length === 0 && picker.visible && picker.options.length === 2, "a removed selection leaves none selected");
+                root.check(picker.currentText === "Select a folder" && picker.interactive, "the selector asks for another folder");
+                picker.changed("folder-0");
+                root.check(panel.currentFolderId === "folder-0", "another folder can be chosen");
+                panel.currentFolderId = "";
                 root.rows = root.viewRows(false);
                 break;
             case 8:

@@ -10,11 +10,29 @@ Column {
 
     property var controller
     property Item keyboardCursor: null
-    property Timer refreshFeedbackTimer: Timer {
-        interval: UiConstants.REFRESH_FEEDBACK_MIN_MS
-        onTriggered: Qt.callLater(refreshStatusButton.finishRefreshFeedback)
+    readonly property var keyboardRows: [[webUiButton, tuiButton, guiButton, rescanAllButton, settingsButton]]
+
+    // Dim without its program, but still there for a click or Return, which
+    // then say what is missing: the keyboard has no hover text.
+    component AppButton: SharedWidgetTextButton {
+        id: appButton
+        required property string app
+        height: Style.spacing.controlHeight
+        tooltipText: root.controller.appHelp(app)
+        bordered: true
+        foreground: root.controller.appFound(app) ? root.controller.foreground : root.controller.dim
+        keyColor: root.controller.appFound(app) ? root.controller.warning : root.controller.dim
+        fontFamily: root.controller.fontFamily
+        fontSize: Style.font.body
+        horizontalPadding: Style.space(5)
+        verticalPadding: Style.space(4)
+        hasCursor: root.keyboardCursor === appButton
+        onHovered: function (hovered) {
+            if (hovered)
+                root.actionHovered(appButton);
+        }
+        onClicked: root.controller.startApp(app)
     }
-    readonly property var keyboardRows: [[webUiButton], [rescanAllButton, refreshStatusButton, settingsButton]]
 
     signal actionHovered(Item action)
 
@@ -28,20 +46,23 @@ Column {
         foreground: root.controller.foreground
     }
 
+    // Opening on the left, acting on the right.
     Row {
         spacing: Style.space(6)
 
-        Button {
+        SharedWidgetTextButton {
             id: webUiButton
-            text: "Web UI"
+            keyText: "[w]"
+            keyColor: root.controller.warning
+            text: "ebUI"
             height: Style.spacing.controlHeight
             bordered: true
             foreground: root.controller.foreground
             fontFamily: root.controller.fontFamily
             fontSize: Style.font.body
-            horizontalPadding: Style.space(6)
+            horizontalPadding: Style.space(5)
             verticalPadding: Style.space(4)
-            enabled: root.controller.syncthing !== null && root.controller.syncthing.online
+            canActivate: root.controller.syncthing !== null && root.controller.syncthing.online
             hasCursor: root.keyboardCursor === webUiButton
             onHovered: function (hovered) {
                 if (hovered)
@@ -50,31 +71,24 @@ Column {
             onClicked: root.controller.openWebUi()
         }
 
-        Repeater {
-            model: ["TUI", "GUI"]
-
-            SharedWidgetTextButton {
-                required property string modelData
-                text: modelData
-                height: Style.spacing.controlHeight
-                tooltipText: "To be added soon."
-                canActivate: false
-                bordered: true
-                foreground: root.controller.foreground
-                disabledForeground: root.controller.dim
-                fontFamily: root.controller.fontFamily
-                fontSize: Style.font.body
-                horizontalPadding: Style.space(6)
-                verticalPadding: Style.space(4)
-            }
+        AppButton {
+            id: tuiButton
+            app: "tui"
+            keyText: "[T]"
+            text: "UI"
         }
-    }
 
-    Row {
-        spacing: Style.spacing.sm
+        AppButton {
+            id: guiButton
+            app: "gui"
+            keyText: "[G]"
+            text: "UI"
+        }
 
         SharedWidgetTextButton {
             id: rescanAllButton
+            // The rest of the row, so it always ends with the panel.
+            width: root.width - webUiButton.width - tuiButton.width - guiButton.width - settingsButton.width - 4 * parent.spacing
             height: Style.spacing.controlHeight
             iconText: "󰑐"
             text: "Rescan all folders"
@@ -96,60 +110,6 @@ Column {
                     root.actionHovered(rescanAllButton);
             }
             onClicked: root.controller.syncthing.rescanAllFolders()
-        }
-
-        SharedWidgetTextButton {
-            id: refreshStatusButton
-            property bool refreshRequested: false
-            property bool refreshSucceeded: false
-
-            function finishRefreshFeedback() {
-                if (!refreshSucceeded || refreshRequested || root.refreshFeedbackTimer.running)
-                    return;
-                refreshSucceeded = false;
-                root.controller.showNotice("Syncthing status refreshed", UiConstants.BRIEF_NOTICE_VISIBLE_MS);
-            }
-
-            iconText: "\uf21e"
-            height: Style.spacing.controlHeight
-            text: "Refresh Sync.status"
-            busyText: "Rechecking Syncthing"
-            pulseBusyIcon: true
-            tooltipText: "Request latest Syncthing state.\n" + "Active folders with current errors\n" + "rescanned and errors rechecked."
-            bordered: true
-            foreground: root.controller.foreground
-            busyForeground: root.controller.warning
-            fontFamily: root.controller.fontFamily
-            fontSize: Style.font.body
-            iconSize: Style.font.body
-            horizontalPadding: Style.space(5)
-            verticalPadding: Style.space(4)
-            busy: refreshRequested || root.refreshFeedbackTimer.running
-            canActivate: root.controller.syncthing && root.controller.syncthing.online && root.controller.syncthing.canRefresh && !root.refreshFeedbackTimer.running
-            hasCursor: root.keyboardCursor === refreshStatusButton
-            onHovered: function (hovered) {
-                if (hovered)
-                    root.actionHovered(refreshStatusButton);
-            }
-            onClicked: {
-                refreshSucceeded = false;
-                refreshRequested = root.controller.syncthing.refresh(true, function (ok) {
-                    refreshStatusButton.refreshSucceeded = ok;
-                    refreshStatusButton.finishRefreshFeedback();
-                });
-                if (refreshRequested)
-                    root.refreshFeedbackTimer.restart();
-            }
-
-            Connections {
-                target: root.controller.syncthing
-                function onRefreshingChanged() {
-                    if (!root.controller.syncthing.refreshing) {
-                        refreshStatusButton.refreshRequested = false;
-                        refreshStatusButton.finishRefreshFeedback();
-                    }
-                }
-            }
         }
 
         SharedWidgetTooltipButton {

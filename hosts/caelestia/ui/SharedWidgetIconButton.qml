@@ -16,6 +16,8 @@ IconButton {
     type: IconButton.Tonal
     inactiveColour: Colours.palette.m3secondaryContainer
     inactiveOnColour: danger ? Model.statusColour(Colours.palette, "error") : success ? Model.statusColour(Colours.palette, "success") : Colours.palette.m3onSecondaryContainer
+    // Measured: the font draws this one glyph a pixel too far left.
+    label.anchors.horizontalCenterOffset: icon === "share" ? 1 : 0
     enabled: !disabled
     activeFocusOnTab: enabled
     border.width: activeFocus ? 2 : 0

@@ -6,6 +6,7 @@ import qs.services
 import qs.modules.common
 import qs.syncshell as Syncshell
 import "controllers"
+import "models/PanelModel.js" as Model
 import "ui/ii" as Material
 import "ui/waffle" as Waffle
 
@@ -29,6 +30,7 @@ Scope {
     function close() {
         openTimer.stop();
         panelController.presentationActive = false;
+        panelController.appStarted = false;
         opened = false;
         if (trigger)
             trigger.forceActiveFocus();
@@ -45,9 +47,12 @@ Scope {
         if (!window || !window.screen)
             return;
         invokingScreen = window.screen;
-        var point = item.mapToGlobal(0, 0);
-        anchorRect = Qt.rect(point.x - invokingScreen.x, point.y - invokingScreen.y, item.width, item.height);
         edge = family === "waffle" ? (Config.options.waffles.bar.bottom ? "bottom" : "top") : Config.options.bar.vertical ? (Config.options.bar.bottom ? "right" : "left") : Config.options.bar.bottom ? "bottom" : "top";
+        // ii's bar window is larger than its bar, for the round corners.
+        var thickness = family === "waffle" ? window.height : Config.options.bar.vertical ? Appearance.sizes.verticalBarWidth : Appearance.sizes.barHeight;
+        var point = item.QsWindow.mapFromItem(item, 0, 0);
+        var anchor = Model.anchorOnBar(edge, Qt.rect(point.x, point.y, item.width, item.height), thickness, invokingScreen.width, invokingScreen.height);
+        anchorRect = Qt.rect(anchor.x, anchor.y, anchor.width, anchor.height);
         trigger = item;
         var nativePanelOpen = family === "waffle" && (GlobalStates.sidebarLeftOpen || GlobalStates.sidebarRightOpen);
         if (family === "waffle") {
@@ -98,6 +103,7 @@ Scope {
         onTriggered: {
             if (root.enabled && !GlobalStates.screenLocked && Quickshell.screens.indexOf(root.invokingScreen) >= 0) {
                 panelController.presentationActive = true;
+                panelController.panelOpened();
                 root.opened = true;
                 panelController.reopen();
             }
@@ -141,6 +147,11 @@ Scope {
         id: illogicalService
         active: root.enabled && Config.ready && settingsController.ready && root.predecessorExited
         monochromeIcon: settingsController.values.monochrome
+        apps.terminal: String(Config.options.apps.terminal).trim().split(/\s+/).concat("-e")
+        apps.commands: ({
+                tui: settingsController.values.tuiCommand,
+                gui: settingsController.values.guiCommand
+            })
         desiredServiceState: settingsController.values.desiredServiceState || "enabled"
         onDesiredStateChosen: value => settingsController.saveDesiredState(value)
         probeIntervalSeconds: settingsController.values.probeIntervalSeconds
@@ -158,6 +169,7 @@ Scope {
         id: panelController
         service: illogicalService
         onCloseRequested: root.close()
+        onAppCommandCopied: settingsController.opened = false
     }
     SettingsController {
         id: settingsController

@@ -23,9 +23,15 @@ FocusScope {
     property real mainWidth: Math.min(availableWidth - 32, Tokens.font.body.small.pointSize * 40)
     readonly property real gap: Tokens.spacing.large
     readonly property bool hasForm: !!controller.view.form
+    readonly property string folderPlaceholder: Model.folderPlaceholder(controller.service)
+    readonly property bool noFolders: controller.view.tab === "folders" && folderPlaceholder !== ""
+    // The list and the card go with the last folder, and the focus with them.
+    // Not through noFolders, which may still hold its old value here.
+    onFolderPlaceholderChanged: if (folderPlaceholder !== "" && controller.view.tab === "folders" && !hasForm)
+        restore("main")
     // Tooltips stay hidden while a confirmation covers the panel.
     readonly property bool modalOpen: !!controller.view.confirmation
-    readonly property real mainNaturalHeight: header.implicitHeight + bodyContent.implicitHeight + footer.implicitHeight + gap * 2
+    readonly property real mainNaturalHeight: header.implicitHeight + bodyContent.implicitHeight + footer.implicitHeight + headerRule.implicitHeight + footerRule.implicitHeight + gap * 4
     readonly property var geometry: Model.geometry(mainWidth, hasForm ? sideContent.implicitHeight : mainNaturalHeight, availableWidth, availableHeight, anchorCenter, gap)
     signal dismissed
     implicitWidth: Math.max(1, geometry.width)
@@ -70,11 +76,23 @@ FocusScope {
                     focusFirst(sideContent);
             } else if (name === "formTrigger" && root.formTrigger?.enabled && root.formTrigger.visible)
                 root.formTrigger.forceActiveFocus();
-            else
+            else if (!root.noFolders)
                 // As in Omarchy, the current tab's selector takes focus; an
                 // accepted request's button has gone by now.
                 mainSelector.focusTrigger();
+            else
+                // The panel itself takes the shortcuts. Its scope would hand
+                // the focus on to whatever had it last, hidden by now.
+                keySink.forceActiveFocus();
         });
+    }
+    Item {
+        id: keySink
+    }
+    component SectionRule: StyledRect {
+        Layout.fillWidth: true
+        implicitHeight: 1
+        color: Colours.palette.m3outlineVariant
     }
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
@@ -110,7 +128,12 @@ FocusScope {
             }
         }
         if (!event.isAutoRepeat && event.key === Qt.Key_P && !controller.view.confirmation && !hasForm) {
-            controller.requestServiceKey();
+            controller.requestServiceToggle();
+            event.accepted = true;
+            return;
+        }
+        if (!event.isAutoRepeat && (event.key === Qt.Key_T || event.key === Qt.Key_G) && !controller.view.confirmation && !hasForm) {
+            controller.startApp(event.key === Qt.Key_T ? "tui" : "gui");
             event.accepted = true;
             return;
         }
@@ -139,6 +162,10 @@ FocusScope {
             controller: root.controller
             brandedIcon: root.owner.settings?.icon === "branded"
         }
+        // Header, body and footer are ruled off, as in Omarchy's panel.
+        SectionRule {
+            id: headerRule
+        }
         StyledFlickable {
             id: bodyScroll
             Layout.fillWidth: true
@@ -158,7 +185,7 @@ FocusScope {
                 RowLayout {
                     SharedWidgetTextButton {
                         id: folderTab
-                        caption: "Folders (" + root.controller.service.folderCount + ")"
+                        caption: "Folders (" + root.controller.service.folders.length + ")"
                         isToggle: true
                         type: TextButton.Tonal
                         checked: root.controller.view.tab === "folders"
@@ -177,14 +204,22 @@ FocusScope {
                     }
                 }
                 SharedWidgetToolbar {
+                    SharedWidgetCaption {
+                        visible: root.noFolders
+                        Layout.fillWidth: true
+                        text: root.folderPlaceholder
+                    }
                     SharedWidgetDropdown {
                         id: mainSelector
+                        visible: !root.noFolders
                         Layout.fillWidth: true
-                        searchOwner: root.controller
+                        searchable: true
+                        totalCount: root.controller.view.tab === "folders" ? root.controller.service.folders.length : options.length
+                        help: root.controller.view.tab === "folders" ? "Select a configured folder,\nincluding unshared folders" : ""
                         filterController: root.controller.view.tab === "folders" ? root.controller : null
-                        totalCount: root.controller.view.tab === "folders" ? root.controller.service.folders.length : root.controller.service.remoteDevices().length
                         options: root.controller.view.tab === "folders" ? root.controller.folderOptions : root.controller.deviceOptions
                         value: root.controller.view.tab === "folders" ? root.controller.view.folderId : root.controller.view.deviceId
+                        selectedLabel: root.controller.view.tab === "folders" && root.controller.folder ? Model.label(root.controller.folder) : ""
                         placeholder: "No matching items"
                         onChosen: value => root.controller.update(root.controller.view.tab === "folders" ? {
                                 folderId: value
@@ -201,12 +236,14 @@ FocusScope {
                     }
                     SharedWidgetIconButton {
                         id: share
-                        icon: root.controller.view.tab === "folders" ? "share" : "folder_shared"
+                        visible: !root.noFolders
+                        icon: root.controller.view.tab === "folders" ? "share" : "folder_copy"
                         help: root.controller.view.tab === "folders" ? "Share folder\n(other device)" : "View folder shared\nwith selected device"
                         disabled: !root.controller.fresh || root.controller.busy || !(root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device)
                         onClicked: root.form(root.controller.view.tab === "folders" ? "share-folder" : "device-folders", root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device, share)
                     }
                     SharedWidgetIconButton {
+                        visible: !root.noFolders
                         readonly property bool folders: root.controller.view.tab === "folders"
                         readonly property bool paused: folders && !!root.controller.folder?.paused
                         icon: paused ? "link" : "close"
@@ -218,32 +255,38 @@ FocusScope {
                             if (folders)
                                 root.controller.requestFolderLinkChange();
                             else
-                                root.controller.confirm("device.remove", {
+                                root.controller.requestConfirmation("device.remove", {
                                     deviceId: root.controller.device.id,
                                     deviceName: root.controller.device.name || ""
-                                }, "Remove " + Model.label(root.controller.device) + " from this device?", "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged.");
+                                }, {
+                                    name: root.controller.device.name,
+                                    id: root.controller.device.id
+                                });
                         }
                     }
                 }
-                // One height for both tabs, as in Omarchy: the taller page
-                // sets it and the cards absorb the difference. The pages are
-                // overlaid rather than stacked, as a hidden page measures
-                // its children as empty.
+                // Each tab is as high as its own content, so More follows it
+                // at once. The pages are overlaid rather than stacked, as a
+                // hidden page measures its children as empty. The open one lies on
+                // top, as the other still catches the pointer.
                 Item {
                     id: tabPages
                     readonly property bool folders: root.controller.view.tab === "folders"
+                    visible: !root.noFolders || root.controller.service.pendingFolderOffers().length > 0
                     Layout.fillWidth: true
-                    implicitHeight: Math.max(folderPage.implicitHeight, devicePage.implicitHeight)
+                    implicitHeight: folders ? folderPage.implicitHeight : devicePage.implicitHeight
                     ColumnLayout {
                         id: folderPage
-                        anchors.fill: parent
+                        z: tabPages.folders ? 1 : 0
+                        width: parent.width
                         opacity: tabPages.folders ? 1 : 0
                         enabled: tabPages.folders
                         spacing: root.gap
                         BodyTabFoldersCard {
+                            visible: root.folderPlaceholder === ""
                             Layout.fillWidth: true
-                            Layout.fillHeight: true
                             controller: root.controller
+                            onMoreToggled: more.toggle()
                         }
                         BodyPendingRequests {
                             Layout.fillWidth: true
@@ -254,14 +297,22 @@ FocusScope {
                     }
                     ColumnLayout {
                         id: devicePage
-                        anchors.fill: parent
+                        z: tabPages.folders ? 0 : 1
+                        width: parent.width
                         opacity: tabPages.folders ? 0 : 1
                         enabled: !tabPages.folders
                         spacing: root.gap
                         BodyTabDevicesCard {
                             Layout.fillWidth: true
-                            Layout.fillHeight: true
                             controller: root.controller
+                        }
+                        SharedWidgetCaption {
+                            Layout.fillWidth: true
+                            visible: !!root.controller.device && root.controller.view.form !== "device-folders"
+                                && root.controller.service.folderIdsForDevice(root.controller.device.id).length === 0
+                            text: "No folders are shared. Share one in the Folders tab."
+                            color: Model.statusColour(Colours.palette, "warning")
+                            wrapMode: Text.Wrap
                         }
                         BodyPendingRequests {
                             Layout.fillWidth: true
@@ -271,42 +322,17 @@ FocusScope {
                         }
                     }
                 }
-                // A disclosure, as in Omarchy: chevron plus More/Less.
-                IconTextButton {
-                    id: moreToggle
-                    type: TextButton.Text
-                    // Word first, chevron after, as in Omarchy's More/Less.
-                    LayoutMirroring.enabled: true
-                    LayoutMirroring.childrenInherit: true
-                    icon: root.controller.view.more ? "expand_less" : "expand_more"
-                    text: root.controller.view.more ? "Less" : "More"
-                    activeFocusOnTab: true
-                    border.width: activeFocus ? 2 : 0
-                    border.color: Colours.palette.m3primary
-                    Accessible.role: Accessible.Button
-                    Accessible.name: root.controller.view.more ? "Hide details" : "Show details"
-                    onClicked: {
-                        root.controller.update({
-                            more: !root.controller.view.more
-                        });
-                        // A capped panel scrolls; bring the opened details into view.
-                        if (root.controller.view.more)
-                            Qt.callLater(() => bodyScroll.contentY = Math.max(0, bodyScroll.contentHeight - bodyScroll.height));
-                    }
-                    Keys.onPressed: event => {
-                        if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
-                            event.accepted = true;
-                            if (!event.isAutoRepeat)
-                                clicked();
-                        }
-                    }
-                }
                 BodyMore {
+                    id: more
                     Layout.fillWidth: true
                     controller: root.controller
-                    visible: root.controller.view.more
+                    // A capped panel scrolls; bring the opened details into view.
+                    onOpened: Qt.callLater(() => bodyScroll.contentY = Math.max(0, bodyScroll.contentHeight - bodyScroll.height))
                 }
             }
+        }
+        SectionRule {
+            id: footerRule
         }
         ColumnLayout {
             id: footer
@@ -326,7 +352,9 @@ FocusScope {
                 controller: root.controller
                 onSettingsRequested: trigger => root.form("settings", null, trigger)
             }
-            FooterShortcutHint {}
+            FooterShortcutHint {
+                service: root.controller.service
+            }
         }
     }
     // A form replaces the main page, as Caelestia's Wi-Fi password does.

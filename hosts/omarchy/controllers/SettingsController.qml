@@ -26,6 +26,7 @@ QtObject {
     property int probeIntervalSeconds: SettingsModel.DefaultProbeIntervalSeconds
     property string folderSort: SettingsModel.DefaultFolderSort
     property var folderFilters: SettingsModel.DefaultFolderFilters.slice()
+    property var appCommands: SettingsModel.defaults().appCommands
     // Latest requested value per kind; writes run one at a time from the
     // newest file text.
     property var _pendingWrites: ({})
@@ -116,6 +117,7 @@ QtObject {
         probeIntervalSeconds = parsed.probeIntervalSeconds;
         folderSort = parsed.folderSort;
         folderFilters = parsed.folderFilters;
+        appCommands = parsed.appCommands;
         _settingsValid = true;
         error = "";
         scheduleReconcile();
@@ -148,6 +150,7 @@ QtObject {
         probeIntervalSeconds = values.probeIntervalSeconds;
         folderSort = values.folderSort;
         folderFilters = values.folderFilters;
+        appCommands = values.appCommands;
         error = "";
         scheduleReconcile();
         flushWrites();
@@ -162,7 +165,7 @@ QtObject {
             return;
         }
         if (settingsExists) {
-            Quickshell.execDetached(["omarchy", "launch", "config-editor", settingsPath]);
+            Quickshell.execDetached(["omarchy-launch-editor", settingsPath]);
             return;
         }
         if (settingsProcess.running)
@@ -495,7 +498,7 @@ QtObject {
                 root._awaitingReload = true;
                 root.settingsFile.reload();
                 if (root._openAfterEnsure) {
-                    Quickshell.execDetached(["omarchy", "launch", "config-editor", root.settingsPath]);
+                    Quickshell.execDetached(["omarchy-launch-editor", root.settingsPath]);
                 }
                 if (action === "service-state") {
                     root.notice = "Syncthing service preference updated";

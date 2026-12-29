@@ -30,7 +30,7 @@ type Bridge struct {
 	server                 *http.Server
 	address, origin, token string
 	mu                     sync.Mutex
-	launch                 func(context.Context, string) error
+	launch, launchPage     func(context.Context, string) error
 }
 
 type request struct {
@@ -63,11 +63,12 @@ func New(client *syncthing.Client) (*Bridge, error) {
 		return nil, err
 	}
 	b := &Bridge{
-		client:  client,
-		address: listener.Addr().String(),
-		origin:  endpoint.Scheme + "://" + endpoint.Host,
-		token:   hex.EncodeToString(secret),
-		launch:  launch,
+		client:     client,
+		address:    listener.Addr().String(),
+		origin:     endpoint.Scheme + "://" + endpoint.Host,
+		token:      hex.EncodeToString(secret),
+		launch:     launch,
+		launchPage: launchPage,
 	}
 	b.server = &http.Server{
 		Handler:           b,
@@ -114,12 +115,31 @@ func (b *Bridge) Open(ctx context.Context, deviceID string) error {
 	if err := os.WriteFile(page, []byte(contents), 0600); err != nil {
 		return errors.New("could not prepare the private browser launch")
 	}
-	return b.launch(ctx, (&url.URL{Scheme: "file", Path: page}).String())
+	return b.launchPage(ctx, (&url.URL{Scheme: "file", Path: page}).String())
+}
+
+// launchPage opens a local page in the browser that opens web links. Left to
+// xdg-open it goes to the program for HTML files, which may be another one.
+func launchPage(ctx context.Context, target string) error {
+	query, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	browser, _ := exec.CommandContext(query, "xdg-mime", "query", "default",
+		"x-scheme-handler/http").Output()
+	if name := strings.TrimSpace(string(browser)); name != "" {
+		if start(ctx, "gtk-launch", name, target) == nil {
+			return nil
+		}
+	}
+	return launch(ctx, target)
 }
 
 func launch(ctx context.Context, target string) error {
-	// Some default applications keep xdg-open alive until their window closes.
-	command := exec.Command("xdg-open", target)
+	return start(ctx, "xdg-open", target)
+}
+
+func start(ctx context.Context, name string, args ...string) error {
+	// Some default applications keep their opener alive until the window closes.
+	command := exec.Command(name, args...)
 	if err := command.Start(); err != nil {
 		return errors.New("the default desktop application could not be started")
 	}

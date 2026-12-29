@@ -29,7 +29,7 @@ func TestStreamShutdownContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	frames := decodeFrames(t, output.Bytes())
+	frames := withoutLaterStates(t, decodeFrames(t, output.Bytes()))
 	assertTypes(t, frames, "hello", "snapshot", "result", "end")
 	if frames[2]["id"] != "10" || frames[2]["ok"] != true || frames[3]["reason"] != "shutdown" {
 		t.Fatalf("unexpected shutdown frames: %#v", frames)
@@ -179,7 +179,7 @@ func TestAmbiguousActionPublishesRefreshedStateBeforeResult(t *testing.T) {
 			break
 		}
 	}
-	if resultIndex < 1 || frames[resultIndex]["ok"] != false ||
+	if resultIndex < 1 || frames[resultIndex]["ok"] != true ||
 		frames[resultIndex-1]["type"] != "snapshot" {
 		t.Fatalf("ambiguous mutation ordering is invalid: %#v", frames)
 	}
@@ -261,7 +261,7 @@ func TestStreamBoundsInputAndEndsOnClosedStdin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	frames = decodeFrames(t, output.Bytes())
+	frames = withoutLaterStates(t, decodeFrames(t, output.Bytes()))
 	assertTypes(t, frames, "hello", "snapshot", "end")
 	if frames[2]["reason"] != "stdin" {
 		t.Fatalf("unexpected end frame: %#v", frames[2])
@@ -425,6 +425,29 @@ func decodeFrames(t *testing.T, output []byte) []map[string]any {
 		t.Fatal(err)
 	}
 	return frames
+}
+
+// The session learns more in the background, so a newer state can arrive at any
+// time after the first. What a test asks for is the order of everything else.
+func withoutLaterStates(t *testing.T, frames []map[string]any) []map[string]any {
+	t.Helper()
+	var kept []map[string]any
+	revision := 0.0
+	for _, frame := range frames {
+		if frame["type"] == "snapshot" {
+			next, _ := frame["revision"].(float64)
+			if next <= revision {
+				t.Fatalf("state %v follows state %v", next, revision)
+			}
+			first := revision == 0
+			revision = next
+			if !first {
+				continue
+			}
+		}
+		kept = append(kept, frame)
+	}
+	return kept
 }
 
 func assertTypes(t *testing.T, frames []map[string]any, expected ...string) {

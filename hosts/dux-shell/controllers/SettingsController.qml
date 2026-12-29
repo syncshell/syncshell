@@ -1,4 +1,5 @@
 import QtQuick
+import "../../../shared/Paths.js" as Paths
 
 QtObject {
     id: root
@@ -22,7 +23,9 @@ QtObject {
             endpoint: "",
             credentialFile: "",
             tlsCertificate: "",
-            expectedDeviceId: ""
+            expectedDeviceId: "",
+            tuiCommand: "default",
+            guiCommand: "default"
         })
     readonly property string validationError: validate(pluginData)
     readonly property bool valid: validationError === ""
@@ -59,6 +62,8 @@ QtObject {
             return "Unsupported desired service state";
         if (value.lifecycleAuthorized && !/^[A-Za-z0-9_.@:-]+\.service$/.test(value.lifecycleUnit))
             return "Choose an exact systemd user service unit";
+        if (!Paths.isAppCommand(value.tuiCommand) || !Paths.isAppCommand(value.guiCommand))
+            return "The TUI and the GUI must be default, a command, or a full path";
         return "";
     }
 

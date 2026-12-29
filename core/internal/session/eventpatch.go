@@ -10,9 +10,8 @@ import (
 
 // eventEffect is what a batch of events requires beyond activity reporting.
 type eventEffect struct {
-	changed      bool // public state was patched
-	hydrate      bool // the payload is not enough, reload through REST
-	resetSharing bool // remote sharing must be queried again
+	changed bool // public state was patched
+	hydrate bool // the payload is not enough, reload through REST
 }
 
 // applyEvents patches the current state from event payloads, as Syncthing's
@@ -28,10 +27,6 @@ func (s *Session) applyEvents(events []syncthing.Event) eventEffect {
 		effect := s.applyEvent(event)
 		total.changed = total.changed || effect.changed
 		total.hydrate = total.hydrate || effect.hydrate
-		total.resetSharing = total.resetSharing || effect.resetSharing
-	}
-	if total.resetSharing {
-		s.sharingLoaded = false
 	}
 	if total.changed {
 		state := &s.current.State
@@ -56,7 +51,9 @@ func (s *Session) applyEvent(event syncthing.Event) eventEffect {
 	case "FolderCompletion":
 		return s.applyFolderCompletion(event.Data)
 	case "ConfigSaved":
-		return eventEffect{hydrate: true, resetSharing: true}
+		// Local config saves do not change remote peer state; paused or
+		// unshared pairs are dropped on hydration and re-queried when they return.
+		return eventEffect{hydrate: true}
 	default:
 		// Syncthing pushes FolderCompletion itself after a device connects.
 		return eventEffect{hydrate: true}
@@ -76,6 +73,7 @@ func (s *Session) applyFolderSummary(data json.RawMessage) eventEffect {
 	// A summary computed during a scan can be logged after the StateChanged
 	// that ended it; StateChanged and hydration own the state.
 	next.State = folder.Status.State
+	next.OutOfSync, next.Problem = outOfSync(folder.Type, folder.Paused, next), hasProblem(next)
 	// The error list is not part of the summary.
 	effect := eventEffect{hydrate: next.PullErrors != folder.Status.PullErrors}
 	effect.changed = !sameFolderNumbers(folder.Status, next)
@@ -96,6 +94,7 @@ func (s *Session) applyStateChanged(data json.RawMessage) eventEffect {
 	effect := eventEffect{hydrate: payload.To == "error" || payload.From == "error"}
 	if next := boundedLabel(payload.To); folder.Status.State != next {
 		folder.Status.State = next
+		folder.judge()
 		effect.changed = true
 	}
 	return effect
@@ -114,6 +113,7 @@ func (s *Session) applyFolderErrors(data json.RawMessage) eventEffect {
 	next := normalizeFolderErrors(payload.Errors)
 	changed := !slices.Equal(folder.Status.Errors, next)
 	folder.Status.Errors = next
+	folder.judge()
 	return eventEffect{changed: changed}
 }
 
@@ -123,20 +123,8 @@ func (s *Session) applyFolderCompletion(data json.RawMessage) eventEffect {
 		return eventEffect{}
 	}
 	key := sharingKey{boundedIdentifier(payload.Folder), boundedIdentifier(payload.Device)}
-	s.storeSharing(key, payload.RemoteState)
-	folder := s.folderRef(payload.Folder)
-	if folder == nil || folder.Paused {
-		return eventEffect{}
-	}
-	var effect eventEffect
-	for index := range folder.Devices {
-		member := &folder.Devices[index]
-		if member.ID == key.device && member.RemoteState != payload.RemoteState {
-			member.RemoteState = payload.RemoteState
-			effect.changed = true
-		}
-	}
-	return effect
+	s.recordSharingEvent(key, payload.RemoteState)
+	return eventEffect{changed: s.patchFolderRemoteState(key, payload.RemoteState)}
 }
 
 // folderRef points into the current state, so stateMu must be held.
@@ -153,7 +141,9 @@ func (s *Session) folderRef(folderID string) *Folder {
 func sameFolderNumbers(a, b FolderStatus) bool {
 	return a.State == b.State && a.Error == b.Error && a.PullErrors == b.PullErrors &&
 		a.NeedTotalItems == b.NeedTotalItems && a.NeedBytes == b.NeedBytes &&
-		a.GlobalFiles == b.GlobalFiles && a.GlobalBytes == b.GlobalBytes
+		a.GlobalFiles == b.GlobalFiles && a.GlobalBytes == b.GlobalBytes &&
+		a.ReceiveOnlyTotalItems == b.ReceiveOnlyTotalItems && a.OutOfSync == b.OutOfSync &&
+		a.Problem == b.Problem
 }
 
 // hydrationGate limits event-driven hydrations: the first request runs at once,

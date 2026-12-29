@@ -43,6 +43,22 @@ StyledRect {
             sourceComponent: root.controller.form === "add-folder" ? folder : root.controller.form === "add-device" ? device : root.controller.form === "accept-device" ? accept : root.controller.form === "share-folder" ? sharing : root.controller.form === "device-folders" ? deviceFolders : null
         }
     }
+    // A question over the panel dims the form too; a click there answers no.
+    Rectangle {
+        anchors.fill: parent
+        visible: root.controller.confirmation !== null
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
+        color: Qt.rgba(0, 0, 0, Theme.scrimAlpha)
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.AllButtons
+            onClicked: root.controller.cancelConfirmation()
+        }
+    }
     Component {
         id: folder
         BodyTabFoldersAddForm {

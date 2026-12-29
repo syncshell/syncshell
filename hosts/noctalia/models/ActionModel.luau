@@ -1,10 +1,8 @@
 local Model = require("./PanelModel.luau")
 local Actions = {}
 local labels = {
-    refresh = { "Refresh", "Refreshing...", "Refreshed state" },
     ["folder.rescan"] = { "Rescan folder", "RESCANNING", "Folder rescan finished" },
     ["folder.rescan-all"] = { "Rescan all", "Rescanning...", "Folder rescans finished" },
-    ["folder.recheck-errors"] = { "Recheck errors", "Refreshing...", "Folder errors rechecked" },
     ["folder.suggest-id"] = { "Generate ID", "Generating folder ID...", "Folder ID generated" },
     ["folder.add-existing"] = { "Add folder", "Adding folder...", "Folder added" },
     ["folder.set-sharing"] = { "Save sharing", "Saving folder sharing...", "Folder sharing saved" },
@@ -32,6 +30,20 @@ function Actions.label(action, state)
     local row = assert(labels[action], "missing presentation for action " .. tostring(action))
     return row[state or 1]
 end
+
+-- The button names the action, the other one what stays.
+Actions.answers = {
+    ["folder.dismiss-pending"] = { "Reject request", "Keep request" },
+    ["device.dismiss-pending"] = { "Dismiss request", "Keep request" },
+    ["device.remove"] = { "Remove device" },
+    ["folder.pause"] = { "Unlink" },
+    ["folder.resume"] = { "Link" },
+    ["folder.forget"] = { "Forget" },
+    ["folder.add-existing"] = { "Create and add" },
+    -- Asked only for a request whose folder is already here.
+    ["folder.set-sharing"] = { "Share" },
+    ["webui.remove-profile"] = { "Restore" },
+}
 
 local function named(items, id)
     for _, item in items or {} do if item.id == id then return item end end
@@ -95,7 +107,7 @@ function Actions.notice(action, args, snapshot)
     elseif action == "folder.rescan-all" then return "Rescan complete for all folders"
     elseif action == "webui.remove-profile" then return "This adapter's Web UI profiles removed"
     end
-    -- Refreshes, service and Web UI actions report through state, not a sentence.
+    -- Service and Web UI actions report through state, not a sentence.
     return ""
 end
 

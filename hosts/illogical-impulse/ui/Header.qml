@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../models/PanelModel.js" as Model
 
-// Omarchy's header: status icon, "Syncthing" with the device name and its ID
+// Omarchy's header: status icon, "Syncshell" with the device name and its ID
 // copy, the service switch; the status or error line, a passing notice, then
 // the folder, device and tracked totals.
 ColumnLayout {
@@ -10,7 +10,6 @@ ColumnLayout {
     required property var style
     required property var controller
     readonly property var service: controller.service
-    readonly property bool fresh: service.online && service.connection.fresh
     readonly property bool canControl: service.canControlService === true
     spacing: 4
     RowLayout {
@@ -28,32 +27,36 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
-            SharedWidgetNativeText {
-                style: root.style
-                text: "Syncthing"
-                size: "title"
-                strong: true
+            RowLayout {
+                spacing: 6
+                SharedWidgetNativeText {
+                    style: root.style
+                    text: "Syncshell"
+                    size: "title"
+                    strong: true
+                    Layout.alignment: Qt.AlignBaseline
+                }
+                SharedWidgetCaption {
+                    style: root.style
+                    text: "(BACKEND: SYNCTHING)"
+                    Layout.alignment: Qt.AlignBaseline
+                }
             }
             RowLayout {
                 spacing: 2
                 SharedWidgetCaption {
                     style: root.style
-                    text: root.service.deviceName(root.service.localDeviceId) || "This device"
+                    text: root.service.knownDeviceName || "This device"
                 }
                 SharedWidgetIdCopyButton {
-                    id: ownId
                     controller: root.controller
                     style: root.style
-                    value: root.service.localDeviceId
+                    visible: value !== ""
+                    value: root.service.knownDeviceId
                     notice: "Device ID copied"
-                }
-                // Omarchy's chip names what the glyph copies.
-                SharedWidgetCaption {
-                    style: root.style
-                    text: "device ID"
-                    TapHandler {
-                        onTapped: ownId.clicked(ownId)
-                    }
+                    size: "caption"
+                    symbolSize: 12
+                    help: "Copy device ID"
                 }
             }
         }
@@ -67,6 +70,10 @@ ColumnLayout {
             visible: root.canControl
             active: visible
             sourceComponent: root.style.toggle
+            SharedWidgetHoverHelp {
+                style: root.style
+                text: root.service.lifecycle.active === true ? "Stop syncing" : "Start syncing"
+            }
             Binding {
                 target: serviceSwitch.item
                 property: "checked"
@@ -75,15 +82,11 @@ ColumnLayout {
             Binding {
                 target: serviceSwitch.item
                 property: "enabled"
-                value: root.canControl && !root.controller.blocked
+                value: root.canControl && !root.service.serviceToggling
             }
             Connections {
                 target: serviceSwitch.item
-                function onToggled() {
-                    var start = root.service.lifecycle.active !== true;
-                    root.service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {},
-                        start ? "Syncthing started" : "Syncthing stopped", "");
-                }
+                function onToggled() { root.controller.requestServiceToggle(); }
             }
         }
     }
@@ -91,9 +94,16 @@ ColumnLayout {
         objectName: "connection-error"
         style: root.style
         Layout.fillWidth: true
-        readonly property string error: Model.serviceError(root.service)
-        text: error || Model.connectionMessage(root.service)
-        tone: error ? "danger" : "muted"
+        text: Model.serviceError(root.service) || Model.connectionMessage(root.service)
+        tone: Model.connectionRole(root.service)
+        visible: text !== ""
+    }
+    SharedWidgetNativeText {
+        objectName: "app-warning"
+        style: root.style
+        Layout.fillWidth: true
+        text: root.controller.appWarning
+        tone: "warning"
         visible: text !== ""
     }
     // Omarchy's passing notice, green, under the status.
@@ -108,21 +118,23 @@ ColumnLayout {
     SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
+        valueAlignment: Text.AlignRight
         label: "Folders"
-        value: String(root.service.folderCount)
+        value: root.service.online ? String(root.service.folderCount) : "—"
     }
     SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
+        valueAlignment: Text.AlignRight
         label: "Devices"
-        value: root.fresh ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "Connection unknown"
+        value: root.service.online ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "—"
     }
     SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
         objectName: "tracked-totals"
+        valueAlignment: Text.AlignRight
         label: "Tracked"
-        value: root.controller.tracked.files + " files · " + Model.bytes(root.controller.tracked.bytes)
-            + (root.fresh ? "" : " (last reported)")
+        value: root.service.online ? Model.fileCount(root.controller.tracked.files) + " · " + Model.bytes(root.controller.tracked.bytes) : "—"
     }
 }

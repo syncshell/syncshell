@@ -7,12 +7,14 @@ import qs.Ui
 Item {
     id: root
 
+    // The key that does the same, in front of the text: "[w]" and "ebUI".
+    property string keyText: ""
+    property color keyColor: foreground
     property string text: ""
     property string busyText: text
     property string iconText: ""
     property string tooltipText: ""
     property bool busy: false
-    property bool pulseBusyIcon: false
     property bool canActivate: true
     property bool selected: false
     property bool bordered: false
@@ -35,7 +37,6 @@ Item {
     readonly property color inertForeground: busy ? busyForeground : disabledForeground
     readonly property string inertText: busy ? busyText : text
     readonly property real busyIconRotation: inertIcon.rotation
-    readonly property real busyIconScale: inertIcon.scale
     readonly property real inertContentWidth: inertIcon.implicitWidth + inertLabel.implicitWidth + (iconText !== "" && inertText !== "" ? Style.spacing.controlGap : 0)
     signal clicked
     signal hovered(bool isHovered)
@@ -47,7 +48,30 @@ Item {
         return true;
     }
 
-    implicitWidth: Math.max(interactiveButton.implicitWidth, inertContentWidth + horizontalPadding * 2 + inertButton.borderLeft + inertButton.borderRight)
+    // Omarchy's button has one color for its text.
+    component KeyLabel: Row {
+        property color keyColor
+        property color textColor
+
+        visible: root.keyText !== ""
+        anchors.centerIn: parent
+
+        Repeater {
+            model: [root.keyText, root.text]
+
+            Text {
+                required property int index
+                required property string modelData
+                textFormat: Text.PlainText
+                text: modelData
+                color: index === 0 ? keyLabel.keyColor : keyLabel.textColor
+                font.family: root.fontFamily
+                font.pixelSize: root.fontSize
+            }
+        }
+    }
+
+    implicitWidth: Math.max(interactiveButton.implicitWidth, keyLabel.implicitWidth + horizontalPadding * 2 + inertButton.borderLeft + inertButton.borderRight, inertContentWidth + horizontalPadding * 2 + inertButton.borderLeft + inertButton.borderRight)
     implicitHeight: interactiveButton.implicitHeight
 
     HoverHandler {
@@ -68,7 +92,7 @@ Item {
         id: interactiveButton
         anchors.fill: parent
         visible: root.interactive
-        text: root.text
+        text: root.keyText === "" ? root.text : ""
         iconText: root.iconText
         tooltipText: ""
         bordered: root.bordered
@@ -82,6 +106,12 @@ Item {
         horizontalPadding: root.horizontalPadding
         verticalPadding: root.verticalPadding
         onClicked: root.activate()
+
+        KeyLabel {
+            id: keyLabel
+            keyColor: root.keyColor
+            textColor: root.foreground
+        }
     }
 
     BorderSurface {
@@ -97,7 +127,13 @@ Item {
             cursorShape: Qt.ArrowCursor
         }
 
+        KeyLabel {
+            keyColor: root.inertForeground
+            textColor: root.inertForeground
+        }
+
         Row {
+            visible: root.keyText === ""
             anchors.centerIn: parent
             spacing: Style.spacing.controlGap
 
@@ -117,28 +153,7 @@ Item {
                     to: 360
                     duration: 900
                     loops: Animation.Infinite
-                    running: root.busy && !root.pulseBusyIcon
-                }
-
-                SequentialAnimation on scale {
-                    loops: Animation.Infinite
-                    running: root.busy && root.pulseBusyIcon
-                    onRunningChanged: if (!running)
-                        inertIcon.scale = 1
-
-                    NumberAnimation {
-                        from: 1
-                        to: 1.18
-                        duration: 375
-                        easing.type: Easing.OutCubic
-                    }
-
-                    NumberAnimation {
-                        from: 1.18
-                        to: 1
-                        duration: 375
-                        easing.type: Easing.InCubic
-                    }
+                    running: root.busy
                 }
             }
 

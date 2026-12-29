@@ -1,4 +1,5 @@
 shared/AdapterService.qml
+shared/AppPrograms.qml
 shared/CoreProcess.qml
 shared/Paths.js
 shared/RescanTracker.qml
@@ -27,7 +28,7 @@ hosts/dux-shell/ui/BodyTabFoldersViewOptions.qml
 hosts/dux-shell/ui/FooterActions.qml
 hosts/dux-shell/ui/FooterShortcutHint.qml
 hosts/dux-shell/ui/Header.qml
-hosts/dux-shell/ui/SettingsMenu.qml
+hosts/dux-shell/ui/SettingsPage.qml
 hosts/dux-shell/ui/SharedDialogChoice.qml
 hosts/dux-shell/ui/SharedDialogConfirm.qml
 hosts/dux-shell/ui/SharedWidgetCaption.qml
@@ -45,3 +46,4 @@ hosts/dux-shell/ui/SharedWidgetToolTip.qml
 hosts/dux-shell/ui/SharedWidgetToolbar.qml
 hosts/dux-shell/ui/SyncshellPanelPopup.qml
 hosts/dux-shell/ui/UiConstants.js
+hosts/dux-shell/ui/SharedWidgetChoice.qml

@@ -48,6 +48,10 @@ Item {
         draftFolderIds = originalFolderIds.slice();
     }
 
+    function focusFirst() {
+        (folderPicker.enabled ? folderPicker : unconfirmedPicker).focusTrigger();
+    }
+
     function reconcileDevice() {
         if (!device || device.id !== draftDeviceId) {
             reset();
@@ -199,6 +203,7 @@ Item {
         }
 
         Button {
+            focusable: true
             visible: root.originalFolderIds.length > 0
             width: parent.width
             text: root.submitting ? "SAVING..." : "SAVE SHARING"

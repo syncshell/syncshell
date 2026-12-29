@@ -35,7 +35,7 @@ QtObject {
     readonly property var folderOptions: Model.folderOptions(service ? service.folders : [], fresh, groups, sort, folder => root.folderStatus(folder))
     readonly property var deviceOptions: Model.deviceOptions(service ? service.remoteDevices() : [], fresh)
     readonly property var shareableDeviceOptions: Model.deviceOptions(service ? service.shareableDevices() : [], fresh)
-    readonly property bool busy: submitting || !!service && (service.busy || service.refreshing)
+    readonly property bool busy: submitting || !!service && service.busy
 
     property string recentlyLinkedFolderId: ""
     property Timer linkedFeedback: Timer {
@@ -56,6 +56,50 @@ QtObject {
         return Model.folderStatus(folder, fresh, recentlyLinkedFolderId, folderActive(folder), rescanning(folder));
     }
 
+    // Once the TUI or the GUI runs, the panel stays but leaves it the keyboard.
+    property bool appStarted: false
+    property string appWarning: ""
+    readonly property bool keyboardNeeded: form !== "" || confirmation !== null || !!drift
+    readonly property var apps: service ? service.apps || null : null
+    property Connections appResults: Connections {
+        target: root.apps
+        function onStopped(message) {
+            root.appWarning = message;
+        }
+    }
+    function panelOpened() {
+        appStarted = false;
+        appWarning = "";
+        if (apps)
+            apps.check();
+    }
+    function startApp(name) {
+        if (!apps)
+            return;
+        apps.start(name, function (found) {
+            appStarted = appStarted || found;
+            // What is only missing can be installed right here.
+            var missing = !found && apps.isDefault(name);
+            appWarning = missing ? "" : apps.help(name);
+            if (missing && !confirmation && !form)
+                confirmation = {
+                    action: "app.command",
+                    target: apps.commandWindow(name)
+                };
+        });
+    }
+    function copyAppCommand() {
+        var shown = confirmation.target;
+        apps.copyText(shown.copy);
+        confirmation = null;
+        focusRequested(null);
+        showNotice(shown.notice);
+    }
+    function openAppPage() {
+        if (confirmation && confirmation.action === "app.command")
+            Qt.openUrlExternally(confirmation.target.repository);
+    }
+
     signal focusRequested(var target)
     signal directoryPickerRequested
 
@@ -66,6 +110,12 @@ QtObject {
             var current = service.folderIdsForDevice(draft.deviceId);
             setDraft("ids", current.filter(id => originalShareIds.indexOf(id) < 0 || draft.ids.indexOf(id) >= 0));
             originalShareIds = current.slice();
+        } else if (form === "share-folder" && !submitting && service.folder(draft.folderId)) {
+            // Saving writes the whole list: take over what changed elsewhere,
+            // keep what was changed here.
+            var members = service.remoteDeviceIdsForFolder(draft.folderId);
+            setDraft("ids", draft.ids.filter(id => originalShareIds.indexOf(id) < 0 || members.indexOf(id) >= 0).concat(members.filter(id => originalShareIds.indexOf(id) < 0 && draft.ids.indexOf(id) < 0)));
+            originalShareIds = members.slice();
         }
         selectedFolderId = Model.retainedSelection(service.folders, selectedFolderId);
         selectedDeviceId = Model.retainedSelection(service.remoteDevices(), selectedDeviceId);
@@ -131,9 +181,10 @@ QtObject {
         } else if (nextForm === "share-folder") {
             if (!service || !service.folder(target.id))
                 return false;
+            originalShareIds = service.remoteDeviceIdsForFolder(target.id).slice();
             draft = {
                 folderId: target.id,
-                ids: service.remoteDeviceIdsForFolder(target.id).slice()
+                ids: originalShareIds.slice()
             };
         } else if (nextForm === "device-folders") {
             if (!service || !service.device(target.id))
@@ -153,6 +204,20 @@ QtObject {
         return true;
     }
 
+    // The Add form cannot accept an offer for a folder that is already here:
+    // ask to share that folder with the offering device instead.
+    function acceptFolderOffer(offer, trigger) {
+        if (!offer.existing)
+            return begin("add-folder", offer, trigger);
+        return requestConfirmation("folder.share-offer", Object.assign({
+            folderName: Model.folderName(service.folder(offer.folderId) || {
+                id: offer.folderId
+            }),
+            folderLabel: service.folderLabel(offer.folderId),
+            deviceName: service.deviceName(offer.deviceId)
+        }, offer), trigger);
+    }
+
     function chooseFolderOffer(value) {
         if (!service || busy || confirmation || form !== "add-folder")
             return false;
@@ -161,6 +226,8 @@ QtObject {
             error = "This invitation is no longer available";
             return false;
         }
+        if (offer && offer.existing)
+            return acceptFolderOffer(offer, returnFocus);
         error = "";
         draft = Object.assign({}, draft, offer ? {
             label: offer.label,
@@ -189,7 +256,7 @@ QtObject {
     }
 
     function connectionChanged() {
-        if (submitting || confirmation || form) {
+        if (submitting || form || confirmation && confirmation.action !== "app.command") {
             submitting = false;
             pendingAction = "";
             submittedDraft = null;
@@ -216,8 +283,11 @@ QtObject {
     }
 
     function cancelConfirmation() {
-        if (submitting)
+        if (submitting && confirmation.action !== "app.command")
             return false;
+        // Declining to share leaves the refusal the Add form would give.
+        if (confirmation && confirmation.action === "folder.share-offer")
+            service.actionError = "Folder ID is already configured";
         confirmation = null;
         focusRequested(returnFocus);
         return true;
@@ -226,7 +296,7 @@ QtObject {
     function requestConfirmation(action, target, trigger) {
         if (busy || confirmation)
             return false;
-        if (form && !(form === "add-folder" && action === "folder.add-existing")) {
+        if (form && !(form === "add-folder" && (action === "folder.add-existing" || action === "folder.share-offer"))) {
             error = "Finish or cancel the current form first";
             return false;
         }
@@ -266,9 +336,9 @@ QtObject {
         submittedDraft = JSON.parse(JSON.stringify(draft));
         var accepted = false;
         if (form === "add-folder") {
-            submittedDraft.path = String(draft.path || "").trim();
+            submittedDraft.path = String(draft.path || "");
             submittedDraft.folderId = String(draft.folderId || "").trim();
-            if (!submittedDraft.path || !submittedDraft.folderId)
+            if (!submittedDraft.path.trim() || !submittedDraft.folderId)
                 return reject("Directory and Folder ID are required");
             submittedDraft.label = String(draft.label || "").trim() || Model.pathLabel(submittedDraft.path);
             pendingAction = "folder.add-existing";
@@ -298,17 +368,12 @@ QtObject {
     }
 
     function requestServiceToggle(trigger) {
-        if (!service || !service.canControlService || busy || form || confirmation)
+        if (!service || !service.canControlService || submitting || form || confirmation)
             return false;
+        if (service.busy)
+            return service.queueServiceToggle();
         var action = service.lifecycle.active ? "lifecycle.stop" : "lifecycle.start";
-        return service.runAction(action, {}, service.lifecycle.active ? "Syncthing stopped" : "Syncthing started", "");
-    }
-
-    // Omarchy's switch waits for a folder action; its p key does not.
-    function requestServiceKey() {
-        if (!service || !service.busy || service.lifecycleRunning())
-            return requestServiceToggle(null);
-        return !form && !confirmation && service.canControlService ? service.queueServiceToggle() : false;
+        return service.runAction(action, {}, service.lifecycle.active ? "" : "Syncthing started", "");
     }
 
     readonly property var drift: !!service && !form && !confirmation && service.canControlService ? Model.driftDecision(service.desiredServiceState, service.lifecycle) : null
@@ -321,7 +386,11 @@ QtObject {
         return true;
     }
 
-    function confirm() {
+    function acceptConfirmation() {
+        if (confirmation && confirmation.action === "app.command") {
+            copyAppCommand();
+            return true;
+        }
         if (busy || !confirmation || !service)
             return false;
         var request = confirmation;
@@ -332,12 +401,16 @@ QtObject {
             return reject("Status is stale; refresh before changing Syncthing");
         if (action === "folder.add-existing" && !validFolderOffer(target))
             return reject("The invitation changed or disappeared; your draft has been kept");
-        if (action === "device.dismiss-pending" && !service.pendingDevices.some(device => device.id === target.id) || action === "folder.dismiss-pending" && !service.pendingFolderOffers().some(offer => offer.folderId === target.folderId && offer.deviceId === target.deviceId))
+        if (action === "device.dismiss-pending" && !service.pendingDevices.some(device => device.id === target.id) || (action === "folder.dismiss-pending" || action === "folder.share-offer") && !service.pendingFolderOffers().some(offer => offer.folderId === target.folderId && offer.deviceId === target.deviceId))
             return reject("The invitation disappeared; nothing was changed");
-        if (["folder.forget", "folder.pause", "folder.resume"].indexOf(action) >= 0 && !service.folder(target.id) || action === "device.remove" && !service.device(target.id))
+        if (["folder.forget", "folder.pause", "folder.resume"].indexOf(action) >= 0 && !service.folder(target.id) || action === "device.remove" && !service.device(target.id) || action === "folder.share-offer" && !service.folder(target.folderId))
             return reject("This target no longer exists; nothing was changed");
+        // The same ID may name another folder by now.
+        if (["folder.forget", "folder.pause", "folder.resume"].indexOf(action) >= 0 && service.folder(target.id).path !== target.path)
+            return reject("This folder was replaced; nothing was changed");
         submitting = true;
-        pendingAction = action;
+        // The core answers for the sharing change that accepts the offer.
+        pendingAction = action === "folder.share-offer" ? "folder.set-sharing" : action;
         if (action === "folder.forget")
             accepted = service.forgetFolder(target.id);
         else if (action === "device.remove")
@@ -346,6 +419,8 @@ QtObject {
             accepted = service.dismissPendingDevice(target.id, target.name);
         else if (action === "folder.dismiss-pending")
             accepted = service.dismissPendingFolder(target.folderId, target.deviceId);
+        else if (action === "folder.share-offer")
+            accepted = service.shareFolderWithOffer(target.folderId, target.deviceId);
         else if (action === "folder.pause" || action === "folder.resume") {
             linkingFolderId = action === "folder.resume" ? target.id : "";
             accepted = service.setFolderPaused(target.id, action === "folder.pause");
@@ -356,7 +431,7 @@ QtObject {
                 createDirectory: true
             }));
         else if (action === "lifecycle.start" || action === "lifecycle.stop")
-            accepted = service.runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "Syncthing stopped", "");
+            accepted = service.runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "", "");
         if (!accepted)
             return reject(service.actionError || "Action is unavailable");
         return true;

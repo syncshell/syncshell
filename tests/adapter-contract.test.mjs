@@ -14,8 +14,8 @@ function service(overrides = {}) {
     profilePolicy: {},
     configPath: "", endpoint: "", credentialFile: "", tlsCertificate: "",
     expectedDeviceId: "", canControlService: false, canStartService: false,
-    _serviceToggleQueued: false,
-    online: true, busy: false, refreshing: false, baseUrl: "http://127.0.0.1:8384",
+    _queuedToggle: "",
+    online: true, busy: false, baseUrl: "http://127.0.0.1:8384",
     homePath: "/home/test", actionError: "", actionNotice: "",
     folders: [], devices: [], pendingFolders: {}, localDeviceId: "",
     Paths: { resolveFolderPath: path => path },
@@ -69,9 +69,16 @@ test("only verified lifecycle authority permits starting an offline instance", (
   });
   assert.equal(host.setServiceEnabled(true), true);
   assert.equal(sent, "lifecycle.enable");
-  assert.equal(host.rescanAllFolders(), false);
+  assert.equal(host.rescanFolder("docs"), false);
+  assert.equal(host.actionError, "Syncthing must be online");
+  // Still starting: active, not connected, nothing to start. It can be stopped.
   host.canStartService = false;
+  host._actionRequest = "";
+  assert.equal(host.runAction("lifecycle.stop", {}, "", ""), true);
+  assert.equal(host.actionError, "");
+  host.canControlService = false;
   assert.equal(host.setServiceEnabled(true), false);
+  assert.equal(host.actionError, "This Syncthing instance is externally managed");
 });
 
 test("confirmed directory creation and invitation target survive dispatch", () => {
@@ -92,8 +99,6 @@ test("confirmed directory creation and invitation target survive dispatch", () =
   assert.equal(sent.name, "folder.dismiss-pending");
   assert.equal(sent.args.folderId, "offer");
   assert.equal(sent.args.pendingDeviceId, "SENDER");
-  host.recheckErrors();
-  assert.equal(sent.name, "folder.recheck-errors");
 });
 
 test("authorized Web UI uses the core desktop bridge", () => {
@@ -102,17 +107,6 @@ test("authorized Web UI uses the core desktop bridge", () => {
   host.runAction = name => { action = name; return true; };
   assert.equal(host.openWebUi(), true);
   assert.equal(action, "webui.open");
-});
-
-test("manual refresh retries a stopped worker after installation or startup failure", () => {
-  let restarted = 0;
-  const host = service({ core: { protocolReady: false,
-    restart() { restarted++; return true; } } });
-  assert.equal(host.refresh(), true);
-  assert.equal(restarted, 1);
-  host.busy = true;
-  assert.equal(host.refresh(), false);
-  assert.equal(restarted, 1);
 });
 
 test("action success, failure and duplicate submissions settle once", () => {
@@ -124,31 +118,40 @@ test("action success, failure and duplicate submissions settle once", () => {
     actionFinished: (...args) => finished.push(args),
   });
   Object.defineProperty(host, "busy", { get: () => !!host._actionRequest });
-  assert.equal(host.recheckErrors(), true);
+  assert.equal(host.forgetFolder("a"), true);
   assert.equal(host.busy, true);
-  assert.equal(host.recheckErrors(), false);
+  assert.equal(host.forgetFolder("a"), false);
   reply(false, null, { code: "offline", message: "Lost connection" });
   assert.equal(host.busy, false);
   assert.equal(host.actionError, "Lost connection");
   assert.equal(finished.length, 1);
-  host.recheckErrors();
+  host.forgetFolder("a");
   reply(true, {}, null);
   assert.equal(host.busy, false);
-  assert.equal(host.actionNotice, "Folder errors checked");
+  assert.match(host.actionNotice, /^Removed from Syncthing configuration/);
   assert.equal(finished.length, 2);
 });
 
 test("action notices use Omarchy's wording", () => {
+  let sent;
   const host = service({
     localDeviceId: "LOCAL",
     folders: [{ id: "docs", label: "Docs", devices: [{ id: "LOCAL" }] },
       { id: "work", label: "Work", devices: [{ id: "LOCAL" }, { id: "PEER" }] }],
-    devices: [{ id: "PEER", name: "laptop" }],
-    pendingFolders: { offer: { offeredBy: { PEER: { label: "Photos" } } } },
+    devices: [{ id: "PEER", name: "laptop" }, { id: "THIRD", name: "desktop" }],
+    pendingFolders: { offer: { offeredBy: { PEER: { label: "Photos" } } },
+      work: { offeredBy: { THIRD: { label: "Work" } } } },
     core: { protocolReady: true,
-      action(name, args, callback) { callback(true, {}, null); return "1"; } },
+      action(name, args, callback) { sent = { name, args }; callback(true, {}, null); return "1"; } },
     actionFinished() {},
   });
+  // An offer for a folder that is already here is marked, and accepting it
+  // keeps the devices already sharing.
+  assert.deepEqual(Array.from(host.pendingFolderOffers(), offer => [offer.folderId, offer.existing]),
+    [["offer", false], ["work", true]]);
+  host.shareFolderWithOffer("work", "THIRD");
+  assert.equal(sent.name, "folder.set-sharing");
+  assert.deepEqual(Array.from(sent.args.deviceIds), ["PEER", "THIRD"]);
   const notice = run => (run(), host.actionNotice);
   assert.equal(notice(() => host.setFolderPaused("docs", true)),
     "Synchronization for Docs paused. The folder ID, device associations, and data remain.");
@@ -165,6 +168,7 @@ test("action notices use Omarchy's wording", () => {
   assert.equal(notice(() => host.setFolderSharing("work", [])),
     "Folder sharing removed. The local folder remains configured.");
   assert.equal(notice(() => host.dismissPendingFolder("offer", "PEER")), "Rejected folder request for Photos.");
+  assert.equal(notice(() => host.shareFolderWithOffer("work", "THIRD")), "Work is now shared with desktop.");
   assert.equal(notice(() => host.addDevice("PEER", "laptop")),
     "laptop added. Add this device on laptop to complete connection.");
   assert.equal(notice(() => host.removeDevice("PEER", "laptop")), "laptop removed from this device.");
@@ -208,4 +212,20 @@ test("a queued service toggle waits for the core's answer, not for a running sca
   // Nothing to wait for, or no authority: nothing is queued.
   const idle = service({ canControlService: true, busy: false, _actionName: "" });
   assert.equal(idle.queueServiceToggle(), false);
+  // What was asked for stays, also when the service changed meanwhile.
+  const changed = start(false);
+  changed.host.queueServiceToggle();
+  changed.host.lifecycle = { active: false };
+  changed.answers[0](true, {}, null);
+  assert.deepEqual(changed.calls, ["folder.rescan", "lifecycle.stop"]);
+});
+
+test("the summary tells out of sync and waiting apart from syncing", () => {
+  const summary = counts => service({ phase: "ready", folderCount: 3, folderProblemCount: 0,
+    syncingFolderCount: 0, outOfSyncFolderCount: 0, waitingFolderCount: 0, ...counts }).summary();
+  assert.equal(summary({}), "Up to date");
+  assert.equal(summary({ syncingFolderCount: 2 }), "2 folders syncing");
+  assert.equal(summary({ outOfSyncFolderCount: 1, syncingFolderCount: 2 }), "1 folder out of sync");
+  assert.equal(summary({ waitingFolderCount: 1 }), "1 folder waiting for a device");
+  assert.equal(summary({ folderProblemCount: 1, outOfSyncFolderCount: 1 }), "1 folder problem");
 });
