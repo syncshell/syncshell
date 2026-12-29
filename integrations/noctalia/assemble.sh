@@ -11,10 +11,8 @@ elif (( $# > 1 )); then
     printf 'usage: assemble.sh [destination] | --export [directory]\n' >&2
     exit 2
 fi
-[[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || {
-    printf 'only Linux x86_64 has offline validation for this package\n' >&2
-    exit 1
-}
+# The bundled core, so the package is the same bytes on every machine.
+(cd -- "$root" && sha256sum --quiet --check packaging/bundled/SHA256SUMS)
 if [[ -e $destination || -L $destination ]]; then
     [[ ! -L $destination && -f $destination/.syncshell-noctalia-package ]] || {
         printf 'refusing to replace an unowned package directory\n' >&2
@@ -26,6 +24,7 @@ staging=$(mktemp -d "$(dirname -- "$destination")/.noctalia-build.XXXXXX")
 trap 'rm -rf -- "$staging"' EXIT
 mkdir -p -- "$staging/hosts" "$staging/bin" "$staging/assets/mono"
 cp -a -- "$root/hosts/noctalia" "$staging/hosts/"
+rm -f -- "$staging/hosts/noctalia/NOTES.md"
 cp -- "$root/integrations/noctalia/plugin.toml" "$staging/"
 cp -a -- "$root/integrations/noctalia/translations" "$staging/"
 cp -a -- "$root/webui" "$staging/"
@@ -36,13 +35,7 @@ cp -- "$root/LICENSE" "$staging/"
 mkdir -p -- "$staging/notices"
 cp -- "$root/packaging/bundled/LICENSE.golang" "$staging/notices/"
 cp -- "$root/hosts/noctalia/README.md" "$staging/README.md"
-(
-    cd -- "$root/core"
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
-        -ldflags='-s -w' -o "$staging/bin/syncshell-core" ./cmd/syncshell-core
-    sys_directory=$(go list -m -f '{{.Dir}}' golang.org/x/sys)
-    cp -- "$sys_directory/LICENSE" "$staging/notices/LICENSE.x-sys"
-)
+install -m 0755 -- "$root/bin/x86_64/syncshell-core" "$staging/bin/syncshell-core"
 printf 'linux/amd64\nnoctalia a5444b9a2c2bc7c1aed5c59298a268e45de14055\nplugin-api 56\n' \
     > "$staging/.syncshell-noctalia-package"
 

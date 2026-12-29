@@ -12,9 +12,22 @@ menus and forms stay short. Other releases and architectures are not
 advertised as tested. Opening directories and help
 links needs `xdg-utils`. Install and configure Syncthing separately.
 
-## Build and install
+## Install
 
-From the checkout, with Go, Python 3.11+ and standard GNU tools:
+Add this repository as a plugin source, then enable the plugin:
+
+```sh
+noctalia msg plugins source add syncshell git https://github.com/syncshell/syncshell
+noctalia msg plugins enable syncshell/syncshell
+```
+
+The same works in Settings, Plugins, with **Add source**. Noctalia downloads
+only the `syncshell/` folder and updates it by itself. Then add
+`syncshell/syncshell:bar` through the bar widget picker.
+
+## Build and install by hand
+
+From the checkout, with standard GNU tools and `jq`:
 
 ```sh
 bash integrations/noctalia/assemble.sh
@@ -45,16 +58,12 @@ outranks other sources with the same plugin ID. Review an existing
 installation before replacing it.
 
 The package needs no checkout, compiler or download at installation time.
-From the checkout, prepare a custom-source export without publishing:
+The plugin source at the top of the repository, `catalog.toml` and
+`syncshell/`, is this package, too. Write it anew after a change; CI compares it:
 
 ```sh
-bash integrations/noctalia/assemble.sh --export
+bash integrations/noctalia/assemble.sh --export "$PWD"
 ```
-
-This creates `dist/noctalia-export/catalog.toml` and its `syncshell/` payload.
-The development repository itself is not a directly installable store source.
-Store acceptance, binary policy, name availability and thumbnails remain
-publication work outside this implementation.
 
 ## Behavior
 
