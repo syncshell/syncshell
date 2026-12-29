@@ -1,14 +1,15 @@
 # DMS (Dux Shell) host
 
-This is the in-development adapter for DMS 2.1.2 (Dux Shell), formerly DankMaterialShell
-and now Dux Shell. It shares the native Syncshell worker with the other
-adapters and uses DMS plugin lifecycle, `qs.DCommon.Widgets` controls and
-the 2.0 surface roles (`cardSurface`, `chipSurface`). Earlier DMS releases
-are not supported.
-It has not yet passed native desktop acceptance or been submitted to the
-registry. Do not interpret assembly or unit tests as visual acceptance.
+The adapter for Dux Shell (DMS, formerly DankMaterialShell), stable since
+Syncshell 0.2.6. It needs DMS 2.1.2 or newer and was tested on 2.2.1 with
+Hyprland on Arch Linux. It shares the native Syncshell worker with the other
+adapters and uses DMS plugin lifecycle, `qs.DCommon.Widgets` controls and the
+2.0 surface roles (`cardSurface`, `chipSurface`).
 
-## Development package
+`plugin.json` is at the top of the repository, so DMS can install the
+repository as it is. `xdg-utils` opens folders and the Web UI.
+
+## Package for a manual install
 
 From the source repository, assemble into an empty absolute directory:
 
@@ -24,8 +25,7 @@ changed by assembly.
 
 For a manual DMS test, copy the complete `dist/dux-shell/` directory
 to a new `Syncshell` directory inside DMS's plugin directory, normally
-`~/.config/dms/plugins/`. Do not copy just the manifest or link
-the repository root. Enable Syncshell in DMS plugin settings and add its
+`~/.config/dms/plugins/`. Do not copy just the manifest. Enable Syncshell in DMS plugin settings and add its
 widget to the desired bar. Check for another `syncshell` installation and
 back up its settings first; never overwrite it with this package.
 

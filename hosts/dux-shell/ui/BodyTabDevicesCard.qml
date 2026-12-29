@@ -16,7 +16,7 @@ SharedWidgetCard {
 
     iconName: "computer"
     title: device ? device.name || "Unnamed device" : "No remote device"
-    titleHelp: "Open this device in the Web UI"
+    titleHelp: "Open the Web UI"
     titleEnabled: !!device && !!controller.service && controller.service.online
     onTitleClicked: controller.service.openWebUi()
     idValue: device ? device.id : ""

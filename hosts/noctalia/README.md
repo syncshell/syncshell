@@ -1,12 +1,10 @@
 # Syncshell for Noctalia
 
-Native Luau controls for Syncthing, backed by one bundled Go worker. Offline
-behavioral checks cover the panel and its callbacks. Native rendering,
-compositor focus and two-peer synchronization still require acceptance on a
-Noctalia system.
+Native Luau controls for Syncthing, backed by one bundled Go worker. Stable
+since Syncshell 0.2.6.
 
-Targets Linux x86_64 and Noctalia source revision
-`a5444b9a2c2bc7c1aed5c59298a268e45de14055` (release v5.6.0), plugin API 56.
+Targets Linux x86_64 and plugin API 56 (Noctalia 5.6.0 or newer), tested on
+Noctalia 5.8.0.
 Its panel follows its page (`height = "content"`, plugin API 42 or later), so
 menus and forms stay short. Other releases and architectures are not
 advertised as tested. Opening directories and help

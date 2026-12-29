@@ -202,9 +202,12 @@ func (p Policy) Prepare(assets, style string, palette map[string]string) (string
 		index := strings.ReplaceAll(string(files["gui/syncshell-modern/index.html"]),
 			`href="assets/css/theme.css"`, `href="assets/css/theme.css?v=`+generation+`"`)
 		index = strings.Replace(index, "</head>", `<script defer src="assets/js/omarchy_theme_refresh.js" data-theme-version="`+generation+`"></script></head>`, 1)
+		// The script asks for its version below the name of Omarchy's own theme.
+		refresh := strings.ReplaceAll(string(files["integration/omarchy-theme-refresh.js"]),
+			"/theme-assets/syncthing-omarchy/", "/theme-assets/"+name+"/")
 		outputs := map[string][]byte{
 			"assets/css/theme.css": []byte(wrapper), "assets/css/omarchy_syncthing_theme.css": []byte(css),
-			"assets/js/omarchy_theme_refresh.js": files["integration/omarchy-theme-refresh.js"],
+			"assets/js/omarchy_theme_refresh.js": []byte(refresh),
 			"index.html":                         []byte(index), "theme-version.txt": []byte(generation + "\n"),
 		}
 		for path, content := range outputs {

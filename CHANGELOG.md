@@ -4,6 +4,14 @@ Notable changes to Syncshell and its shell adapters are documented here.
 
 ## Unreleased
 
+## 0.2.8 - 2026-12-30
+
+- an open Web UI tab in the shell's colors follows a new palette in Dux Shell,
+  Noctalia, Caelestia and Illogical Impulse too; until now only on Omarchy
+- Dux Shell: dim behind dialogs with the theme's own color
+- say what a click on a device's name does: it opens the Web UI
+- bring the Dux Shell and Noctalia guides up to date
+
 ## 0.2.7 - 2026-12-29
 
 - Dux Shell: wait up to a minute for the next event instead of asking Syncthing
