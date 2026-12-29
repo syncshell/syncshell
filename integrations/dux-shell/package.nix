@@ -1,7 +1,7 @@
 { lib, stdenvNoCC, nodejs, bash, coreutils, findutils }:
 stdenvNoCC.mkDerivation {
   pname = "syncshell-dux-shell";
-  version = (builtins.fromJSON (builtins.readFile ./plugin.json)).version;
+  version = (builtins.fromJSON (builtins.readFile ../../plugin.json)).version;
   src = lib.fileset.toSource {
     root = ../..;
     fileset = lib.fileset.unions [
@@ -9,7 +9,7 @@ stdenvNoCC.mkDerivation {
       ../../hosts/dux-shell
       ../../integrations/assemble-qml.mjs
       ./assemble.sh
-      ./plugin.json
+      ../../plugin.json
       ./qml-files.txt
       ./import-map.json
       ../../bin
