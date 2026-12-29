@@ -233,23 +233,56 @@ Compared with the default Web UI shipped with
 | HTML/CSS/JS assets             | 2.79 MB          | 0.33 MB   | 88%       |
 | Whole Web UI assets            | 6.58 MB          | 0.48 MB   | 93%       |
 
-Three Syncshell views in Nord, followed by Syncthing's default UI. The file
-review is in beta, but should work more or less.
+The plugin opens one of three: `modern` with its own look, the same page in the
+colors of your desktop, or Syncthing's default UI. The conflict review is in
+beta, but should work more or less.
 
 <table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>Modern, dark</h4>
+      <a href="assets/webui-modern-dark.png">
+        <img src="assets/webui-modern-dark.png" width="100%"
+          alt="Files with their state on the left, folders with their activity on the right">
+      </a>
+    </td>
+    <td width="50%" valign="top">
+      <h4>Modern, light</h4>
+      <a href="assets/webui-modern-light.png">
+        <img src="assets/webui-modern-light.png" width="100%"
+          alt="The same page in its light theme">
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>In your colors: Tokyo Night</h4>
+      <a href="assets/webui-tokyo-night.png">
+        <img src="assets/webui-tokyo-night.png" width="100%"
+          alt="The Web UI in the colors of Tokyo Night">
+      </a>
+    </td>
+    <td width="50%" valign="top">
+      <h4>In your colors: Catppuccin Latte</h4>
+      <a href="assets/webui-catppuccin-latte.png">
+        <img src="assets/webui-catppuccin-latte.png" width="100%"
+          alt="The Web UI in the colors of Catppuccin Latte">
+      </a>
+    </td>
+  </tr>
   <tr>
     <td width="50%" valign="top">
       <h4>Overview (Nord theme)</h4>
       <a href="assets/webui-nord-overview.png">
         <img src="assets/webui-nord-overview.png" width="100%"
-          alt="Syncshell folders and devices in three columns under Nord">
+          alt="Files and folders with a running download under Nord">
       </a>
     </td>
     <td width="50%" valign="top">
       <h4>Notifications (Nord theme)</h4>
       <a href="assets/webui-nord-notifications.png">
         <img src="assets/webui-nord-notifications.png" width="100%"
-          alt="Syncshell notifications in their own tab under Nord">
+          alt="A new device and an offered folder, each with its actions">
       </a>
     </td>
   </tr>
@@ -258,7 +291,7 @@ review is in beta, but should work more or less.
       <h4>Conflict review (Nord theme)</h4>
       <a href="assets/webui-nord-conflicts.png">
         <img src="assets/webui-nord-conflicts.png" width="100%"
-          alt="Example current and conflict files with recheck and rename actions">
+          alt="Current files beside their conflict copies">
       </a>
     </td>
     <td width="50%" valign="top">
