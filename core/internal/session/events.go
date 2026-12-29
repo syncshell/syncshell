@@ -95,7 +95,7 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 			}
 			retry++
 			// Starting ends by an answer, a crash or the time limit. An instance
-			// gone for about 4 seconds is no restart of its own any more.
+			// gone for a few seconds is no restart of its own any more.
 			if s.starting() || retry == goneRetries && s.Current().State.Connection.Online {
 				nextRefresh = time.Now()
 			}
