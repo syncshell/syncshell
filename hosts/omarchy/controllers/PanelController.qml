@@ -385,9 +385,12 @@ QtObject {
             currentFolderId = newFolderId;
             newFolderId = "";
         }
-        if (folderById(currentFolderId))
-            return;
-        currentFolderId = folderRows.length > 0 ? folderRows[0].id : "";
+        // A folder that is gone leaves none selected: with the first one instead,
+        // the next click would hit the wrong folder.
+        if (!currentFolderId || folderRows.length === 0)
+            currentFolderId = folderRows.length > 0 ? folderRows[0].id : "";
+        if (!folderById(currentFolderId))
+            folderShareOpen = false;
     }
 
     function folderOptions() {
@@ -757,7 +760,7 @@ QtObject {
         var label = String(addLabelText || "").trim();
         if (!label)
             label = pathLabel(addPathText);
-        addSubmissionPending = syncthing.addFolder(String(addPathText || "").trim(), label, addIdText, selectedDeviceIds, selectedPendingDeviceId());
+        addSubmissionPending = syncthing.addFolder(String(addPathText || ""), label, addIdText, selectedDeviceIds, selectedPendingDeviceId());
         newFolderId = addSubmissionPending ? String(addIdText || "").trim() : "";
     }
 

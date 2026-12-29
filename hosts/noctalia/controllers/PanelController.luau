@@ -91,12 +91,11 @@ function Controller:setSnapshot(value)
     self.snapshot, self.received = value.state, value.received
     local v = self.view
     if v.form then Form.reconcile(self.snapshot, v.form) end
-    -- As in Omarchy, a selection that no longer exists falls back to the first row.
-    if not Model.find(self.snapshot.folders, v.folderId) then
-        v.folderId = ((self.snapshot.folders or {})[1] or {}).id
-    end
-    local devices = Model.remoteDevices(self.snapshot)
-    if not Model.find(devices, v.deviceId) then v.deviceId = devices[1] and devices[1].id end
+    -- One that is gone leaves none selected: with the first one instead, the
+    -- next click would hit the wrong folder or device.
+    local folders, devices = self.snapshot.folders or {}, Model.remoteDevices(self.snapshot)
+    if not v.folderId or #folders == 0 then v.folderId = folders[1] and folders[1].id end
+    if not v.deviceId or #devices == 0 then v.deviceId = devices[1] and devices[1].id end
 end
 
 function Controller:setResults(results)
@@ -289,7 +288,8 @@ function Controller:requestConfirmation(message, action, args, closeForm)
     self:closeLists()
     if self:busy() then return end
     self.view.confirm = { message = message, action = action, args = Model.copy(args),
-        closeForm = closeForm, choice = "cancel", opened = self.host.nowMs() }
+        closeForm = closeForm, choice = "cancel", opened = self.host.nowMs(),
+        path = (Model.find(self.snapshot.folders, args.folderId) or {}).path }
     self:save()
 end
 
@@ -370,6 +370,10 @@ function Controller:acceptConfirmation()
     if confirm.offer and not Form.offer(self.snapshot, confirm.offer) then
         self:notice("This folder invitation is no longer available", "error"); self:save(); return
     end
+    -- The same ID may name another folder by now.
+    if confirm.path and (Model.find(self.snapshot.folders, confirm.args.folderId) or {}).path ~= confirm.path then
+        self:notice("This folder was replaced; nothing was changed", "error"); self:save(); return
+    end
     self:send(confirm.action, confirm.args, confirm.closeForm, nil, confirm.notice)
 end
 
@@ -440,7 +444,7 @@ function Controller:submitForm()
     if kind == "addFolder" then
         local path, label = Form.trim(form.path), Form.trim(form.label)
         self:send("folder.add-existing", { folderId = Form.trim(form.folderId), label = label ~= "" and label or Model.pathLabel(path),
-            path = Model.resolvePath(path, self.host.getenv("HOME") or ""), deviceIds = Model.selected(form.selected),
+            path = Model.resolvePath((string.gsub(form.path, "^%s+", "")), self.host.getenv("HOME") or ""), deviceIds = Model.selected(form.selected),
             pendingDeviceId = form.pendingDeviceId and form.selected[form.pendingDeviceId] and form.pendingDeviceId or nil }, true)
     elseif kind == "sharing" then
         self:send("folder.set-sharing", { folderId = form.folderId, deviceIds = Model.selected(form.selected) }, true)

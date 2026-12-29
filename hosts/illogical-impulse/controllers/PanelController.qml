@@ -505,8 +505,10 @@ QtObject {
 
     function reconcileSelections() {
         var folderRows = service.folders || [], deviceRows = (service.devices || []).filter(row => row.id !== service.localDeviceId);
-        if (!Model.byId(folderRows, folderId)) folderId = folderRows.length ? folderRows[0].id : "";
-        if (!Model.byId(deviceRows, deviceId)) deviceId = deviceRows.length ? deviceRows[0].id : "";
+        // One that is gone leaves none selected: with the first one instead,
+        // the next click would hit the wrong folder or device.
+        if (!folderId || !folderRows.length) folderId = folderRows.length ? folderRows[0].id : "";
+        if (!deviceId || !deviceRows.length) deviceId = deviceRows.length ? deviceRows[0].id : "";
         if (!Model.byId(service.pendingDevices || [], pendingDeviceId))
             pendingDeviceId = (service.pendingDevices || []).length ? service.pendingDevices[0].id : "";
         if (!Model.byId(offerRows, pendingOfferId)) pendingOfferId = offerRows.length ? offerRows[0].id : "";

@@ -59,6 +59,9 @@ test("stale folders never claim ready even with a retained snapshot", () => {
   const rows = model.folderOptions(folders, false, null, "name");
   assert.ok(rows.every(row => row.group === "unknown" && row.status === "UNKNOWN"));
   assert.equal(model.retainedSelection([], "vanished"), "");
+  assert.equal(model.retainedSelection(folders, ""), folders[0].id);
+  // None: the next click must not hit another folder.
+  assert.equal(model.retainedSelection(folders, "vanished"), "vanished");
 });
 
 test("stale device options keep identity but do not claim a current connection", () => {

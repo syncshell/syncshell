@@ -33,6 +33,9 @@ test("stale state never reports current folder or device status", () => {
   assert.ok(folders.every(f => model.folderGroup(f, false) === "unknown"));
   assert.equal(model.deviceStatus({ connected: true }, false), "UNKNOWN");
   assert.equal(model.selectedId([], "gone"), "");
+  assert.equal(model.selectedId(folders, ""), folders[0].id);
+  // None: the next click must not hit another folder.
+  assert.equal(model.selectedId(folders, "gone"), "gone");
 });
 test("searching a multiselect does not remove hidden selections", () => {
   assert.deepEqual(Array.from(model.toggle(["a", "hidden"], "a")), ["hidden"]);

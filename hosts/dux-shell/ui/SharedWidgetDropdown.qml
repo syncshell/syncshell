@@ -145,6 +145,8 @@ Item {
         menu.anchor.updateAnchor();
         setSearch("");
         opened = true;
+        // Keys that still reach the panel are meant for the list.
+        trigger.forceActiveFocus();
         Qt.callLater(function () {
             list.currentIndex = Math.max(0, filteredOptions.findIndex(option => option.value === value));
             list.positionViewAtIndex(list.currentIndex, ListView.Contain);
@@ -171,6 +173,11 @@ Item {
         height: root.implicitHeight
         activeFocusOnTab: root.enabled
         Keys.onPressed: event => {
+            if (root.opened) {
+                root.handleKey(event, false);
+                event.accepted = true;
+                return;
+            }
             if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Down].indexOf(event.key) < 0)
                 return;
             event.accepted = true;

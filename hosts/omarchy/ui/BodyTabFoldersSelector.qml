@@ -11,10 +11,10 @@ SharedWidgetDropdown {
 
     showLabel: false
     searchable: true
-    interactive: controller.folderRows.length > 1
+    interactive: controller.folderRows.length > (currentFolder ? 1 : 0)
     rowHeight: Style.spacing.controlHeight
     value: controller.currentFolderId
-    displayText: currentFolder ? controller.folderDisplayLabel(controller.currentFolderId) : ""
+    displayText: currentFolder ? controller.folderDisplayLabel(controller.currentFolderId) : "Select a folder"
     options: controller.folderViewOptions()
     helpText: "Select a configured folder,\nincluding unshared folders"
     searchHeaderAccessory: Component {

@@ -110,7 +110,7 @@ Column {
             helpText: "Share folder\n(other device)"
             foreground: root.foreground
             fontFamily: root.fontFamily
-            enabled: root.syncthing && root.syncthing.online && !root.syncthing.folderMutationBusy
+            enabled: !!root.controller.currentFolderRow && root.syncthing && root.syncthing.online && !root.syncthing.folderMutationBusy
             hasCursor: root.keyboardCursor === shareFolderButton
             onHovered: function (hovered) {
                 if (hovered)

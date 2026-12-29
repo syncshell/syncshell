@@ -151,12 +151,10 @@ function deviceOptions(devices, fresh) {
     });
 }
 
+// One that is gone leaves none selected: with the first one instead, the next
+// click would hit the wrong folder or device.
 function retainedSelection(rows, selectedId) {
-    for (var index = 0; index < rows.length; index++) {
-        if (rows[index].id === selectedId)
-            return selectedId;
-    }
-    return rows.length ? rows[0].id : "";
+    return !rows.length ? "" : selectedId || rows[0].id;
 }
 
 function toggled(ids, id) {

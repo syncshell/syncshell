@@ -131,8 +131,10 @@ function options(rows, search, filters, sort, fresh, presentation) {
             help: filters === null ? deviceStateHelp(state) : stateHelp(state), group: filters === null ? "" : folderGroup(row, fresh) };
     });
 }
+// One that is gone leaves none selected: with the first one instead, the next
+// click would hit the wrong folder or device.
 function selectedId(rows, id) {
-    return byId(rows, id) ? id : rows.length ? rows[0].id : "";
+    return !rows.length ? "" : id || rows[0].id;
 }
 function initialView() {
     return { tab: "folders", anchorCenter: 0, folderId: "", deviceId: "", filters: ["active", "errors", "paused", "ready", "unknown"],

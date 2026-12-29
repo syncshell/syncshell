@@ -208,8 +208,11 @@ ShellRoot {
                 root.rows = root.folders(2);
                 break;
             case 7:
-                root.check(shown.length === 1 && picker.visible && picker.options.length === 2, "return to two folders keeps the selector and one card");
-                root.check(panel.currentFolderId === "folder-0", "removed selection falls back");
+                root.check(shown.length === 0 && picker.visible && picker.options.length === 2, "a removed selection leaves none selected");
+                root.check(picker.currentText === "Select a folder" && picker.interactive, "the selector asks for another folder");
+                picker.changed("folder-0");
+                root.check(panel.currentFolderId === "folder-0", "another folder can be chosen");
+                panel.currentFolderId = "";
                 root.rows = root.viewRows(false);
                 break;
             case 8:

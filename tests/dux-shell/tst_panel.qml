@@ -78,6 +78,21 @@ TestCase {
         function folderIdsForDevice(id) {
             return sharedFolders;
         }
+        property var members: []
+        function remoteDeviceIdsForFolder(id) {
+            return members;
+        }
+        function setFolderSharing(id, ids) {
+            return runAction("folder.set-sharing", {
+                folderId: id,
+                deviceIds: ids
+            });
+        }
+        function forgetFolder(id) {
+            return runAction("folder.forget", {
+                folderId: id
+            });
+        }
         function removeDeviceFolderShares(id, ids) {
             return runAction("device.remove-folder-shares", {
                 deviceId: id,
@@ -267,6 +282,49 @@ TestCase {
         verify(controller.submit());
         compare(backend.sent.action, "device.remove-folder-shares");
         compare(backend.sent.args.folderIds.join(","), "a");
+    }
+    function test_sharing_keeps_what_changed_elsewhere() {
+        backend.folders = [
+            {
+                id: "f",
+                path: "/srv/f"
+            }
+        ];
+        backend.members = ["stays", "removed-elsewhere", "removed-here"];
+        verify(controller.begin("share-folder", backend.folders[0], null));
+        controller.toggleDraft("removed-here");
+        controller.toggleDraft("added-here");
+        backend.members = ["stays", "removed-here", "added-elsewhere"];
+        controller.reconcile();
+        verify(controller.submit());
+        compare(backend.sent.args.deviceIds.slice().sort().join(","), "added-elsewhere,added-here,stays");
+    }
+    function test_question_does_not_hit_a_replaced_folder() {
+        backend.folders = [
+            {
+                id: "f",
+                path: "/srv/old",
+                paused: true
+            }
+        ];
+        verify(controller.requestConfirmation("folder.forget", backend.folders[0], null));
+        backend.folders = [
+            {
+                id: "f",
+                path: "/srv/new",
+                paused: true
+            }
+        ];
+        verify(!controller.acceptConfirmation());
+        compare(backend.sent, null);
+        verify(controller.error.includes("replaced"));
+    }
+    function test_space_at_the_end_reaches_the_core() {
+        controller.begin("add-folder", {}, null);
+        controller.setDraft("folderId", "f");
+        controller.setDraft("path", "/srv/f ");
+        verify(controller.submit());
+        compare(backend.sent.args.path, "/srv/f ");
     }
     function test_closed_form_cannot_submit() {
         verify(!controller.submit());

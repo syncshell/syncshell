@@ -50,7 +50,8 @@ Column {
     }
 
     function ensureSelections() {
-        if (!rowById(remoteRows, selectedDeviceId))
+        // As with folders: one that is gone leaves none selected.
+        if (!selectedDeviceId || remoteRows.length === 0)
             selectedDeviceId = remoteRows.length > 0 ? remoteRows[0].id : "";
         if (!rowById(pendingRows, selectedPendingId))
             selectedPendingId = pendingRows.length > 0 ? pendingRows[0].id : "";
@@ -156,7 +157,8 @@ Column {
             rowHeight: Style.spacing.controlHeight
             value: root.selectedDeviceId
             options: root.deviceOptions()
-            interactive: root.remoteRows.length > 1
+            interactive: root.remoteRows.length > (root.selectedDevice ? 1 : 0)
+            displayText: root.selectedDevice ? "" : "Select a device"
             foreground: root.foreground
             fontFamily: root.fontFamily
             hasCursor: root.keyboardCursor === deviceSelector

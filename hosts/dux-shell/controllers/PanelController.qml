@@ -110,6 +110,12 @@ QtObject {
             var current = service.folderIdsForDevice(draft.deviceId);
             setDraft("ids", current.filter(id => originalShareIds.indexOf(id) < 0 || draft.ids.indexOf(id) >= 0));
             originalShareIds = current.slice();
+        } else if (form === "share-folder" && !submitting && service.folder(draft.folderId)) {
+            // Saving writes the whole list: take over what changed elsewhere,
+            // keep what was changed here.
+            var members = service.remoteDeviceIdsForFolder(draft.folderId);
+            setDraft("ids", draft.ids.filter(id => originalShareIds.indexOf(id) < 0 || members.indexOf(id) >= 0).concat(members.filter(id => originalShareIds.indexOf(id) < 0 && draft.ids.indexOf(id) < 0)));
+            originalShareIds = members.slice();
         }
         selectedFolderId = Model.retainedSelection(service.folders, selectedFolderId);
         selectedDeviceId = Model.retainedSelection(service.remoteDevices(), selectedDeviceId);
@@ -175,9 +181,10 @@ QtObject {
         } else if (nextForm === "share-folder") {
             if (!service || !service.folder(target.id))
                 return false;
+            originalShareIds = service.remoteDeviceIdsForFolder(target.id).slice();
             draft = {
                 folderId: target.id,
-                ids: service.remoteDeviceIdsForFolder(target.id).slice()
+                ids: originalShareIds.slice()
             };
         } else if (nextForm === "device-folders") {
             if (!service || !service.device(target.id))
@@ -329,9 +336,9 @@ QtObject {
         submittedDraft = JSON.parse(JSON.stringify(draft));
         var accepted = false;
         if (form === "add-folder") {
-            submittedDraft.path = String(draft.path || "").trim();
+            submittedDraft.path = String(draft.path || "");
             submittedDraft.folderId = String(draft.folderId || "").trim();
-            if (!submittedDraft.path || !submittedDraft.folderId)
+            if (!submittedDraft.path.trim() || !submittedDraft.folderId)
                 return reject("Directory and Folder ID are required");
             submittedDraft.label = String(draft.label || "").trim() || Model.pathLabel(submittedDraft.path);
             pendingAction = "folder.add-existing";
@@ -398,6 +405,9 @@ QtObject {
             return reject("The invitation disappeared; nothing was changed");
         if (["folder.forget", "folder.pause", "folder.resume"].indexOf(action) >= 0 && !service.folder(target.id) || action === "device.remove" && !service.device(target.id) || action === "folder.share-offer" && !service.folder(target.folderId))
             return reject("This target no longer exists; nothing was changed");
+        // The same ID may name another folder by now.
+        if (["folder.forget", "folder.pause", "folder.resume"].indexOf(action) >= 0 && service.folder(target.id).path !== target.path)
+            return reject("This folder was replaced; nothing was changed");
         submitting = true;
         // The core answers for the sharing change that accepts the offer.
         pendingAction = action === "folder.share-offer" ? "folder.set-sharing" : action;

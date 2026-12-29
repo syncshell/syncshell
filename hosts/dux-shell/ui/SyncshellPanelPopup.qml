@@ -133,17 +133,17 @@ FocusScope {
                 return;
             item = item.parent;
         }
-        if (!event.isAutoRepeat && event.key === Qt.Key_P && !controller.confirmation && !controller.form) {
+        if (!event.isAutoRepeat && event.key === Qt.Key_P && !controller.keyboardNeeded) {
             controller.requestServiceToggle(null);
             event.accepted = true;
             return;
         }
-        if (!event.isAutoRepeat && (event.key === Qt.Key_T || event.key === Qt.Key_G) && !controller.confirmation && !controller.form) {
+        if (!event.isAutoRepeat && (event.key === Qt.Key_T || event.key === Qt.Key_G) && !controller.keyboardNeeded) {
             controller.startApp(event.key === Qt.Key_T ? "tui" : "gui");
             event.accepted = true;
             return;
         }
-        if (event.isAutoRepeat || controller.busy || controller.confirmation || controller.form)
+        if (event.isAutoRepeat || controller.busy || controller.keyboardNeeded)
             return;
         var service = controller.service;
         switch (event.key) {

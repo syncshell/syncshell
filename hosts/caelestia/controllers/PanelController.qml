@@ -423,7 +423,7 @@ QtObject {
             }
             send("folder.add-existing", {
                 folderId: d.folderId.trim(),
-                path: Paths.resolveFolderPath(d.path.trim(), service.homePath),
+                path: Paths.resolveFolderPath(d.path, service.homePath),
                 label: d.label.trim() || Model.pathLabel(d.path.trim()),
                 deviceIds: d.deviceIds,
                 pendingDeviceId: d.pendingDeviceId

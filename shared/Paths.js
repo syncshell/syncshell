@@ -10,8 +10,10 @@ function localFilePath(value) {
     return decodeURIComponent(url.pathname);
 }
 
+// Only the start is trimmed: the core refuses a name that ends in a space,
+// without it another directory would be taken.
 function resolveFolderPath(value, homePath) {
-    var path = String(value || "");
+    var path = String(value || "").replace(/^\s+/, "");
     if (path === "~")
         return homePath;
     if (path.indexOf("~/") === 0)

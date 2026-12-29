@@ -249,7 +249,12 @@ form.addPathText = " /tmp/a ";
 form.addIdText = "id";
 form.syncthing.online = true;
 form.submitAddFolder();
-assert.deepEqual(added, ["/tmp/a"]);
+// The core refuses it; "/tmp/a" is another directory.
+assert.deepEqual(added, [" /tmp/a "]);
+const paths = vm.createContext({});
+vm.runInContext(readFileSync(new URL("../shared/Paths.js", import.meta.url), "utf8").replace(".pragma library", ""), paths);
+assert.equal(paths.resolveFolderPath(" /tmp/a ", "/home/me"), "/tmp/a ");
+assert.equal(paths.resolveFolderPath(" ~/a", "/home/me"), "/home/me/a");
 
 // The new folder is chosen once it exists: a refused one must not replace the
 // folder on show.
@@ -272,3 +277,15 @@ assert.equal(list.currentFolderId, "new");
 list.currentFolderId = "old";
 list.ensureCurrentFolder();
 assert.equal(list.currentFolderId, "old");
+
+// A folder that is gone leaves none selected, and its sharing form closes.
+list.folderShareOpen = true;
+list.folderRows = [{ id: "new" }];
+list.ensureCurrentFolder();
+assert.equal(list.currentFolderId, "old");
+assert.equal(list.folderShareOpen, false);
+list.folderRows = [];
+list.ensureCurrentFolder();
+list.folderRows = [{ id: "new" }];
+list.ensureCurrentFolder();
+assert.equal(list.currentFolderId, "new");
