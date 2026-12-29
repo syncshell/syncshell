@@ -17,7 +17,7 @@ import (
 	"github.com/omarchy-QOL/syncshell/core/internal/systemduser"
 )
 
-var buildVersion = "0.2.7"
+var buildVersion = "0.2.8"
 
 type options struct {
 	session.Config

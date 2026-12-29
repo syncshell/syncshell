@@ -23,7 +23,7 @@ SharedWidgetCard {
 
     titleIcon: ""
     title: String(device.name || "Unnamed device")
-    titleHelp: "Open this device in the Web UI"
+    titleHelp: "Open the Web UI"
     titleEnabled: online
     idValue: String(device.id || "")
     idNotice: "Remote device ID copied"

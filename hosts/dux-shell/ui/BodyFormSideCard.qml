@@ -51,7 +51,7 @@ StyledRect {
         topRightRadius: root.topRightRadius
         bottomLeftRadius: root.bottomLeftRadius
         bottomRightRadius: root.bottomRightRadius
-        color: Qt.rgba(0, 0, 0, Theme.scrimAlpha)
+        color: Theme.withAlpha(Theme.scrimColor, Theme.scrimAlpha)
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true

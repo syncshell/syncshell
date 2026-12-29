@@ -37,7 +37,7 @@ function Card.render(controller, device)
         key = "device-" .. device.id,
         chip = TextButton.chip("edit-device-" .. device.id, "device-desktop", Model.deviceLabel(device), function()
             controller:openWebUi()
-        end, online, "Open this device in the Web UI"),
+        end, online, "Open the Web UI"),
         copy = IdCopyButton.render(controller, device.id, "copy-device-" .. device.id, "Copy device ID", "Remote device ID copied"),
         state = StateChip.render("device-state-" .. device.id, state,
             state == "DISCONNECTED" and (Palette.roles.muted .. "/0.6") or Palette.roles[Model.deviceStateRole(device)]),

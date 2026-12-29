@@ -41,6 +41,10 @@ func TestProfilesInstallUpdateAndOwnedCleanup(t *testing.T) {
 			if err != nil || strings.Contains(string(css), "{{") || !strings.Contains(string(css), "#101010") {
 				t.Fatalf("palette was not rendered: %v", err)
 			}
+			script, err := os.ReadFile(filepath.Join(assets, name, "assets/js/omarchy_theme_refresh.js"))
+			if err != nil || !strings.Contains(string(script), "'/theme-assets/"+name+"/theme-version.txt'") {
+				t.Fatalf("an open tab asks for another theme's version: %v", err)
+			}
 			updated := palette()
 			updated["background"] = "#121212"
 			if _, err := p.Prepare(assets, style, updated); err != nil {

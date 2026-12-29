@@ -350,7 +350,7 @@ FocusScope {
         anchors.margins: -PopoutMetrics.contentPadding
         visible: root.confirming
         radius: Theme.windowRadius
-        color: Qt.rgba(0, 0, 0, Theme.scrimAlpha)
+        color: Theme.withAlpha(Theme.scrimColor, Theme.scrimAlpha)
         // Omarchy's dim answers no.
         MouseArea {
             anchors.fill: parent
@@ -386,7 +386,7 @@ FocusScope {
         anchors.margins: -PopoutMetrics.contentPadding
         visible: !!root.controller.drift
         radius: Theme.windowRadius
-        color: Qt.rgba(0, 0, 0, Theme.scrimAlpha)
+        color: Theme.withAlpha(Theme.scrimColor, Theme.scrimAlpha)
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
