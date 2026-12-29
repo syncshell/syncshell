@@ -203,73 +203,22 @@ profiles; `modern` keeps its own appearance.
 
 ## New Web UI
 
-The web UI is independently developed as a self-contained interface under
-[syncshell-webui](https://github.com/syncshell/syncshell-webui/). A bundled
-version is shipped with this plugin. It keeps Syncthing's API and adds a modern
-look and cosmetic changes over the classical interface:
+The plugin brings its own web interface for Syncthing: every file with its
+state, sync conflicts and notifications, in the colors of your desktop. All its
+features and looks are on the page of the
+[Syncshell Web UI](https://github.com/syncshell/syncshell-webui), which also
+works without the plugin.
 
-- **Clearer layout:** folders, this device and remote devices sit alongside each
-  other on wide screens and stack on smaller ones. Current activity stays
-  visible; configuration and identification details fold away. Compact counts
-  and icon tooltips keep the cards readable.
-- **Resolve sync conflicts (beta):** the second tab lists conflict files from
-  Syncthing's index, with folder and global rechecks. File links open the
-  containing folder in your default file manager. Autoresolve restores a
-  conflict file's original name when that name is absent, preserving contents.
-- **Notifications:** a separate tab shows pending messages. Its dot follows the
-  highest severity and disappears when all messages are resolved.
-- **Smaller frontend:** The low-overhead and minimalist
-  [Preact](https://github.com/preactjs/preact) replaces
-  [AngularJS, whose support ended in 2022](https://angularjs.org/) and removes
-  most of the old JavaScript widget libraries.
-
-Compared with the default Web UI shipped with
+Compared with the default Web UI of
 [Syncthing v2.1.3](https://github.com/syncthing/syncthing/releases/tag/v2.1.3):
 
-| Measure                        | Syncthing v2.1.3 | Syncshell | Reduction |
-| ------------------------------ | ---------------- | --------- | --------- |
-| Application source (LOC)       | 8,296            | 4,299     | 48%       |
-| Readable source + vendor (LOC) | 53,096           | 9,885     | 81%       |
-| HTML/CSS/JS assets             | 2.79 MB          | 0.33 MB   | 88%       |
-| Whole Web UI assets            | 6.58 MB          | 0.48 MB   | 93%       |
-
-The plugin opens one of three: `modern` with its own look, the same page in the
-colors of your desktop, or Syncthing's default UI. The conflict review is in
-beta, but should work more or less.
+| Measure                        | Syncthing v2.1.3 | Syncshell 0.1.9 | Reduction |
+| ------------------------------ | ---------------- | --------------- | --------- |
+| Readable source + vendor (LOC) | 53,096           | 19,942          | 62%       |
+| HTML/CSS/JS assets             | 2.79 MB          | 0.51 MB         | 82%       |
+| Whole Web UI assets            | 6.58 MB          | 2.12 MB         | 68%       |
 
 <table>
-  <tr>
-    <td width="50%" valign="top">
-      <h4>Modern, dark</h4>
-      <a href="assets/webui-modern-dark.png">
-        <img src="assets/webui-modern-dark.png" width="100%"
-          alt="Files with their state on the left, folders with their activity on the right">
-      </a>
-    </td>
-    <td width="50%" valign="top">
-      <h4>Modern, light</h4>
-      <a href="assets/webui-modern-light.png">
-        <img src="assets/webui-modern-light.png" width="100%"
-          alt="The same page in its light theme">
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h4>In your colors: Tokyo Night</h4>
-      <a href="assets/webui-tokyo-night.png">
-        <img src="assets/webui-tokyo-night.png" width="100%"
-          alt="The Web UI in the colors of Tokyo Night">
-      </a>
-    </td>
-    <td width="50%" valign="top">
-      <h4>In your colors: Catppuccin Latte</h4>
-      <a href="assets/webui-catppuccin-latte.png">
-        <img src="assets/webui-catppuccin-latte.png" width="100%"
-          alt="The Web UI in the colors of Catppuccin Latte">
-      </a>
-    </td>
-  </tr>
   <tr>
     <td width="50%" valign="top">
       <h4>Overview (Nord theme)</h4>
@@ -288,7 +237,7 @@ beta, but should work more or less.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h4>Conflict review (Nord theme)</h4>
+      <h4>Conflict review, beta (Nord theme)</h4>
       <a href="assets/webui-nord-conflicts.png">
         <img src="assets/webui-nord-conflicts.png" width="100%"
           alt="Current files beside their conflict copies">
@@ -303,18 +252,6 @@ beta, but should work more or less.
     </td>
   </tr>
 </table>
-
-Open the UI through the plugin's **Web UI** button to enable local file opening
-and renaming. These actions require Syncthing and the desktop to run as the same
-user. Containers, tunnels, relative paths and symlinked paths are unsupported
-for file actions; permission errors leave files unchanged. Discovery and
-rechecks remain available without desktop access. Reopen through the plugin
-after its core restarts.
-
-For issue submission regarding the new web UI please refer to its GitHub repo
-issue section under
-[issues](https://github.com/syncshell/syncshell-webui/issues) (licensing details
-are recorded in [Syncshell Web provenance][webui-provenance]).
 
 ## Manage folders and devices from the panel
 
