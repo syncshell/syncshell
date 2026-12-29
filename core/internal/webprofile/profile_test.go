@@ -1,6 +1,9 @@
 package webprofile
 
 import (
+	"archive/tar"
+	"bytes"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -139,5 +142,78 @@ func TestProfilePaletteAndBundleValidation(t *testing.T) {
 	}
 	if _, err := p.Prepare(t.TempDir(), "modern", nil); err == nil {
 		t.Fatal("escaping bundle path was accepted")
+	}
+}
+
+func tarBundle(t *testing.T, source string, change func(name string, content []byte) []byte) string {
+	t.Helper()
+	var archive bytes.Buffer
+	writer := tar.NewWriter(&archive)
+	err := filepath.WalkDir(source, func(path string, entry os.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		name, _ := filepath.Rel(source, path)
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		content = change(name, content)
+		if err := writer.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: int64(len(content))}); err != nil {
+			return err
+		}
+		_, err = writer.Write(content)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "webui.tar")
+	if err := os.WriteFile(path, archive.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestProfileFromArchive(t *testing.T) {
+	fromDirectory := policy(t)
+	fromArchive := fromDirectory
+	fromArchive.Bundle = tarBundle(t, fromDirectory.Bundle, func(_ string, content []byte) []byte { return content })
+	installed := make([]map[string]string, 2)
+	for index, p := range []Policy{fromDirectory, fromArchive} {
+		assets := filepath.Join(t.TempDir(), "gui")
+		name, err := p.Prepare(assets, "themed", palette())
+		if err != nil {
+			t.Fatal(err)
+		}
+		installed[index] = make(map[string]string)
+		root := filepath.Join(assets, name)
+		if err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+			if err != nil || entry.IsDir() {
+				return err
+			}
+			content, err := os.ReadFile(path)
+			relative, _ := filepath.Rel(root, path)
+			installed[index][relative] = string(content)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(installed[0]) == 0 || !maps.Equal(installed[0], installed[1]) {
+		t.Fatal("the archive installs another profile than the directory")
+	}
+
+	fromArchive.Bundle = tarBundle(t, fromDirectory.Bundle, func(name string, content []byte) []byte {
+		if name == "gui/syncshell-modern/index.html" {
+			return append(content, ' ')
+		}
+		return content
+	})
+	if _, err := fromArchive.Prepare(filepath.Join(t.TempDir(), "gui"), "modern", nil); err == nil {
+		t.Fatal("a changed file in the archive was accepted")
 	}
 }

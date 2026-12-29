@@ -27,7 +27,11 @@ cp -a -- "$root/hosts/noctalia" "$staging/hosts/"
 rm -f -- "$staging/hosts/noctalia/NOTES.md"
 cp -- "$root/integrations/noctalia/plugin.toml" "$staging/"
 cp -a -- "$root/integrations/noctalia/translations" "$staging/"
-cp -a -- "$root/webui" "$staging/"
+# One file: Noctalia fetches each file of a plugin source on its own and gives
+# up after a minute. Not compressed, so that it is the same bytes everywhere.
+(cd -- "$root/webui" && find . -type f -printf '%P\0' | LC_ALL=C sort -z | tar --create --null --files-from=- \
+    --format=ustar --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=u=rw,go=r \
+    --file="$staging/webui.tar")
 cp -- "$root"/assets/status-*.svg "$staging/assets/"
 cp -- "$root"/assets/mono/status-*.svg "$staging/assets/mono/"
 cp -- "$root/assets/LICENSE.md" "$staging/assets/"
@@ -43,7 +47,7 @@ printf 'linux/amd64\nnoctalia a5444b9a2c2bc7c1aed5c59298a268e45de14055\nplugin-a
 staging_real=$(realpath -- "$staging")
 [[ -x $staging/bin/syncshell-core ]]
 [[ $(head -c 4 "$staging/bin/syncshell-core" | od -An -tx1 | tr -d ' \n') == 7f454c46 ]]
-[[ -f $staging/plugin.toml && -f $staging/LICENSE && -f $staging/webui/gui/syncshell-modern/index.html ]]
+[[ -f $staging/plugin.toml && -f $staging/LICENSE && -s $staging/webui.tar ]]
 [[ -z $(find "$staging" -type l -print -quit) ]]
 [[ -z $(find "$staging" \( -name '*.qml' -o -name '*.go' -o -name '*.cpp' -o -name TODO -o -name tests -o -name .git \) -print -quit) ]]
 
