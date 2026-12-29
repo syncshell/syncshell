@@ -31,7 +31,7 @@ node "$repo_root/integrations/assemble-qml.mjs" "$target" \
 
 install -d -- "$target/bin/x86_64" "$target/bin/aarch64" \
   "$target/assets/mono" "$target/packaging/bundled"
-install -m 0644 -- "$integration_root/plugin.json" "$target/plugin.json"
+install -m 0644 -- "$repo_root/plugin.json" "$target/plugin.json"
 install -m 0644 -- "$repo_root/hosts/dux-shell/README.md" "$target/README.md"
 install -m 0644 -- "$repo_root/LICENSE" "$repo_root/CHANGELOG.md" "$target/"
 install -m 0644 -- "$repo_root/packaging/bundled/LICENSE.golang" \

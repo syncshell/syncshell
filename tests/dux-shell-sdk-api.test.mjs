@@ -54,12 +54,12 @@ test("DMS dialog buttons use the 2.1 variants, not copied colours", () => {
 
 test("DMS manifest requires the 2.1.2 SDK", () => {
   const manifest = JSON.parse(readFileSync(join(root,
-    "integrations/dux-shell/plugin.json"), "utf8"));
+    "plugin.json"), "utf8"));
   assert.equal(manifest.requires_dms, ">=2.1.2");
 });
 
 test("settings set their required plugin ID", () => {
-  const manifest = JSON.parse(readFileSync(join(root, "integrations/dux-shell/plugin.json"), "utf8"));
+  const manifest = JSON.parse(readFileSync(join(root, "plugin.json"), "utf8"));
   const settings = sources.find(source => source.name === "ui/SettingsPage.qml").text;
   assert.match(settings, new RegExp(`^\\s*pluginId: "${manifest.id}"$`, "m"));
 });
