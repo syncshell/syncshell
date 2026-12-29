@@ -4,6 +4,33 @@ Notable changes to Syncshell and its shell adapters are documented here.
 
 ## Unreleased
 
+## 0.2.6 - 2026-12-29
+
+- move the Dux Shell (DMS) and Noctalia adapters from beta to stable, tested on
+  Dux Shell 2.2.1 and Noctalia 5.8.0
+- update the bundled Web UI to 0.1.9: a file tree with the state of every file,
+  17 languages, and saves that send only what was changed
+- open the settings file on Omarchy 4.6 again, and both files of "Manual port"
+  in an editor window each (syncshell/syncshell#147)
+- open the Web UI in your default browser, not in the program for HTML files
+- open folders that Syncthing keeps as `~/name` in Dux Shell and Illogical
+  Impulse
+- keep Omarchy's lists, filters and forms on the screen with the bar at the
+  bottom, left or right; the filters open beside their button when there is no
+  room below, in Illogical Impulse and Caelestia too
+- title the panel "Syncshell (BACKEND: SYNCTHING)" and copy an ID with one button
+  of sign and word in every shell
+- show a change as done when Syncthing carried it out but answered too late,
+  instead of "request timed out"
+- notice within about 5 seconds, instead of up to a minute, that Syncthing was
+  stopped or crashed outside the panel
+- leave nothing selected when the selected folder or device is gone, so that the
+  next click cannot hit another one
+- refuse a directory whose name ends in a space; until now the space was cut off
+  and another directory was taken
+- Dux Shell: saving a folder's sharing keeps what changed elsewhere meanwhile,
+  a question does not act on a folder that was replaced behind it, and keys
+  typed into an open list no longer reach the panel, where `p` stops Syncthing
 - look remote sharing states up in the background instead of during a refresh,
   small folders first and without the 8 s response-header cutoff: a large
   folder no longer keeps other folders at "Remote acceptance unconfirmed", its

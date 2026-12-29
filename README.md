@@ -37,7 +37,8 @@ Syncshell is a quickshell based plugin integration to
 [Syncthing](https://github.com/syncthing/syncthing). It shows syncing activity,
 supports multi-folder and multi-device manages and ships an optional redesigned
 Web UI. Versions >= 0.1.8 use a bundled Go core shared by the Linux shell
-adapters. Omarchy bar integration is stable; the other adapters are in beta.
+adapters. The Omarchy, Dux Shell and Noctalia adapters are stable; the others
+are in beta.
 
 ![Redesigned web UI on the left and Syncshell plugin on the right](preview.png)
 
@@ -147,8 +148,8 @@ If UFW is enabled, run `sudo ufw allow syncthing` to allow [device discovery and
 synchronization][firewall].
 
 The plugin supports Omarchy on Linux x86_64 and aarch64, including Apple Silicon
-M1/M2/M3 and MacBook Neo Macs running Omarchy 4.5 or later. Beta adapters for
-Dux Shell (DMS), Illogical Impulse, Caelestia, Noctalia, and Waybar can be
+M1/M2/M3 and MacBook Neo Macs running Omarchy 4.5 or later. The adapters for
+Dux Shell (DMS), Noctalia, Illogical Impulse, Caelestia, and Waybar can be
 installed manually on those systems; see `hosts/...` in the source and
 [Shell support](#shell-support). Daemon mode remains future work.
 
@@ -278,10 +279,10 @@ shared folders.
 | Shell             | Status  | Release plan       |
 | ----------------- | ------- | ------------------ |
 | Omarchy           | Stable  | stable since 0.1.0 |
-| Dux Shell (DMS)   | Beta    | beta since 0.2.5   |
+| Dux Shell (DMS)   | Stable  | stable since 0.2.6 |
 | Illogical Impulse | Beta    | beta since 0.2.5   |
 | Caelestia         | Beta    | beta since 0.2.5   |
-| Noctalia          | Beta    | beta since 0.2.5   |
+| Noctalia          | Stable  | stable since 0.2.6 |
 | Waybar            | Beta    | beta since 0.2.5   |
 | Ambxst            | Planned | TBD                |
 | iNiR              | Planned | TBD                |
@@ -292,7 +293,12 @@ See [CHANGELOG.md](CHANGELOG.md) for details.
 
 | Release | Date       | What changed                                            |
 | ------- | ---------- | ------------------------------------------------------- |
-| Future  | TBD        | stable DMS, II, Caelestia, Noctalia, Waybar adapters    |
+| Future  | TBD        | stable II, Caelestia and Waybar adapters                |
+| 0.2.6   | 2026-12-29 | move Dux Shell and Noctalia to stable                   |
+|         |            | bundle Web UI 0.1.9 with a file tree and 17 languages   |
+|         |            | start the TUI and the GUI from the panel                |
+|         |            | open settings and "Manual port" on Omarchy 4.6 again    |
+|         |            | accept requests for folders that are already here       |
 | 0.2.5   | 2026-12-06 | move DMS, II, Caelestia, Noctalia, and Waybar to beta   |
 |         |            | stop redundant Syncthing queries on large folders       |
 |         |            | show panel data under replacement bars such as Station  |
