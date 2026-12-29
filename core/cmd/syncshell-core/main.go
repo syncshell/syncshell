@@ -137,7 +137,7 @@ func parseOptions(flags *flag.FlagSet, args []string) (options, bool, error) {
 	flags.BoolVar(&config.WebProfile.Authorized, "web-profile-authorized", false,
 		"authorize owned local Web UI profile installation")
 	flags.StringVar(&config.WebProfile.Owner, "web-profile-owner", "", "profile owner identifier")
-	flags.StringVar(&config.WebProfile.Bundle, "web-profile-bundle", "", "verified Web UI bundle, a directory or a tar file")
+	flags.StringVar(&config.WebProfile.Bundle, "web-profile-bundle", "", "verified Web UI bundle directory")
 	flags.StringVar(&lifecycleKind, "lifecycle-kind", "", "authorized lifecycle kind")
 	flags.BoolVar(&config.Lifecycle.Authorized, "lifecycle-authorized", false, "authorize the exact lifecycle binding")
 	flags.StringVar(&config.Lifecycle.Unit, "lifecycle-unit", "", "exact systemd user unit")

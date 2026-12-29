@@ -4,11 +4,6 @@ Notable changes to Syncshell and its shell adapters are documented here.
 
 ## Unreleased
 
-- install the Noctalia plugin from this repository as a plugin source, without a
-  checkout or a build
-- put the Dux Shell manifest at the top of the repository, for the shell's plugin
-  registry
-
 ## 0.2.6 - 2026-12-29
 
 - move the Dux Shell (DMS) and Noctalia adapters from beta to stable, tested on

@@ -11,8 +11,10 @@ elif (( $# > 1 )); then
     printf 'usage: assemble.sh [destination] | --export [directory]\n' >&2
     exit 2
 fi
-# The bundled core, so the package is the same bytes on every machine.
-(cd -- "$root" && sha256sum --quiet --check packaging/bundled/SHA256SUMS)
+[[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || {
+    printf 'only Linux x86_64 has offline validation for this package\n' >&2
+    exit 1
+}
 if [[ -e $destination || -L $destination ]]; then
     [[ ! -L $destination && -f $destination/.syncshell-noctalia-package ]] || {
         printf 'refusing to replace an unowned package directory\n' >&2
@@ -24,14 +26,9 @@ staging=$(mktemp -d "$(dirname -- "$destination")/.noctalia-build.XXXXXX")
 trap 'rm -rf -- "$staging"' EXIT
 mkdir -p -- "$staging/hosts" "$staging/bin" "$staging/assets/mono"
 cp -a -- "$root/hosts/noctalia" "$staging/hosts/"
-rm -f -- "$staging/hosts/noctalia/NOTES.md"
 cp -- "$root/integrations/noctalia/plugin.toml" "$staging/"
 cp -a -- "$root/integrations/noctalia/translations" "$staging/"
-# One file: Noctalia fetches each file of a plugin source on its own and gives
-# up after a minute. Not compressed, so that it is the same bytes everywhere.
-(cd -- "$root/webui" && find . -type f -printf '%P\0' | LC_ALL=C sort -z | tar --create --null --files-from=- \
-    --format=ustar --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=u=rw,go=r \
-    --file="$staging/webui.tar")
+cp -a -- "$root/webui" "$staging/"
 cp -- "$root"/assets/status-*.svg "$staging/assets/"
 cp -- "$root"/assets/mono/status-*.svg "$staging/assets/mono/"
 cp -- "$root/assets/LICENSE.md" "$staging/assets/"
@@ -39,7 +36,13 @@ cp -- "$root/LICENSE" "$staging/"
 mkdir -p -- "$staging/notices"
 cp -- "$root/packaging/bundled/LICENSE.golang" "$staging/notices/"
 cp -- "$root/hosts/noctalia/README.md" "$staging/README.md"
-install -m 0755 -- "$root/bin/x86_64/syncshell-core" "$staging/bin/syncshell-core"
+(
+    cd -- "$root/core"
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
+        -ldflags='-s -w' -o "$staging/bin/syncshell-core" ./cmd/syncshell-core
+    sys_directory=$(go list -m -f '{{.Dir}}' golang.org/x/sys)
+    cp -- "$sys_directory/LICENSE" "$staging/notices/LICENSE.x-sys"
+)
 printf 'linux/amd64\nnoctalia a5444b9a2c2bc7c1aed5c59298a268e45de14055\nplugin-api 56\n' \
     > "$staging/.syncshell-noctalia-package"
 
@@ -47,7 +50,7 @@ printf 'linux/amd64\nnoctalia a5444b9a2c2bc7c1aed5c59298a268e45de14055\nplugin-a
 staging_real=$(realpath -- "$staging")
 [[ -x $staging/bin/syncshell-core ]]
 [[ $(head -c 4 "$staging/bin/syncshell-core" | od -An -tx1 | tr -d ' \n') == 7f454c46 ]]
-[[ -f $staging/plugin.toml && -f $staging/LICENSE && -s $staging/webui.tar ]]
+[[ -f $staging/plugin.toml && -f $staging/LICENSE && -f $staging/webui/gui/syncshell-modern/index.html ]]
 [[ -z $(find "$staging" -type l -print -quit) ]]
 [[ -z $(find "$staging" \( -name '*.qml' -o -name '*.go' -o -name '*.cpp' -o -name TODO -o -name tests -o -name .git \) -print -quit) ]]
 

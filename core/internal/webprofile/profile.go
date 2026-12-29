@@ -2,14 +2,12 @@
 package webprofile
 
 import (
-	"archive/tar"
 	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -103,55 +101,13 @@ func readRegular(root, relative string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-const maxBundleBytes = 16 << 20
-
-// bundleReader reads from the bundle's directory, or from one tar file of it:
-// a host that downloads file by file gets it in one piece.
-func bundleReader(bundle string) (func(name string) ([]byte, error), error) {
-	if filepath.Ext(bundle) != ".tar" {
-		return func(name string) ([]byte, error) { return readRegular(bundle, name) }, nil
-	}
-	archive, err := os.Open(bundle)
-	if err != nil {
-		return nil, errors.New("Web UI bundle is unavailable")
-	}
-	defer archive.Close()
-	files := make(map[string][]byte)
-	entries := tar.NewReader(io.LimitReader(archive, 2*maxBundleBytes))
-	for {
-		entry, err := entries.Next()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil || entry.Typeflag != tar.TypeReg || files[entry.Name] != nil {
-			return nil, errors.New("invalid Web UI bundle archive")
-		}
-		content, err := io.ReadAll(entries)
-		if err != nil {
-			return nil, errors.New("invalid Web UI bundle archive")
-		}
-		files[entry.Name] = content
-	}
-	return func(name string) ([]byte, error) {
-		content, exists := files[name]
-		if !exists || !filepath.IsLocal(name) {
-			return nil, errors.New("Web UI bundle file is unavailable")
-		}
-		return content, nil
-	}, nil
-}
-
 func (p Policy) verifiedBundle() (map[string][]byte, error) {
 	// Plugin managers may link the package root into their installation tree.
 	bundle, err := filepath.EvalSymlinks(p.Bundle)
 	if err != nil {
 		return nil, errors.New("Web UI bundle is unavailable")
 	}
-	read, err := bundleReader(bundle)
-	if err != nil {
-		return nil, err
-	}
-	manifest, err := read("SHA256SUMS")
+	manifest, err := readRegular(bundle, "SHA256SUMS")
 	if err != nil {
 		return nil, err
 	}
@@ -167,7 +123,7 @@ func (p Policy) verifiedBundle() (map[string][]byte, error) {
 		if _, exists := files[name]; exists {
 			return nil, errors.New("duplicate Web UI checksum entry")
 		}
-		content, err := read(name)
+		content, err := readRegular(bundle, name)
 		if err != nil {
 			return nil, err
 		}
@@ -176,7 +132,7 @@ func (p Policy) verifiedBundle() (map[string][]byte, error) {
 			return nil, errors.New("Web UI bundle checksum mismatch")
 		}
 		total += len(content)
-		if total > maxBundleBytes || len(files) >= 2048 {
+		if total > 16<<20 || len(files) >= 2048 {
 			return nil, errors.New("Web UI bundle exceeds profile limits")
 		}
 		files[name] = content

@@ -9,8 +9,6 @@
 /hosts/dux-shell export-ignore
 /hosts/illogical-impulse export-ignore
 /hosts/waybar export-ignore
-/syncshell export-ignore
-/catalog.toml export-ignore
 /tests export-ignore
 /tools export-ignore
 /scripts export-ignore
@@ -29,4 +27,3 @@
 
 # Keep GitHub language stats focused on authored project code.
 /webui/gui/** linguist-vendored
-/syncshell/** linguist-vendored

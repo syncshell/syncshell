@@ -12,7 +12,7 @@ end
 
 function Settings.arguments(settings, pluginDir)
     local args = { "--desktop-authorized", "--web-profile-authorized", "--web-profile-owner", "noctalia",
-        "--web-profile-bundle", pluginDir .. "/webui.tar" }
+        "--web-profile-bundle", pluginDir .. "/webui" }
     for key, flag in {
         configPath = "--config", endpoint = "--endpoint", credentialFile = "--credential-file",
         tlsCertificate = "--tls-certificate", expectedDeviceId = "--expected-device-id",
