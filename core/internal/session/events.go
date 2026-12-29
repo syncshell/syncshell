@@ -12,6 +12,7 @@ const (
 	eventPollSeconds        = 1
 	deviceTelemetryInterval = 10 * time.Second
 	startPoll               = time.Second
+	goneRetries             = 4
 )
 
 var eventTypes = []string{
@@ -93,7 +94,9 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 				return
 			}
 			retry++
-			if s.starting() { // ends by an answer, a crash or the time limit
+			// Starting ends by an answer, a crash or the time limit. An instance
+			// gone for about 4 seconds is no restart of its own any more.
+			if s.starting() || retry == goneRetries && s.Current().State.Connection.Online {
 				nextRefresh = time.Now()
 			}
 			s.reconcileScheduled(ctx, updates, time.Now(), &gate,

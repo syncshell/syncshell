@@ -179,7 +179,7 @@ func TestAmbiguousActionPublishesRefreshedStateBeforeResult(t *testing.T) {
 			break
 		}
 	}
-	if resultIndex < 1 || frames[resultIndex]["ok"] != false ||
+	if resultIndex < 1 || frames[resultIndex]["ok"] != true ||
 		frames[resultIndex-1]["type"] != "snapshot" {
 		t.Fatalf("ambiguous mutation ordering is invalid: %#v", frames)
 	}

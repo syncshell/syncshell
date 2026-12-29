@@ -88,6 +88,7 @@ type Session struct {
 
 	hydrationInterval time.Duration
 	startWindow       time.Duration
+	settleInterval    time.Duration
 	// Remote sharing from FolderCompletion, guarded by refreshMu.
 	sharing         map[sharingKey]sharingEntry
 	sharingSeq      uint64
@@ -127,6 +128,7 @@ func New(ctx context.Context, config Config) (*Session, error) {
 		refreshInterval:     60 * time.Second,
 		hydrationInterval:   5 * time.Second,
 		startWindow:         30 * time.Second,
+		settleInterval:      2 * time.Second,
 		desiredServiceState: desired,
 		configChanged:       make(chan struct{}, 1),
 		sharingWake:         make(chan struct{}, 1),

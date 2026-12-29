@@ -364,6 +364,45 @@ func TestUpdatesHydratesAfterSeedingCursor(t *testing.T) {
 	}
 }
 
+func TestUpdatesNoticeAnInstanceThatIsGone(t *testing.T) {
+	base := &eventAPI{}
+	gone := make(chan struct{})
+	coreSession := newEventSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-gone:
+			http.Error(w, "gone", http.StatusServiceUnavailable)
+			return
+		default:
+		}
+		if r.URL.Path == "/rest/events" {
+			waitContext(r.Context(), 10*time.Millisecond)
+			writeSessionJSON(w, `[]`)
+			return
+		}
+		base.ServeHTTP(w, r)
+	}))
+	ctx, cancel := context.WithCancel(context.Background())
+	updates := coreSession.Updates(ctx)
+	defer cancelEventUpdates(t, cancel, updates)
+	for next := range updates {
+		if next.State.Connection.Online {
+			break
+		}
+	}
+	close(gone)
+	deadline := time.After(8 * time.Second)
+	for {
+		select {
+		case next := <-updates:
+			if !next.State.Connection.Online {
+				return
+			}
+		case <-deadline:
+			t.Fatal("an instance that is gone still looks online")
+		}
+	}
+}
+
 func TestUpdatesRetriesFailedHydrationWithHealthyEvents(t *testing.T) {
 	base := &eventAPI{}
 	var mu sync.Mutex

@@ -583,11 +583,51 @@ func TestAmbiguousFolderPatchRefreshesAppliedState(t *testing.T) {
 
 	result := coreSession.Act(context.Background(), "folder.set-sharing",
 		ActionArguments{FolderID: "folder"})
-	if result.Error == nil || result.Error.Code != "connection" {
-		t.Fatalf("dropped response did not report a connection error: %#v", result)
+	if !result.OK {
+		t.Fatalf("a change that landed was reported as failed: %#v", result)
 	}
 	if hasPublicFolderDevice(coreSession.Current().State.Folders, "folder", remoteID) {
 		t.Fatal("ambiguous write did not refresh the applied relationship")
+	}
+}
+
+func TestUnansweredPauseIsDecidedByTheState(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		landed bool
+	}{{"lands late", true}, {"never lands", false}} {
+		t.Run(test.name, func(t *testing.T) {
+			api := &actionAPI{
+				folders: map[string]syncthing.Folder{"folder": {ID: "folder", Path: t.TempDir()}},
+				devices: []syncthing.Device{{DeviceID: "LOCAL"}},
+				pending: syncthing.PendingFolders{}, theme: "default",
+			}
+			coreSession := newActionSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodPatch {
+					api.ServeHTTP(w, r)
+					return
+				}
+				if test.landed {
+					time.AfterFunc(60*time.Millisecond, func() {
+						api.mu.Lock()
+						defer api.mu.Unlock()
+						folder := api.folders["folder"]
+						folder.Paused = true
+						api.folders["folder"] = folder
+					})
+				}
+				connection, _, _ := w.(http.Hijacker).Hijack()
+				_ = connection.Close()
+			}))
+			coreSession.settleInterval = 50 * time.Millisecond
+			if _, err := coreSession.Refresh(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			result := coreSession.Act(context.Background(), "folder.pause", ActionArguments{FolderID: "folder"})
+			if result.OK != test.landed || result.OK == (result.Error != nil) {
+				t.Fatalf("landed=%t gave %#v", test.landed, result)
+			}
+		})
 	}
 }
 
@@ -777,7 +817,7 @@ func TestExistingFolderPathOverlap(t *testing.T) {
 	}
 }
 
-func newActionSession(t *testing.T, api *actionAPI) *Session {
+func newActionSession(t *testing.T, api http.Handler) *Session {
 	t.Helper()
 	server := httptest.NewServer(api)
 	t.Cleanup(server.Close)

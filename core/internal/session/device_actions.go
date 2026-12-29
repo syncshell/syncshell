@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -113,11 +114,25 @@ func (s *Session) applyFolderDevicePatches(
 				_, _ = s.Refresh(ctx)
 				return ActionResult{Error: publicError(err)}
 			}
-			return s.afterAmbiguousMutation(ctx, err)
+			result := s.afterAmbiguousMutation(ctx, err, func(Snapshot) bool {
+				folder, err := s.client.Folder(ctx, patch.folderID)
+				return err == nil && sameMembers(folder.Devices, patch.devices)
+			})
+			if !result.OK {
+				return result
+			}
 		}
 		wrote = true
 	}
 	return s.refreshAfterMutation(ctx)
+}
+
+func sameMembers(left, right []syncthing.FolderDevice) bool {
+	return len(left) == len(right) && !slices.ContainsFunc(left, func(member syncthing.FolderDevice) bool {
+		return !slices.ContainsFunc(right, func(other syncthing.FolderDevice) bool {
+			return other.DeviceID == member.DeviceID
+		})
+	})
 }
 
 func selectFolderDevices(
@@ -192,7 +207,9 @@ func (s *Session) addDevice(ctx context.Context, arguments ActionArguments) Acti
 		defaults["name"] = name
 	}
 	if err := s.client.AddDevice(ctx, defaults); err != nil {
-		return s.afterAmbiguousMutation(ctx, err)
+		return s.afterAmbiguousMutation(ctx, err, func(state Snapshot) bool {
+			return findDevice(state.Devices, deviceID) != nil
+		})
 	}
 	return s.refreshAfterMutation(ctx)
 }
@@ -216,7 +233,10 @@ func (s *Session) setDevicePaused(
 		return rejected("device_active", "device is already active")
 	}
 	if err := s.client.SetDevicePaused(ctx, current.DeviceID, paused); err != nil {
-		return s.afterAmbiguousMutation(ctx, err)
+		return s.afterAmbiguousMutation(ctx, err, func(state Snapshot) bool {
+			device := findDevice(state.Devices, current.DeviceID)
+			return device != nil && device.Paused == paused
+		})
 	}
 	return s.refreshAfterMutation(ctx)
 }
@@ -272,7 +292,9 @@ func (s *Session) removeDevice(ctx context.Context, rawDeviceID string) ActionRe
 		return rejected("device_id_invalid", "device ID is invalid")
 	}
 	if err := s.client.DeleteDevice(ctx, deviceID); err != nil {
-		return s.afterAmbiguousMutation(ctx, err)
+		return s.afterAmbiguousMutation(ctx, err, func(state Snapshot) bool {
+			return state.Truncation.Devices == 0 && findDevice(state.Devices, deviceID) == nil
+		})
 	}
 	return s.refreshAfterMutation(ctx)
 }
@@ -290,7 +312,10 @@ func (s *Session) dismissPendingDevice(ctx context.Context, rawDeviceID string) 
 		return rejected("pending_device_missing", "pending device is no longer available")
 	}
 	if err := s.client.DismissPendingDevice(ctx, deviceID); err != nil {
-		return s.afterAmbiguousMutation(ctx, err)
+		return s.afterAmbiguousMutation(ctx, err, func(state Snapshot) bool {
+			return state.Truncation.PendingDevices == 0 && !slices.ContainsFunc(state.PendingDevices,
+				func(device PendingDevice) bool { return device.ID == deviceID })
+		})
 	}
 	return s.refreshAfterMutation(ctx)
 }
