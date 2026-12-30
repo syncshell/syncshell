@@ -317,6 +317,7 @@
   "It was deleted on all devices.": "已在所有裝置上刪除。",
   "It was deleted on another device and will be deleted here.": "已在另一台裝置上刪除，此處也將刪除。",
   "items": "個項目",
+  "Items per page": "每頁項目數",
   "Items still needed by this remote device across shared folders, including pending deletions. Click the count to view the remaining work.": "此遠端裝置在共享資料夾中仍需要的項目，包括待刪除項。點選數量檢視剩餘工作。",
   "Items Syncthing could not synchronize. Click the count to see the affected paths and their individual errors.": "Syncthing 無法同步的項目。點選數量檢視受影響的路徑及其各自的錯誤。",
   "Items this device still needs to synchronize with other devices. The size counts whole files; reusing existing data can reduce the amount actually downloaded. Click the value to see the items.": "此裝置仍需與其他裝置同步的項目。大小按整個檔案計算；重複使用現有資料可減少實際下載量。點選該值檢視項目。",
@@ -790,6 +791,10 @@
   "You should never add or change anything locally in a \"{%receiveEncrypted%}\" folder.": "您不應該在 \"{{receiveEncrypted}}\" 資料夾中新增或變更任何內容。",
   "Your email app should open to let you choose the recipient and send it from your own address.": "您的電子郵件應用程式應該開啟，讓您選擇收件人並從您自己的位址傳送。",
   "Your SMS app should open to let you choose the recipient and send it from your own number.": "您的簡訊應用程式應該開啟，讓您選擇收件人並從您自己的號碼傳送。",
+  "{%count%} conflict": "{%count%} 個衝突",
+  "{%count%} conflicts": {
+    "other": "{%count%} 個衝突"
+  },
   "{%count%} item changed only here": "{%count%} 個項目只在此處變更",
   "{%count%} item failed": "{%count%} 個項目失敗",
   "{%count%} item out of sync": "{%count%} 個項目未同步",
