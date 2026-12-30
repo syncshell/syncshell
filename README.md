@@ -18,8 +18,8 @@
     ></a>
   <a href="#shell-support">
     <img
-      alt="Linux plugin"
-      src="https://img.shields.io/badge/Linux%20%7C%20plugin-9ece6a?style=flat-square&amp;logo=gnometerminal&amp;logoColor=white&amp;labelColor=2e3440"
+      alt="Linux"
+      src="https://img.shields.io/badge/Linux-9ece6a?style=flat-square&amp;logo=gnometerminal&amp;logoColor=white&amp;label=OS&amp;labelColor=2e3440"
     ></a>
   <a href="https://github.com/syncthing/syncthing/releases/tag/v2.1.3">
     <img
