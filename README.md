@@ -294,6 +294,7 @@ See [CHANGELOG.md](CHANGELOG.md) for details.
 | Release | Date       | What changed                                            |
 | ------- | ---------- | ------------------------------------------------------- |
 | Future  | TBD        | stable II, Caelestia and Waybar adapters                |
+| 0.2.9   | 2026-12-30 | niri support on Dux Shell, Web UI 0.2.1                 |
 | 0.2.8   | 2026-12-30 | open Web UI tabs follow the colors of every shell       |
 | 0.2.7   | 2026-12-29 | fewer requests and native notifications on Dux Shell    |
 | 0.2.6   | 2026-12-29 | move Dux Shell and Noctalia to stable                   |
