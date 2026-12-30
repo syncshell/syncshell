@@ -16,10 +16,10 @@
       alt="Latest version"
       src="https://img.shields.io/github/v/tag/syncshell/syncshell?sort=semver&amp;style=flat-square&amp;label=version&amp;logo=git&amp;logoColor=white&amp;labelColor=2e3440&amp;color=5e81ac"
     ></a>
-  <a href="https://omarchy.org">
+  <a href="#shell-support">
     <img
-      alt="Omarchy plugin"
-      src="https://img.shields.io/badge/Omarchy-plugin-9ece6a?style=flat-square&amp;logo=archlinux&amp;logoColor=white&amp;labelColor=2e3440"
+      alt="Omarchy, Dux Shell, Noctalia"
+      src="https://img.shields.io/badge/Omarchy%20%7C%20Dux%20%7C%20Noctalia-9ece6a?style=flat-square&amp;logo=gnometerminal&amp;logoColor=white&amp;label=shells&amp;labelColor=2e3440"
     ></a>
   <a href="https://github.com/syncthing/syncthing/releases/tag/v2.1.3">
     <img
