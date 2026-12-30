@@ -1,5 +1,6 @@
 import QtQuick
 import "../models/PanelModel.js" as Model
+import "../../../shared/Sharing.js" as Sharing
 
 QtObject {
     id: root
@@ -111,10 +112,8 @@ QtObject {
             setDraft("ids", current.filter(id => originalShareIds.indexOf(id) < 0 || draft.ids.indexOf(id) >= 0));
             originalShareIds = current.slice();
         } else if (form === "share-folder" && !submitting && service.folder(draft.folderId)) {
-            // Saving writes the whole list: take over what changed elsewhere,
-            // keep what was changed here.
             var members = service.remoteDeviceIdsForFolder(draft.folderId);
-            setDraft("ids", draft.ids.filter(id => originalShareIds.indexOf(id) < 0 || members.indexOf(id) >= 0).concat(members.filter(id => originalShareIds.indexOf(id) < 0 && draft.ids.indexOf(id) < 0)));
+            setDraft("ids", Sharing.merged(draft.ids, originalShareIds, members));
             originalShareIds = members.slice();
         }
         selectedFolderId = Model.retainedSelection(service.folders, selectedFolderId);
