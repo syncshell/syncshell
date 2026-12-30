@@ -1,6 +1,6 @@
 id = "syncshell/syncshell"
 name = "Syncshell"
-version = "0.2.9"
+version = "0.3.0"
 plugin_api = 56
 author = "syncshell"
 license = "MIT"

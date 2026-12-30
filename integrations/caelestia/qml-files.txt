@@ -47,4 +47,5 @@ shared/AppPrograms.qml
 shared/CoreProcess.qml
 shared/RescanTracker.qml
 shared/Paths.js
+shared/Sharing.js
 integrations/caelestia/Settings.qml

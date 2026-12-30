@@ -4,6 +4,7 @@ import "../models/FormModel.js" as FormModel
 import "../models/ActionModel.js" as ActionModel
 import "../../../shared" as Shared
 import "../../../shared/Paths.js" as Paths
+import "../../../shared/Sharing.js" as Sharing
 
 QtObject {
     id: root
@@ -224,6 +225,7 @@ QtObject {
 
     function shareFolder(value) {
         deviceWorkflow.beginFolderSharing(value);
+        originalShareIds = deviceWorkflow.draftIds.slice();
         return begin("share-folder", {
             folderId: value.id,
             deviceIds: deviceWorkflow.draftIds.slice()
@@ -241,6 +243,14 @@ QtObject {
     }
 
     function reconcileShares() {
+        if (view === "share-folder" && !pending && service.folder(draft.folderId)) {
+            var members = service.remoteDeviceIdsForFolder(draft.folderId);
+            var ids = Sharing.merged(draft.deviceIds, originalShareIds, members);
+            originalShareIds = members.slice();
+            draft = Object.assign({}, draft, {
+                deviceIds: ids
+            });
+        }
         if (view !== "device-folders" || pending)
             return;
         var current = service.folderIdsForDevice(draft.deviceId);

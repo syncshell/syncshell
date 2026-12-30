@@ -17,6 +17,7 @@
   "\"../../shared\"": "\"../../shared\"",
   "\"../../shared/Paths.js\"": "\"../../shared/Paths.js\"",
   "\"../../../shared/Paths.js\"": "\"../../../shared/Paths.js\"",
+  "\"../../../shared/Sharing.js\"": "\"../../../shared/Sharing.js\"",
   "\"controllers\"": "\"controllers\"",
   "\"ui\"": "\"ui\"",
   "\"../controllers\"": "\"../controllers\"",

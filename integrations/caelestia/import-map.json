@@ -20,7 +20,8 @@
     "\"../models/PanelModel.js\"": "\"../models/PanelModel.js\"",
     "\"../models/Ownership.js\"": "\"../models/Ownership.js\"",
     "qs.services": "qs.services",
-    "\"../../../shared/Paths.js\"": "\"../../../shared/Paths.js\""
+    "\"../../../shared/Paths.js\"": "\"../../../shared/Paths.js\"",
+    "\"../../../shared/Sharing.js\"": "\"../../../shared/Sharing.js\""
   },
   "hosts/caelestia/models": {},
   "hosts/caelestia/ui": {

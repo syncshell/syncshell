@@ -2,6 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "../../../shared/Sharing.js" as Sharing
 
 Item {
     id: root
@@ -13,21 +14,39 @@ Item {
     required property color warning
     property string fontFamily: Style.font.family
     property var draftDeviceIds: []
+    property var originalDeviceIds: []
     property string draftFolderId: ""
     property bool submitting: false
     readonly property var folder: controller ? controller.currentFolderRow : null
     readonly property bool popupOpen: devicePicker.popupOpen
 
-    function resetDraft() {
-        draftFolderId = folder ? String(folder.id || "") : "";
-        var selected = [];
+    function memberIds() {
+        var ids = [];
         var members = folder && folder.devices ? folder.devices : [];
         for (let i = 0; i < members.length; i++) {
             let id = String((members[i] || {}).deviceID || "");
             if (id && id !== syncthing.localDeviceId)
-                selected.push(id);
+                ids.push(id);
         }
-        draftDeviceIds = selected;
+        return ids;
+    }
+
+    function resetDraft() {
+        draftFolderId = folder ? String(folder.id || "") : "";
+        originalDeviceIds = memberIds();
+        draftDeviceIds = originalDeviceIds.slice();
+    }
+
+    function reconcile() {
+        if (!visible)
+            return;
+        if ((folder ? String(folder.id || "") : "") !== draftFolderId) {
+            resetDraft();
+        } else if (folder && !submitting) {
+            var members = memberIds();
+            draftDeviceIds = Sharing.merged(draftDeviceIds, originalDeviceIds, members);
+            originalDeviceIds = members;
+        }
     }
 
     function focusFirst() {
@@ -40,8 +59,7 @@ Item {
 
     onVisibleChanged: if (visible)
         resetDraft()
-    onFolderChanged: if (visible && (folder ? String(folder.id || "") : "") !== draftFolderId)
-        resetDraft()
+    onFolderChanged: reconcile()
 
     width: parent ? parent.width : implicitWidth
     implicitHeight: content.implicitHeight + Style.space(8)

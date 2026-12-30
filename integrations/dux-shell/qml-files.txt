@@ -2,6 +2,7 @@ shared/AdapterService.qml
 shared/AppPrograms.qml
 shared/CoreProcess.qml
 shared/Paths.js
+shared/Sharing.js
 shared/RescanTracker.qml
 hosts/dux-shell/DuxShellPanel.qml
 hosts/dux-shell/DuxShellService.qml

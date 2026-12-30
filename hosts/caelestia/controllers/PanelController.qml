@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import "../../../shared/Paths.js" as Paths
+import "../../../shared/Sharing.js" as Sharing
 import "../models/PanelModel.js" as Model
 import "../models/Ownership.js" as Ownership
 
@@ -153,6 +154,12 @@ QtObject {
                 folderIds: current.filter(id => !original.includes(id) || view.draft.folderIds.includes(id)),
                 originalFolderIds: current.slice()
             });
+        } else if (view.form === "share-folder" && !submittedAction && !view.confirmation && service.folder(view.draft.folderId)) {
+            let members = service.remoteDeviceIdsForFolder(view.draft.folderId);
+            draft({
+                deviceIds: Sharing.merged(view.draft.deviceIds, view.draft.originalDeviceIds, members),
+                originalDeviceIds: members.slice()
+            });
         }
         update({
             folderId: Model.selectedId(service.folders, view.folderId),
@@ -195,6 +202,7 @@ QtObject {
         } else if (kind === "share-folder" && target) {
             d.folderId = target.id;
             d.deviceIds = service.remoteDeviceIdsForFolder(target.id);
+            d.originalDeviceIds = d.deviceIds.slice();
         } else if (kind === "device-folders" && target) {
             d.deviceId = target.id;
             d.folderIds = service.folderIdsForDevice(target.id);
