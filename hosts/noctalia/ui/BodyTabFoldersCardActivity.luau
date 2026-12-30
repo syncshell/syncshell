@@ -15,8 +15,11 @@ function Activity.render(controller, folderId)
     return ui.row({ gap = 4, align = "center" }, {
         ui.row({ gap = 0, align = "center" }, {
             ui.label({ text = "File syncing", color = color, fontSize = Ui.caption, maxLines = 1 }),
-            -- Omarchy reserves the dots' width so the file name stays put.
-            ui.label({ text = dots, color = color, fontSize = Ui.caption, maxLines = 1, width = 12 }),
+            -- Omarchy reserves the dots' width so the file name stays put. A label
+            -- ignores a width, a row keeps its least one.
+            ui.row({ gap = 0, minWidth = Ui.activityDots }, {
+                ui.label({ text = dots, color = color, fontSize = Ui.caption, maxLines = 1 }),
+            }),
         }),
         ui.label({ text = activity.detail or activity.path, color = detailColor, fontSize = Ui.caption, maxLines = 1, flexGrow = 1 }),
     })
