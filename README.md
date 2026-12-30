@@ -14,7 +14,7 @@
   <a href="https://github.com/syncshell/syncshell/releases">
     <img
       alt="Latest version"
-      src="https://img.shields.io/github/v/tag/syncshell/syncshell?sort=semver&amp;style=flat-square&amp;label=version&amp;logo=git&amp;logoColor=white&amp;labelColor=2e3440&amp;color=5e81ac"
+      src="https://img.shields.io/github/v/tag/syncshell/syncshell?sort=semver&amp;style=flat-square&amp;label=&amp;logo=git&amp;logoColor=white&amp;labelColor=2e3440&amp;color=5e81ac"
     ></a>
   <a href="#shell-support">
     <img
