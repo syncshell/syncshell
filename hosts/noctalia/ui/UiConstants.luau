@@ -8,4 +8,6 @@ return {
     dialogText = 326, smallControl = 18, heroIcon = 34, statusDot = 7, statusSquare = 15,
     -- Between a symbol and its word, on a name and its copy button.
     iconGap = 2,
+    -- Three activity dots in the caption size.
+    activityDots = 10,
 }

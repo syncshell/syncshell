@@ -4,6 +4,13 @@ Notable changes to Syncshell and its shell adapters are documented here.
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-30
+
+- Noctalia: the file name after "File syncing..." stays in place; until now it
+  moved with the dots
+- README: pictures of the panel in every shell and of the Linux app, and what is
+  stable, beta or alpha
+
 ## 0.3.0 - 2026-12-30
 
 - "Share folder" keeps a share that was added elsewhere while the form was open;

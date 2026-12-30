@@ -37,8 +37,13 @@ Syncshell is a quickshell based plugin integration to
 [Syncthing](https://github.com/syncthing/syncthing). It shows syncing activity,
 supports multi-folder and multi-device manages and ships an optional redesigned
 Web UI. Versions >= 0.1.8 use a bundled Go core shared by the Linux shell
-adapters. The Omarchy, Dux Shell and Noctalia adapters are stable; the others
-are in beta.
+adapters. The Omarchy, Dux Shell and Noctalia adapters are stable; the state of
+the others is under [Shell support](#shell-support).
+
+It is part of the [Syncshell family](https://syncshell.io), like the
+[desktop app](https://github.com/syncshell/syncshell-gui), the
+[TUI](https://github.com/syncshell/syncshell-tui) and the
+[Web UI](https://github.com/syncshell/syncshell-webui).
 
 ![Redesigned web UI on the left and Syncshell plugin on the right](preview.png)
 
@@ -148,10 +153,18 @@ If UFW is enabled, run `sudo ufw allow syncthing` to allow [device discovery and
 synchronization][firewall].
 
 The plugin supports Omarchy on Linux x86_64 and aarch64, including Apple Silicon
-M1/M2/M3 and MacBook Neo Macs running Omarchy 4.5 or later. The adapters for
-Dux Shell (DMS), Noctalia, Illogical Impulse, Caelestia, and Waybar can be
-installed manually on those systems; see `hosts/...` in the source and
-[Shell support](#shell-support). Daemon mode remains future work.
+M1/M2/M3 and MacBook Neo Macs running Omarchy 4.5 or later. Daemon mode remains
+future work.
+
+On Dux Shell (DMS), install it from the shell's plugin registry:
+
+```bash
+dms plugins install syncshell
+```
+
+The adapters for Noctalia, Illogical Impulse, Caelestia, and Waybar can be
+installed manually; every folder in [`hosts/`](hosts) has its own guide. More
+about the plugin is on the [website](https://syncshell.io/docs/plugin/).
 
 ## File activity
 
@@ -213,11 +226,11 @@ works without the plugin.
 Compared with the default Web UI of
 [Syncthing v2.1.3](https://github.com/syncthing/syncthing/releases/tag/v2.1.3):
 
-| Measure                        | Syncthing v2.1.3 | Syncshell 0.1.9 | Reduction |
+| Measure                        | Syncthing v2.1.3 | Syncshell 0.2.1 | Reduction |
 | ------------------------------ | ---------------- | --------------- | --------- |
-| Readable source + vendor (LOC) | 53,096           | 19,942          | 62%       |
-| HTML/CSS/JS assets             | 2.79 MB          | 0.51 MB         | 82%       |
-| Whole Web UI assets            | 6.58 MB          | 2.12 MB         | 68%       |
+| Readable source + vendor (LOC) | 53,096           | 20,285          | 62%       |
+| HTML/CSS/JS assets             | 2.79 MB          | 0.39 MB         | 86%       |
+| Whole Web UI assets            | 6.58 MB          | 1.98 MB         | 70%       |
 
 <table>
   <tr>
@@ -276,26 +289,77 @@ shared folders.
 
 ## Shell support
 
-| Shell             | Status  | Release plan       |
-| ----------------- | ------- | ------------------ |
-| Omarchy           | Stable  | stable since 0.1.0 |
-| Dux Shell (DMS)   | Stable  | stable since 0.2.6 |
-| Illogical Impulse | Beta    | beta since 0.2.5   |
-| Caelestia         | Beta    | beta since 0.2.5   |
-| Noctalia          | Stable  | stable since 0.2.6 |
-| Waybar            | Beta    | beta since 0.2.5   |
-| Ambxst            | Planned | TBD                |
-| iNiR              | Planned | TBD                |
+The same panel in the look of each shell, and as an app for other Linux
+desktops:
 
-## Roadmap and prior releases
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>Caelestia</h4>
+      <a href="assets/shells/caelestia.webp">
+        <img src="assets/shells/caelestia.webp" width="100%"
+          alt="Add folder in the panel on Caelestia">
+      </a>
+    </td>
+    <td width="33%" valign="top">
+      <h4>Illogical Impulse</h4>
+      <a href="assets/shells/illogical.webp">
+        <img src="assets/shells/illogical.webp" width="100%"
+          alt="The panel with Add folder on Illogical Impulse">
+      </a>
+    </td>
+    <td width="33%" valign="top">
+      <h4>Dux Shell (DMS)</h4>
+      <a href="assets/shells/dux.webp">
+        <img src="assets/shells/dux.webp" width="100%"
+          alt="The panel with Add folder on Dux Shell">
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>Noctalia</h4>
+      <a href="assets/shells/noctalia.webp">
+        <img src="assets/shells/noctalia.webp" width="100%"
+          alt="Add folder in the panel on Noctalia">
+      </a>
+    </td>
+    <td width="33%" valign="top">
+      <h4>Linux app, light (Ubuntu)</h4>
+      <a href="assets/shells/ubuntu.webp">
+        <img src="assets/shells/ubuntu.webp" width="100%"
+          alt="The Linux app with Add folder on Ubuntu, light">
+      </a>
+    </td>
+    <td width="33%" valign="top">
+      <h4>Linux app, dark (Linux Mint)</h4>
+      <a href="assets/shells/mint.webp">
+        <img src="assets/shells/mint.webp" width="100%"
+          alt="The Linux app with Add folder on Linux Mint, dark">
+      </a>
+    </td>
+  </tr>
+</table>
 
-See [CHANGELOG.md](CHANGELOG.md) for details.
+| Shell or desktop          | Status  |
+| ------------------------- | ------- |
+| Omarchy                   | Stable  |
+| Dux Shell (DMS)           | Stable  |
+| Noctalia                  | Stable  |
+| Illogical Impulse         | Beta    |
+| Caelestia                 | Beta    |
+| Waybar                    | Alpha   |
+| GNOME and KDE, on Wayland | Alpha   |
+| Cinnamon, on X11          | Alpha   |
+| Ambxst                    | Planned |
+| iNiR                      | Planned |
 
-Still on my list:
+Waybar has an icon with the status, but no panel. The Linux app for GNOME, KDE
+and Cinnamon cannot be downloaded yet.
 
-- get Illogical Impulse, Caelestia and Waybar out of beta
-- get into Noctalia's plugin store
-- adapters for Ambxst and iNiR
+What comes next is on the
+[website](https://syncshell.io/docs/plugin/#what-comes-next), what changed in
+each release in [CHANGELOG.md](CHANGELOG.md).
 
 ## Upgrade
 
