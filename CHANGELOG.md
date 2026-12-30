@@ -4,6 +4,17 @@ Notable changes to Syncshell and its shell adapters are documented here.
 
 ## Unreleased
 
+## 0.2.9 - 2026-12-30
+
+- Dux Shell: on niri a form takes the keyboard right away; until now the keys
+  went to the window behind until you clicked into the form
+- Dux Shell: install from the shell's plugin registry with
+  `dms plugins install syncshell`
+- update the bundled Web UI to 0.2.1: the number of sync conflicts on the tab
+  and on every folder card, and a smaller download
+- Omarchy: "Cleanly remove" leaves no empty folders behind
+- record the four demo videos in the README again with the current panel
+
 ## 0.2.8 - 2026-12-30
 
 - an open Web UI tab in the shell's colors follows a new palette in Dux Shell,

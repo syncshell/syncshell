@@ -69,6 +69,11 @@ delete_tree() {
   [[ ! -e $path ]] || find "$path" -depth -delete
 }
 
+# The plugin made these folders, others may use them by now.
+drop_empty() {
+  rmdir -- "$1" 2>/dev/null || true
+}
+
 notify_result() {
   local title=$1
   local message=$2
@@ -88,7 +93,8 @@ worker() {
   if [[ $(dirname -- "$worker_dir") == "$runtime_root"
       && $(basename -- "$worker_dir") == remove.* ]]; then
     worker_cleanup_path=$worker_dir
-    trap 'find "$worker_cleanup_path" -depth -delete 2>/dev/null || true' EXIT
+    trap 'find "$worker_cleanup_path" -depth -delete 2>/dev/null || true
+      drop_empty "$runtime_root"' EXIT
   fi
   validate_installation "$source_root"
   validate_theme_paths "$gui_assets"
@@ -109,6 +115,7 @@ worker() {
 
   for theme_path in "${theme_paths[@]}"; do
     delete_tree "$theme_path"
+    drop_empty "$(dirname -- "$theme_path")"
   done
   if [[ $cleanup_mode == purge ]]; then
     delete_tree "$config_root"

@@ -2,9 +2,15 @@
 
 The adapter for Dux Shell (DMS, formerly DankMaterialShell), stable since
 Syncshell 0.2.6. It needs DMS 2.1.2 or newer and was tested on 2.2.1 with
-Hyprland on Arch Linux. It shares the native Syncshell worker with the other
+Hyprland and niri on Arch Linux. It shares the native Syncshell worker with the other
 adapters and uses DMS plugin lifecycle, `qs.DCommon.Widgets` controls and the
 2.0 surface roles (`cardSurface`, `chipSurface`).
+
+Install it from the DMS plugin registry:
+
+```sh
+dms plugins install syncshell
+```
 
 `plugin.json` is at the top of the repository, so DMS can install the
 repository as it is. `xdg-utils` opens folders and the Web UI.
