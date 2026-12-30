@@ -12,6 +12,7 @@ Notable changes to Syncshell and its shell adapters are documented here.
   `dms plugins install syncshell`
 - update the bundled Web UI to 0.2.1: the number of sync conflicts on the tab
   and on every folder card, and a smaller download
+- record the four demo videos in the README again with the current panel
 
 ## 0.2.8 - 2026-12-30
 
