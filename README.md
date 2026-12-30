@@ -213,11 +213,11 @@ works without the plugin.
 Compared with the default Web UI of
 [Syncthing v2.1.3](https://github.com/syncthing/syncthing/releases/tag/v2.1.3):
 
-| Measure                        | Syncthing v2.1.3 | Syncshell 0.2.1 | Reduction |
+| Measure                        | Syncthing v2.1.3 | Syncshell 0.1.9 | Reduction |
 | ------------------------------ | ---------------- | --------------- | --------- |
-| Readable source + vendor (LOC) | 53,096           | 20,285          | 62%       |
-| HTML/CSS/JS assets             | 2.79 MB          | 0.39 MB         | 86%       |
-| Whole Web UI assets            | 6.58 MB          | 1.98 MB         | 70%       |
+| Readable source + vendor (LOC) | 53,096           | 19,942          | 62%       |
+| HTML/CSS/JS assets             | 2.79 MB          | 0.51 MB         | 82%       |
+| Whole Web UI assets            | 6.58 MB          | 2.12 MB         | 68%       |
 
 <table>
   <tr>

@@ -9,7 +9,7 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - "Share folder" keeps a share that was added elsewhere while the form was open;
   until now "Save sharing" removed that device again without a word. On Omarchy,
   Caelestia and Illogical Impulse, the other shells already did
-- README: pictures and numbers of Web UI 0.2.1
+- README: pictures of Web UI 0.2.1
 
 ## 0.2.9 - 2026-12-30
 
