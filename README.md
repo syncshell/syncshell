@@ -9,7 +9,7 @@
   <a href="https://app.codecov.io/gh/syncshell/syncshell">
     <img
       alt="Go core coverage"
-      src="https://img.shields.io/codecov/c/github/syncshell/syncshell/main?flag=core&amp;style=flat-square&amp;logo=codecov&amp;logoColor=white&amp;label=core%20coverage&amp;labelColor=2e3440&amp;color=F01F7A"
+      src="https://img.shields.io/codecov/c/github/syncshell/syncshell/main?flag=core&amp;style=flat-square&amp;logo=codecov&amp;logoColor=white&amp;label=coverage&amp;labelColor=2e3440&amp;color=F01F7A"
     ></a>
   <a href="https://github.com/syncshell/syncshell/releases">
     <img
