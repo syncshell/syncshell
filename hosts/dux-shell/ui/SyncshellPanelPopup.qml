@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.Common
 import qs.DCommon.Widgets
 import qs.Modals.FileBrowser
+import qs.Services
 import "../models/PanelModel.js" as Model
 import "UiConstants.js" as UiConstants
 
@@ -50,6 +51,8 @@ FocusScope {
     // on-demand so the panel and the dismiss catcher keep their clicks. A
     // question over an open form claims it for the popout in the same way;
     // otherwise typing still goes to the form behind it.
+    // Niri gives an on-demand layer the keyboard only after a click, but leaves
+    // the pointer alone under an exclusive one, so there the form stays so.
     property bool claimingKeyboard: false
     function claimKeyboard() {
         claimingKeyboard = sideWindow.visible;
@@ -499,7 +502,7 @@ FocusScope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "dms:plugins:syncshell:form"
-        WlrLayershell.keyboardFocus: !visible || root.confirming ? WlrKeyboardFocus.None : root.claimingKeyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+        WlrLayershell.keyboardFocus: !visible || root.confirming ? WlrKeyboardFocus.None : root.claimingKeyboard || CompositorService.isNiri ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
         onVisibleChanged: {
             if (root.parentPopout)
                 root.parentPopout.transientSurfaceTracker.setActive(sideWindow, visible, visible ? sideWindow : null);
